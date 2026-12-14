@@ -1,0 +1,50 @@
+# =========================================================
+# Raíz · archivos que no se suben al repositorio
+# =========================================================
+
+# --- Datos personales exportados desde la app ---
+# Los respaldos y el CSV traen todos los datos de la finca (y fotos en base64).
+# Se guardan aparte (USB, nube), nunca en el repositorio.
+raiz-respaldo-*.json
+raiz-insumos-*.csv
+
+# --- Fotos de la finca (solo en local) ---
+# Las fotos de insumos y árboles se quedan en el equipo, no en el repositorio.
+# Se conservan las carpetas vacías (.gitkeep) para que la estructura exista al clonar.
+fotos/**/*
+!fotos/**/
+!fotos/**/.gitkeep
+
+# --- Editores e IDE ---
+.idea/
+.vscode/
+*.code-workspace
+*.swp
+*~
+
+# --- Sistema operativo ---
+Thumbs.db
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+._*
+
+# --- Herramientas de prueba y agentes ---
+# Capturas y registros que crea Playwright al probar la app
+.playwright-mcp/
+# Ajustes locales de Claude Code (permisos y rutas propias de cada equipo)
+.claude/settings.local.json
+
+# --- Registros y temporales ---
+*.log
+*.tmp
+*.bak
+
+# --- Secretos (la app no usa ninguno; por si acaso) ---
+.env
+.env.*
+
+# --- Dependencias o builds (hoy no hay; la app es HTML/CSS/JS puro) ---
+node_modules/
+dist/

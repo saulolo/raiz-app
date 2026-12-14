@@ -1,6 +1,6 @@
 # SPEC 01 — Base de la app y módulo Insumos
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** ninguna
 > **Fecha:** 2026-12-14
 > **Objetivo:** Montar el esqueleto offline de Raíz (navegación, guardado en IndexedDB y respaldos) con el módulo Insumos completo, cargado desde los 23 insumos reales.
@@ -32,6 +32,9 @@ Raíz tiene 8 módulos. Construirlos juntos produce un plan inmanejable. Esta sp
   - Exportar Insumos a CSV para Excel.
   - Ajustar los días de anticipación.
 - Atajos: `1`–`8` para cambiar de módulo, `/` para buscar, `N` para nuevo insumo y `Esc` para cerrar.
+- Documentación en la raíz del proyecto:
+  - `README.md`: guía general de uso de la app para quien la usa en la finca.
+  - `CLAUDE.md`: documentación técnica para quien la desarrolla (personas o agentes).
 
 **Fuera de alcance (specs futuras):**
 
@@ -221,29 +224,33 @@ Convenciones:
 11. Agregar alertas y atajos:
     - Insignia con el número de insumos vencidos o por vencer en el ítem Insumos del menú.
     - Atajos `1`–`8`, `/`, `N` y `Esc`, inactivos mientras el foco está en un campo de texto (salvo `Esc`).
+12. Crear la documentación:
+    - `README.md`: qué es Raíz, cómo abrirla, cómo usar Insumos, atajos, respaldo y restauración, exportar a Excel, dónde viven los datos y problemas frecuentes.
+    - `CLAUDE.md`: restricciones técnicas, estructura de archivos, secciones de `app.js`, capa de datos, modelo y convenciones, rutas, patrones de interfaz, formato del respaldo, cómo probar y flujo de trabajo con specs.
 
 ## Criterios de aceptación
 
-- [ ] Abrir `index.html` con doble clic, sin internet, carga la app sin errores en la consola.
-- [ ] En el primer arranque aparecen exactamente 23 insumos, INS-01 a INS-23. Recargar no los duplica.
-- [ ] Ancho ≥ 1024 px: menú lateral fijo con 8 módulos visible, sin barra inferior.
-- [ ] Ancho ≤ 768 px: barra inferior con 5 íconos, sin menú lateral. "Más" muestra Huerta, Animales, Cronograma y Visitas.
-- [ ] Los 7 módulos distintos de Insumos muestran "Próximamente".
-- [ ] Buscar "arriera" muestra INS-01, INS-03, INS-04, INS-12 e INS-15.
-- [ ] Buscar "lulo" muestra INS-02, INS-05 e INS-14.
-- [ ] El filtro "No usar" muestra exactamente INS-03, INS-07, INS-08, INS-09 e INS-15.
-- [ ] Con fecha 2026-12-14 y 30 días, INS-09, INS-10 e INS-11 aparecen como vencidos (terracota). INS-14 (`2026-12`) aparece como por vencer (ámbar).
-- [ ] Cambiar `diasPorVencer` a 365 marca además como por vencer a INS-12, INS-13, INS-19 e INS-20, sin recargar. INS-06 (`2027-12`) sigue vigente.
-- [ ] Sin archivos en `fotos/insumos/`, cada ficha muestra el ícono de reemplazo, sin imagen rota.
-- [ ] Crear un insumo propone el código `INS-24`. Guardarlo con un código repetido muestra un error y no guarda.
-- [ ] Subir una foto de 4000 px la guarda en IndexedDB con un lado mayor ≤ 1280 px. Se sigue viendo al recargar.
-- [ ] Arrastrar una imagen sobre la zona de foto la carga igual que el botón.
-- [ ] Eliminar pide confirmación en un modal propio. Al aceptar, el insumo y su foto desaparecen de IndexedDB.
-- [ ] Exportar JSON, borrar los datos del sitio e importar ese archivo restaura insumos, fotos y ajustes idénticos.
-- [ ] Importar un JSON con `app` distinto de `"raiz"` muestra un error y no cambia nada.
-- [ ] El CSV abierto en Excel (Colombia) muestra columnas separadas y tildes correctas.
-- [ ] `2` va a Insumos, `/` enfoca la búsqueda, `N` abre "nuevo" y `Esc` cierra la ficha. Escribir "2" en la búsqueda no cambia de módulo.
-- [ ] Todos los textos de la interfaz están en español de Colombia.
+- [x] Abrir `index.html` con doble clic, sin internet, carga la app sin errores en la consola.
+- [x] En el primer arranque aparecen exactamente 23 insumos, INS-01 a INS-23. Recargar no los duplica.
+- [x] Ancho ≥ 1024 px: menú lateral fijo con 8 módulos visible, sin barra inferior.
+- [x] Ancho ≤ 768 px: barra inferior con 5 íconos, sin menú lateral. "Más" muestra Huerta, Animales, Cronograma y Visitas.
+- [x] Los 7 módulos distintos de Insumos muestran "Próximamente".
+- [x] Buscar "arriera" muestra INS-01, INS-03, INS-04, INS-12 e INS-15.
+- [x] Buscar "lulo" muestra INS-02, INS-05 e INS-14.
+- [x] El filtro "No usar" muestra exactamente INS-03, INS-07, INS-08, INS-09 e INS-15.
+- [x] Con fecha 2026-12-14 y 30 días, INS-09, INS-10 e INS-11 aparecen como vencidos (terracota). INS-14 (`2026-12`) aparece como por vencer (ámbar).
+- [x] Cambiar `diasPorVencer` a 365 marca además como por vencer a INS-12, INS-13, INS-19 e INS-20, sin recargar. INS-06 (`2027-12`) sigue vigente.
+- [x] Sin archivos en `fotos/insumos/`, cada ficha muestra el ícono de reemplazo, sin imagen rota.
+- [x] Crear un insumo propone el código `INS-24`. Guardarlo con un código repetido muestra un error y no guarda.
+- [x] Subir una foto de 4000 px la guarda en IndexedDB con un lado mayor ≤ 1280 px. Se sigue viendo al recargar.
+- [x] Arrastrar una imagen sobre la zona de foto la carga igual que el botón.
+- [x] Eliminar pide confirmación en un modal propio. Al aceptar, el insumo y su foto desaparecen de IndexedDB.
+- [x] Exportar JSON, borrar los datos del sitio e importar ese archivo restaura insumos, fotos y ajustes idénticos.
+- [x] Importar un JSON con `app` distinto de `"raiz"` muestra un error y no cambia nada.
+- [x] El CSV abierto en Excel (Colombia) muestra columnas separadas y tildes correctas.
+- [x] `2` va a Insumos, `/` enfoca la búsqueda, `N` abre "nuevo" y `Esc` cierra la ficha. Escribir "2" en la búsqueda no cambia de módulo.
+- [x] Todos los textos de la interfaz están en español de Colombia.
+- [x] `README.md` explica cómo abrir, usar y respaldar la app sin conocimientos técnicos. `CLAUDE.md` describe la arquitectura y las convenciones vigentes del código.
 
 ## Decisiones
 
@@ -260,6 +267,7 @@ Convenciones:
 - **Sí:** "AAAA-MM" vence el último día del mes. Es la lectura más conservadora de una etiqueta con solo mes y año.
 - **Sí:** un solo `app.js`, como pidió el usuario, y aparte solo `datos/insumos.js`.
 - **No:** fuentes web ni íconos por CDN, porque la app debe funcionar sin internet.
+- **Sí:** `README.md` (uso) y `CLAUDE.md` (técnica) entran en esta spec, a pedido del usuario durante la implementación. Las specs futuras los actualizan cuando cambien el uso o la arquitectura.
 
 ## Riesgos
 

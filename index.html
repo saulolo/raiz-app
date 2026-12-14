@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Raíz · Finca</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <!-- Sprite de íconos SVG propio (sin CDN) -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+    <defs>
+      <symbol id="i-hoja" viewBox="0 0 24 24"><path d="M5 19c0-8 5-14 15-15-1 10-7 15-15 15z"/><path d="M5 19l8-8"/></symbol>
+      <symbol id="i-arbol" viewBox="0 0 24 24"><path d="M12 21v-6"/><path d="M12 15c-4 0-7-2.5-7-6a7 7 0 0 1 14 0c0 3.5-3 6-7 6z"/><path d="M9 21h6"/></symbol>
+      <symbol id="i-gota" viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></symbol>
+      <symbol id="i-gallina" viewBox="0 0 24 24"><path d="M8 7a3 3 0 1 1 6 0v3c3 0 6 2 6 5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5c0-2 1-3.5 3-4.5"/><path d="M8 7L5.5 8 8 9"/><path d="M10 4.5l.5-1.5 1.5 1"/><path d="M10 20v1.5M14 20v1.5"/></symbol>
+      <symbol id="i-casa" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
+      <symbol id="i-frasco" viewBox="0 0 24 24"><path d="M9 3h6v3H9z"/><path d="M8 6h8l1 3v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9z"/><path d="M7 12h10"/></symbol>
+      <symbol id="i-brote" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6z"/><path d="M12 10c0-3 2.5-5 6-5 0 3.5-2.5 5-6 5z"/><path d="M7 21h10"/></symbol>
+      <symbol id="i-calendario" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol>
+      <symbol id="i-libreta" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12 8h4M12 12h4"/></symbol>
+      <symbol id="i-descargar" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></symbol>
+      <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 20h14"/></symbol>
+      <symbol id="i-camara" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+      <symbol id="i-mas" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol>
+      <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+      <symbol id="i-ajustes" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- Aviso fijo (p. ej. IndexedDB no disponible) -->
+  <div id="aviso" class="aviso" hidden></div>
+
+  <div class="app">
+    <!-- Menú lateral (escritorio) -->
+    <nav class="menu-lateral" aria-label="Módulos">
+      <a class="marca" href="#/inicio">
+        <svg class="icono"><use href="#i-hoja"/></svg>
+        <span>Raíz</span>
+      </a>
+      <ul id="menu-modulos" class="menu-lista"></ul>
+      <a class="menu-item menu-pie" href="#/respaldo" data-ruta="respaldo">
+        <svg class="icono"><use href="#i-ajustes"/></svg>
+        <span>Respaldo y ajustes</span>
+      </a>
+    </nav>
+
+    <!-- Contenido principal -->
+    <main id="contenido" class="contenido" tabindex="-1"></main>
+  </div>
+
+  <!-- Barra inferior (celular) -->
+  <nav class="barra-inferior" aria-label="Módulos">
+    <div id="barra-items" class="barra-items"></div>
+  </nav>
+
+  <!-- Panel "Más" (celular) -->
+  <div id="panel-mas" class="panel-mas" hidden>
+    <div class="panel-mas-fondo" data-cerrar-mas></div>
+    <div class="panel-mas-hoja" role="dialog" aria-label="Más módulos">
+      <div id="panel-mas-items" class="panel-mas-items"></div>
+    </div>
+  </div>
+
+  <script src="datos/insumos.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

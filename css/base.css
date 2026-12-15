@@ -1,0 +1,57 @@
+/* css/base.css
+   Tokens de :root (paleta y medidas), reset, tipografía, ícono base y utilidades (.solo-lectores). */
+
+:root {
+  --hoja: #4F7A3A;        /* verde principal: menú activo, botones, veredicto usar */
+  --hoja-claro: #E3EDD8;
+  --oliva: #7A8450;       /* secundarios, veredicto soloPotreros */
+  --tierra: #8B5E3C;      /* bordes de énfasis, veredicto soloCasa */
+  --cafe: #5A3E2B;        /* fondo del menú lateral */
+  --crema: #F7F1E3;       /* fondo general */
+  --superficie: #FFFDF7;  /* tarjetas, tablas, paneles */
+  --borde: #E4DCC8;
+  --texto: #2E2A24;
+  --texto-suave: #6B6357;
+  --ambar: #D99A2B;       /* por vencer, veredicto ultimoRecurso */
+  --ambar-claro: #FBEFD6;
+  --terracota: #C0573E;   /* vencido, veredicto noUsar, eliminar */
+  --terracota-claro: #F6E0DA;
+  --radio: 12px;
+
+  --sombra: 0 1px 2px rgba(46, 42, 36, .06), 0 4px 12px rgba(46, 42, 36, .06);
+  --ancho-menu: 240px;
+  --alto-barra: 64px;
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; }
+
+body {
+  font-family: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+  background: var(--crema);
+  color: var(--texto);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+a { color: var(--hoja); }
+
+.icono {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.solo-lectores {
+  position: absolute;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

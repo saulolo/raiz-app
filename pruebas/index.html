@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pruebas · Raíz</title>
+  <!-- Página de pruebas: abre con doble clic (file://), sin internet y sin librerías -->
+  <style>
+    body { margin: 0; padding: 24px; background: #F7F1E3; color: #2E2A24; font: 15px/1.45 "Segoe UI", system-ui, sans-serif; }
+    h1 { margin: 0 0 12px; font-size: 22px; }
+    h2 { margin: 18px 0 6px; font-size: 15px; color: #8B5E3C; }
+    ul { margin: 0; padding: 0; list-style: none; }
+    li { padding: 2px 0; }
+    .resumen { display: inline-block; padding: 8px 14px; border-radius: 10px; font-weight: 700; }
+    .resumen.bien { background: #E3EDD8; color: #4F7A3A; }
+    .resumen.mal { background: #F6E0DA; color: #C0573E; }
+    li.bien { color: #4F7A3A; }
+    li.mal { color: #C0573E; font-weight: 600; }
+    .error { margin: 2px 0 6px 20px; font-weight: 400; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>Pruebas de Raíz</h1>
+  <div id="resultados">Cargando…</div>
+
+  <!-- Corredor -->
+  <script src="mini-pruebas.js"></script>
+
+  <!-- Código que se prueba, en el mismo orden que en la app (base y descargas solo para que carguen las partes de respaldo) -->
+  <script src="../datos/insumos.js"></script>
+  <script src="../js/nucleo/utilidades.js"></script>
+  <script src="../js/nucleo/fechas.js"></script>
+  <script src="../js/datos/base.js"></script>
+  <script src="../js/ui/descargas.js"></script>
+  <script src="../js/modulos/insumos/modelo.js"></script>
+  <script src="../js/modulos/respaldo/respaldo-json.js"></script>
+  <script src="../js/modulos/respaldo/exportar-csv.js"></script>
+
+  <!-- Pruebas -->
+  <script src="fechas.prueba.js"></script>
+  <script src="modelo-insumos.prueba.js"></script>
+  <script src="respaldo.prueba.js"></script>
+</body>
+</html>

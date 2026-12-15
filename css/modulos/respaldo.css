@@ -1,0 +1,24 @@
+/* css/modulos/respaldo.css
+   Pantalla Respaldo y ajustes. */
+
+/* ---------- Respaldo y ajustes ---------- */
+.ajustes { display: grid; gap: 16px; max-width: 760px; }
+.seccion-ajuste { padding: 18px 20px; }
+.seccion-ajuste h2 { margin: 0 0 6px; font-size: 18px; }
+.seccion-ajuste p { margin: 0 0 10px; }
+.seccion-ajuste code { background: var(--crema); padding: 1px 5px; border-radius: 4px; }
+.fila-ajuste { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.fila-ajuste label { font-weight: 600; }
+.fila-ajuste input {
+  width: 96px;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  font: inherit;
+}
+.fila-ajuste input[aria-invalid="true"] { border-color: var(--terracota); background: var(--terracota-claro); }
+.fila-ajuste small { flex-basis: 100%; }
+.fila-botones { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 10px; }
+.fila-botones label.boton:focus-within { outline: 2px solid var(--hoja); outline-offset: 2px; }
+.exito { color: var(--hoja); font-weight: 600; }
+.resumen-importacion { margin: 0 0 10px; padding-left: 20px; color: var(--texto); }

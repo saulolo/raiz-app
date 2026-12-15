@@ -138,13 +138,16 @@ Define cuántos días antes del vencimiento un insumo sale "por vencer". Va de 1
 ```
 raiz-app/
 ├── index.html        ← doble clic aquí para abrir la app
-├── estilos.css
-├── app.js
+├── css/              ← estilos (colores, pantallas y módulos)
+├── js/               ← código de la app, un archivo por parte
 ├── datos/            ← datos originales de la finca (referencia)
 ├── fotos/            ← solo en el equipo, no va al repositorio
 │   ├── insumos/      ← INS-01.jpg … INS-23.jpg
 │   └── arboles/      ← ARB-01.jpg … ARB-14.jpg (para un módulo futuro)
+├── pruebas/          ← doble clic en pruebas/index.html para revisar que todo funcione
 └── specs/            ← especificaciones de cada versión
 ```
+
+No hace falta abrir `css/`, `js/` ni `pruebas/` para usar la app: basta con `index.html`.
 
 La documentación técnica para desarrollar la app está en [`CLAUDE.md`](CLAUDE.md).

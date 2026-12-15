@@ -1,0 +1,223 @@
+/* css/layout.css
+   Estructura de la app: aviso fijo, contenido, menú lateral, barra inferior y panel "Más" (celular),
+   panel lateral (ficha y formulario) e insignia de alertas del menú. */
+
+/* ---------- Aviso fijo ---------- */
+.aviso {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--terracota-claro);
+  color: var(--terracota);
+  border-bottom: 1px solid var(--terracota);
+  font-weight: 600;
+  text-align: center;
+}
+/* Con aviso visible, el contenido y el menú bajan su altura (--alto-aviso lo fija js/ui/aviso.js) */
+body.con-aviso { padding-top: var(--alto-aviso, 44px); }
+body.con-aviso .menu-lateral { top: var(--alto-aviso, 44px); }
+
+/* ---------- Layout ---------- */
+.app { display: flex; min-height: 100%; }
+
+.contenido {
+  flex: 1;
+  min-width: 0;
+  padding: 28px 32px;
+  margin-left: var(--ancho-menu);
+  outline: none;
+}
+
+/* ---------- Menú lateral ---------- */
+.menu-lateral {
+  position: fixed;
+  top: 0; bottom: 0; left: 0;
+  width: var(--ancho-menu);
+  display: flex;
+  flex-direction: column;
+  padding: 20px 12px;
+  background: var(--cafe);
+  color: var(--crema);
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 20px;
+  color: var(--crema);
+  text-decoration: none;
+  font-size: 22px;
+  font-weight: 700;
+}
+.marca .icono { width: 28px; height: 28px; color: var(--hoja-claro); }
+
+.menu-lista { list-style: none; margin: 0; padding: 0; flex: 1; overflow-y: auto; }
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  margin-bottom: 2px;
+  border-radius: 10px;
+  color: rgba(247, 241, 227, .85);
+  text-decoration: none;
+}
+.menu-item:hover { background: rgba(255, 255, 255, .08); color: var(--crema); }
+.menu-item.activo { background: var(--hoja); color: #fff; }
+.menu-item .tecla {
+  margin-left: auto;
+  font-size: 12px;
+  opacity: .55;
+}
+.menu-pie { margin-top: 12px; border-top: 1px solid rgba(255, 255, 255, .12); padding-top: 14px; border-radius: 0 0 10px 10px; }
+.menu-pie.activo { border-radius: 10px; }
+
+/* ---------- Barra inferior y panel "Más" (celular) ---------- */
+.barra-inferior { display: none; }
+.panel-mas[hidden] { display: none; }
+
+@media (max-width: 768px) {
+  .menu-lateral { display: none; }
+
+  .contenido {
+    margin-left: 0;
+    padding: 16px 14px calc(var(--alto-barra) + 20px);
+  }
+
+  .barra-inferior {
+    display: block;
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 30;
+    height: var(--alto-barra);
+    background: var(--superficie);
+    border-top: 1px solid var(--borde);
+    box-shadow: 0 -2px 10px rgba(46, 42, 36, .06);
+  }
+  .barra-items { display: flex; height: 100%; }
+  .barra-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    border: 0;
+    background: none;
+    color: var(--texto-suave);
+    font: inherit;
+    font-size: 11px;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .barra-item.activo { color: var(--hoja); font-weight: 700; }
+
+  .panel-mas { position: fixed; inset: 0; z-index: 20; }
+  .panel-mas-fondo { position: absolute; inset: 0; background: rgba(46, 42, 36, .35); }
+  .panel-mas-hoja {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 16px 14px calc(var(--alto-barra) + 16px);
+    background: var(--superficie);
+    border-radius: var(--radio) var(--radio) 0 0;
+  }
+  .panel-mas-items { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .panel-mas-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    border: 1px solid var(--borde);
+    border-radius: var(--radio);
+    color: var(--texto);
+    text-decoration: none;
+  }
+  .panel-mas-item.activo { border-color: var(--hoja); background: var(--hoja-claro); color: var(--hoja); }
+  .panel-mas-item.ancho { grid-column: 1 / -1; color: var(--texto-suave); }
+}
+
+/* ---------- Panel lateral (ficha y formulario) ---------- */
+body.con-panel { overflow: hidden; }
+
+.panel { position: fixed; inset: 0; z-index: 40; }
+.panel-fondo {
+  position: absolute;
+  inset: 0;
+  background: rgba(46, 42, 36, .35);
+  cursor: default;
+}
+.panel-cuerpo {
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  width: min(560px, 100%);
+  overflow-y: auto;
+  background: var(--superficie);
+  border-left: 3px solid var(--tierra);
+  box-shadow: -8px 0 24px rgba(46, 42, 36, .15);
+  outline: none;
+  animation: entrar-panel .18s ease-out;
+}
+body.con-aviso .panel-cuerpo { top: var(--alto-aviso, 44px); }
+@keyframes entrar-panel { from { transform: translateX(24px); opacity: 0; } }
+
+.panel-encabezado {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde);
+}
+.panel-codigo { color: var(--texto-suave); font-weight: 600; }
+
+@media (max-width: 768px) {
+  .panel-cuerpo {
+    width: 100%;
+    border-left: 0;
+    box-shadow: none;
+    animation-name: entrar-panel-celular;
+  }
+  @keyframes entrar-panel-celular { from { transform: translateY(16px); opacity: 0; } }
+}
+
+/* ---------- Acciones y título del panel ---------- */
+.panel-acciones { margin-left: auto; display: flex; gap: 8px; }
+.panel-titulo { margin: 0; font-size: 18px; }
+
+/* ---------- Insignia de alertas en el menú ---------- */
+.insignia-menu {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--ambar);
+  color: var(--texto);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+.menu-item .insignia-menu { order: 2; margin-left: auto; }
+.menu-item .tecla { order: 3; }
+.menu-item > span:not(.insignia-menu):not(.tecla) { order: 1; }
+.menu-item .icono { order: 0; }
+.menu-item .insignia-menu ~ .tecla { margin-left: 8px; }
+
+.barra-item { position: relative; }
+.barra-item .insignia-menu {
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 4px);
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 11px;
+}

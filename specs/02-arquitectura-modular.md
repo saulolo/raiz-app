@@ -1,6 +1,6 @@
 # SPEC 02 — Arquitectura modular por componentes
 
-> **Estado:** Borrador
+> **Estado:** Implementado
 > **Depende de:** SPEC 01 (implementada y fusionada)
 > **Fecha:** 2026-12-14
 > **Objetivo:** Reorganizar el código de Raíz en archivos pequeños por componente y por módulo, sin cambiar lo que la app hace, para que sea sólido, fácil de entender y fácil de ampliar.
@@ -160,16 +160,16 @@ Cada paso deja la app funcionando. El `app.js` viejo se va vaciando a medida que
 
 ## Criterios de aceptación
 
-- [ ] Los 21 criterios de aceptación de SPEC 01 siguen pasando.
-- [ ] Abrir `index.html` con doble clic, sin internet, carga la app sin errores en la consola.
-- [ ] Ya no existen `app.js` ni `estilos.css` en la raíz. El código está en `js/` y los estilos en `css/`, según la estructura de esta spec.
-- [ ] Ningún archivo de `js/` pasa de 300 líneas.
-- [ ] En la consola, los únicos globales nuevos de la app son `Raiz` e `INSUMOS_SEMILLA`.
-- [ ] `js/modulos/insumos/modelo.js`, `exportar-csv.js` y la validación del respaldo no usan `document`, `window`, IndexedDB ni la fecha del sistema.
-- [ ] `pruebas/index.html` abre con doble clic y todas las pruebas pasan, incluidos los casos de búsqueda, filtro y vencimiento de SPEC 01.
-- [ ] Agregar una pantalla nueva solo exige crear su archivo, cargarlo en `index.html` y llamar a `Raiz.router.registrar`, sin editar el router. Se comprueba con la pantalla "Próximamente".
-- [ ] Un respaldo JSON exportado antes de esta spec se importa sin cambios después de ella.
-- [ ] `CLAUDE.md` describe la estructura, las reglas, el orden de carga y cómo agregar un módulo.
+- [x] Los 21 criterios de aceptación de SPEC 01 siguen pasando.
+- [x] Abrir `index.html` con doble clic, sin internet, carga la app sin errores en la consola.
+- [x] Ya no existen `app.js` ni `estilos.css` en la raíz. El código está en `js/` y los estilos en `css/`, según la estructura de esta spec.
+- [x] Ningún archivo de `js/` pasa de 300 líneas.
+- [x] En la consola, los únicos globales nuevos de la app son `Raiz` e `INSUMOS_SEMILLA`.
+- [x] `js/modulos/insumos/modelo.js`, `exportar-csv.js` y la validación del respaldo no usan `document`, `window`, IndexedDB ni la fecha del sistema.
+- [x] `pruebas/index.html` abre con doble clic y todas las pruebas pasan, incluidos los casos de búsqueda, filtro y vencimiento de SPEC 01.
+- [x] Agregar una pantalla nueva solo exige crear su archivo, cargarlo en `index.html` y llamar a `Raiz.router.registrar`, sin editar el router. Se comprueba con la pantalla "Próximamente".
+- [x] Un respaldo JSON exportado antes de esta spec se importa sin cambios después de ella.
+- [x] `CLAUDE.md` describe la estructura, las reglas, el orden de carga y cómo agregar un módulo.
 
 ## Decisiones
 

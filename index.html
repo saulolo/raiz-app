@@ -4,7 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Raíz · Finca</title>
-  <link rel="stylesheet" href="estilos.css">
+  <!-- Estilos, de lo general a lo particular: tokens → estructura → componentes → módulos -->
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/layout.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/modulos/insumos.css">
+  <link rel="stylesheet" href="css/modulos/respaldo.css">
 </head>
 <body>
   <!-- Sprite de íconos SVG propio (sin CDN) -->
@@ -62,7 +67,56 @@
     </div>
   </div>
 
+  <!-- Scripts clásicos (no módulos ES: Chrome los bloquea en file://). Cada archivo registra su parte
+       en window.Raiz y solo usa lo que se cargó antes que él: el orden de abajo importa. -->
+
+  <!-- Datos de semilla (global INSUMOS_SEMILLA) -->
   <script src="datos/insumos.js"></script>
-  <script src="app.js"></script>
+
+  <!-- Núcleo: sin dependencias, en este orden -->
+  <script src="js/nucleo/utilidades.js"></script>
+  <script src="js/nucleo/fechas.js"></script>
+  <script src="js/nucleo/iconos.js"></script>
+
+  <!-- Datos: base IndexedDB y semilla -->
+  <script src="js/datos/base.js"></script>
+  <script src="js/datos/semilla.js"></script>
+
+  <!-- Interfaz transversal: router antes de atajos (atajos navega con el router) -->
+  <script src="js/ui/aviso.js"></script>
+  <script src="js/ui/modal.js"></script>
+  <script src="js/ui/panel.js"></script>
+  <script src="js/ui/descargas.js"></script>
+  <script src="js/ui/navegacion.js"></script>
+  <script src="js/ui/router.js"></script>
+  <script src="js/ui/atajos.js"></script>
+
+  <!-- Componentes compartidos: foto antes de zona-foto (la usa) -->
+  <script src="js/componentes/chip-veredicto.js"></script>
+  <script src="js/componentes/insignia-vencimiento.js"></script>
+  <script src="js/componentes/foto.js"></script>
+  <script src="js/componentes/campo.js"></script>
+  <script src="js/componentes/zona-foto.js"></script>
+
+  <!-- "Próximamente" registra todos los módulos del menú; los que se cargan después la reemplazan -->
+  <script src="js/modulos/proximamente.js"></script>
+
+  <!-- Módulo Insumos: modelo (puro) → repositorio → estado → vistas → pantalla (se registra) -->
+  <script src="js/modulos/insumos/modelo.js"></script>
+  <script src="js/modulos/insumos/repositorio.js"></script>
+  <script src="js/modulos/insumos/estado.js"></script>
+  <script src="js/modulos/insumos/lista.js"></script>
+  <script src="js/modulos/insumos/filtros.js"></script>
+  <script src="js/modulos/insumos/ficha.js"></script>
+  <script src="js/modulos/insumos/formulario.js"></script>
+  <script src="js/modulos/insumos/pantalla.js"></script>
+
+  <!-- Módulo Respaldo: lee constantes del modelo de Insumos -->
+  <script src="js/modulos/respaldo/respaldo-json.js"></script>
+  <script src="js/modulos/respaldo/exportar-csv.js"></script>
+  <script src="js/modulos/respaldo/pantalla.js"></script>
+
+  <!-- Arranque: abrir base → sembrar → navegación → atajos → enrutar -->
+  <script src="js/app.js"></script>
 </body>
 </html>

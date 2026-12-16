@@ -285,7 +285,7 @@ Router por hash (`#/modulo/sub/accion`). Una ruta sin pantalla registrada rediri
 | Spec | Contenido | Estado |
 | --- | --- | --- |
 | 01 | Base de la app + Insumos + Respaldo | Implementada |
-| 02 | Arquitectura modular por componentes (`js/`, `css/`, espacio de nombres `Raiz`, pruebas en el navegador). Sin cambios visibles | Implementándose |
+| 02 | Arquitectura modular por componentes (`js/`, `css/`, espacio de nombres `Raiz`, pruebas en el navegador). Sin cambios visibles | Implementada |
 | Próximas | Inicio con resumen, Árboles (semilla `datos/arboles.json`), Huerta, Animales, Aplicaciones (descuenta `cantidadEnBodega`), Cronograma, Visitas | — |
 
 En el contexto de la finca, la plaga principal es la arriera en los cítricos. El manejo es orgánico y lo químico se usa solo como último recurso. El detalle está en `datos/LEEME.md`.

@@ -1,11 +1,11 @@
 /* js/datos/base.js
-   Base IndexedDB "raiz" v1 (insumos, fotos, ajustes) con API genérica. Si IndexedDB no abre, usa memoria. */
+   Base IndexedDB "raiz" v2 (insumos, fotos, ajustes, arboles, revisiones, aplicaciones) con API genérica. Si IndexedDB no abre, usa memoria. */
 (function (Raiz) {
   "use strict";
 
   const BASE_NOMBRE = "raiz";
-  const BASE_VERSION = 1;
-  const ALMACENES = { insumos: "codigo", fotos: "id", ajustes: "clave" };
+  const BASE_VERSION = 2; // v1 (SPEC 01): insumos, fotos, ajustes · v2 (SPEC 03): arboles, revisiones, aplicaciones
+  const ALMACENES = { insumos: "codigo", fotos: "id", ajustes: "clave", arboles: "codigo", revisiones: "id", aplicaciones: "id" };
 
   let baseDatos = null;      // IDBDatabase cuando IndexedDB funciona
   let memoria = null;        // { almacen: Map } si IndexedDB falló
@@ -24,31 +24,42 @@
         return;
       }
       solicitud.onupgradeneeded = () => {
+        // Solo crea los almacenes que faltan: al subir de versión, los que ya existen quedan intactos
         const db = solicitud.result;
         for (const [almacen, clave] of Object.entries(ALMACENES)) {
           if (!db.objectStoreNames.contains(almacen)) db.createObjectStore(almacen, { keyPath: clave });
         }
       };
-      solicitud.onsuccess = () => resolver(solicitud.result);
+      let bloqueada = false;
+      solicitud.onsuccess = () => {
+        // Si ya se avisó del bloqueo, la app corre en memoria: se suelta la base para no bloquear a otras pestañas
+        if (bloqueada) solicitud.result.close();
+        else resolver(solicitud.result);
+      };
       solicitud.onerror = () => rechazar(solicitud.error);
-      solicitud.onblocked = () => rechazar(new Error("La base de datos está bloqueada por otra pestaña"));
+      // Otra pestaña tiene abierta la versión anterior de la base
+      solicitud.onblocked = () => {
+        bloqueada = true;
+        rechazar(Object.assign(new Error("La base de datos está bloqueada por otra pestaña"), { bloqueada }));
+      };
     });
   }
 
-  // Abre la base. → { enMemoria: true } si hubo que usar la memoria (quien llama muestra el aviso)
+  // Abre la base. → { enMemoria, bloqueada }. enMemoria: hubo que usar la memoria; bloqueada: por culpa de
+  // otra pestaña con la versión anterior (quien llama muestra el aviso)
   async function abrir() {
     try {
       baseDatos = await abrirIndexedDB();
     } catch (error) {
       console.warn("Raíz: no se pudo abrir IndexedDB, se usa memoria.", error);
       memoria = Object.fromEntries(Object.keys(ALMACENES).map((a) => [a, new Map()]));
-      return { enMemoria: true };
+      return { enMemoria: true, bloqueada: Boolean(error.bloqueada) };
     }
     // Pedir almacenamiento persistente para que el navegador no borre los datos
     if (navigator.storage && navigator.storage.persist) {
       navigator.storage.persist().catch(() => {});
     }
-    return { enMemoria: false };
+    return { enMemoria: false, bloqueada: false };
   }
 
   function solicitudAPromesa(solicitud) {
@@ -65,7 +76,7 @@
   const copiar = (valor) => (valor === undefined ? undefined : structuredClone(valor));
 
   // Avisos para quien muestre algo derivado de la base (insignias, URLs de fotos…).
-  // alCambiar(fn): fn(almacenes) después de cada guardar, eliminar o reemplazarTodo
+  // alCambiar(fn): fn(almacenes) después de cada guardar, eliminar, guardarVarios, eliminarVarios o reemplazarTodo
   // alReemplazarTodo(fn): fn() solo después de reemplazarTodo (importar respaldo)
   const oyentesCambio = [];
   const oyentesReemplazo = [];
@@ -96,6 +107,44 @@
     avisarCambio([nombre]);
   }
 
+  // Corre fn(tx) en una sola transacción de escritura: se guarda todo o no se guarda nada
+  function enTransaccion(nombres, fn) {
+    return new Promise((resolver, rechazar) => {
+      const tx = baseDatos.transaction(nombres, "readwrite");
+      tx.oncomplete = () => resolver();
+      tx.onerror = () => rechazar(tx.error);
+      tx.onabort = () => rechazar(tx.error || new Error("Operación cancelada"));
+      try {
+        fn(tx);
+      } catch (error) {
+        tx.abort(); // sin esto se guardaría lo escrito antes del error
+        rechazar(error);
+      }
+    });
+  }
+
+  const almacenesDe = (cambios) => [...new Set(cambios.map((c) => c.almacen))];
+
+  // cambios: [{ almacen, registro }]. Una transacción y un solo aviso de cambio
+  async function guardarVarios(cambios) {
+    if (!cambios.length) return;
+    if (memoria) {
+      const copias = cambios.map((c) => ({ ...c, registro: copiar(c.registro) })); // si algo no se puede copiar, falla antes de escribir
+      copias.forEach(({ almacen: nombre, registro }) => memoria[nombre].set(registro[ALMACENES[nombre]], registro));
+    } else {
+      await enTransaccion(almacenesDe(cambios), (tx) => cambios.forEach((c) => tx.objectStore(c.almacen).put(c.registro)));
+    }
+    avisarCambio(almacenesDe(cambios));
+  }
+
+  // cambios: [{ almacen, clave }]. Una transacción y un solo aviso de cambio
+  async function eliminarVarios(cambios) {
+    if (!cambios.length) return;
+    if (memoria) cambios.forEach((c) => memoria[c.almacen].delete(c.clave));
+    else await enTransaccion(almacenesDe(cambios), (tx) => cambios.forEach((c) => tx.objectStore(c.almacen).delete(c.clave)));
+    avisarCambio(almacenesDe(cambios));
+  }
+
   async function leerAjuste(clave, porDefecto = null) {
     const ajuste = await obtener("ajustes", clave);
     return ajuste ? ajuste.valor : porDefecto;
@@ -120,19 +169,18 @@
       return;
     }
     const nombres = Object.keys(contenidoPorAlmacen);
-    await new Promise((resolver, rechazar) => {
-      const tx = baseDatos.transaction(nombres, "readwrite");
+    await enTransaccion(nombres, (tx) => {
       for (const nombre of nombres) {
         const almacenTx = tx.objectStore(nombre);
         almacenTx.clear();
         for (const registro of contenidoPorAlmacen[nombre]) almacenTx.put(registro);
       }
-      tx.oncomplete = () => resolver();
-      tx.onerror = () => rechazar(tx.error);
-      tx.onabort = () => rechazar(tx.error || new Error("Importación cancelada"));
     });
   }
 
   Raiz.datos = Raiz.datos || {};
-  Object.assign(Raiz.datos, { abrir, listar, obtener, guardar, eliminar, leerAjuste, guardarAjuste, reemplazarTodo, alCambiar, alReemplazarTodo });
+  Object.assign(Raiz.datos, {
+    abrir, listar, obtener, guardar, eliminar, guardarVarios, eliminarVarios,
+    leerAjuste, guardarAjuste, reemplazarTodo, alCambiar, alReemplazarTodo
+  });
 })(window.Raiz = window.Raiz || {});

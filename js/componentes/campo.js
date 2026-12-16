@@ -1,5 +1,5 @@
 /* js/componentes/campo.js
-   Campos de formulario (etiqueta, control, ayuda y error) y errores por campo con resumen arriba. */
+   Campos de formulario (etiqueta, control, ayuda y error), lectura de valores y errores por campo con resumen arriba. */
 (function (Raiz) {
   "use strict";
   const { $, $$, escaparHtml } = Raiz.utilidades;
@@ -19,6 +19,16 @@
         ${ayuda ? `<small class="ayuda">${ayuda}</small>` : ""}
         <small class="error-campo" id="error-${nombre}" aria-live="polite"></small>
       </div>`;
+  }
+
+  // Valores del formulario con los vacíos convertidos en null
+  function leerFormulario(formulario) {
+    const datos = {};
+    for (const [clave, valor] of new FormData(formulario).entries()) {
+      const limpio = String(valor).trim();
+      datos[clave] = limpio === "" ? null : limpio;
+    }
+    return datos;
   }
 
   // errores: { nombreCampo: "mensaje" }. Marca cada campo, llena #error-general y enfoca el primero
@@ -43,5 +53,5 @@
   }
 
   Raiz.componentes = Raiz.componentes || {};
-  Object.assign(Raiz.componentes, { campoTexto, campoEnvoltura, mostrarErrores });
+  Object.assign(Raiz.componentes, { campoTexto, campoEnvoltura, leerFormulario, mostrarErrores });
 })(window.Raiz = window.Raiz || {});

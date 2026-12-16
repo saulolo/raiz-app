@@ -9,10 +9,13 @@
   const FOTO_LADO_MAXIMO = 1280;
   const FOTO_CALIDAD = 0.8;
 
-  function htmlZonaFoto(urlFoto) {
+  // opciones: texto alternativo de la foto e ícono cuando no hay. Las mismas van a montarZonaFoto
+  const OPCIONES = { alt: "Foto del insumo", iconoVacia: "frasco" };
+
+  function htmlZonaFoto(urlFoto, { alt, iconoVacia } = OPCIONES) {
     return `
       <div class="zona-foto campo-ancho" id="zona-foto">
-        <div class="zona-foto-vista" id="vista-foto">${htmlFoto(urlFoto, "foto-formulario", "Foto del insumo")}</div>
+        <div class="zona-foto-vista" id="vista-foto">${htmlFoto(urlFoto, "foto-formulario", alt, iconoVacia)}</div>
         <div class="zona-foto-acciones">
           <p class="zona-foto-texto">Arrastra una foto aquí, o</p>
           <div class="zona-foto-botones">
@@ -55,20 +58,22 @@
     });
   }
 
-  // Conecta los eventos. Devuelve { cambio() } → null (sin cambios) | { blob } (foto nueva) | { quitar: true }
-  function montarZonaFoto(contenedor) {
+  // Conecta los eventos. Devuelve { cambio(), lista() }.
+  // cambio() → null (sin cambios) | { blob } (foto nueva) | { quitar: true }. lista() → promesa: la foto elegida ya se procesó
+  function montarZonaFoto(contenedor, { alt, iconoVacia } = OPCIONES) {
     const zona = $("#zona-foto", contenedor);
     const vista = $("#vista-foto", contenedor);
     const entrada = $("#archivo-foto", contenedor);
     const quitar = $("#quitar-foto", contenedor);
     const estado = $("#estado-foto", contenedor);
     let cambio = null;
+    let pendiente = Promise.resolve();
     let urlVista = null;
 
     const mostrar = (url) => {
       if (urlVista) URL.revokeObjectURL(urlVista);
       urlVista = url && url.startsWith("blob:") ? url : null;
-      vista.innerHTML = htmlFoto(url, "foto-formulario", "Foto del insumo");
+      vista.innerHTML = htmlFoto(url, "foto-formulario", alt, iconoVacia);
       quitar.hidden = !url;
     };
 
@@ -94,7 +99,7 @@
     };
 
     entrada.addEventListener("change", () => {
-      cargar(entrada.files[0]);
+      pendiente = cargar(entrada.files[0]);
       entrada.value = "";
     });
     quitar.addEventListener("click", () => {
@@ -114,10 +119,10 @@
     zona.addEventListener("drop", (e) => {
       e.preventDefault();
       zona.classList.remove("arrastrando");
-      cargar(e.dataTransfer.files[0]);
+      pendiente = cargar(e.dataTransfer.files[0]);
     });
 
-    return { cambio: () => cambio };
+    return { cambio: () => cambio, lista: () => pendiente };
   }
 
   // Soltar una imagen fuera de la zona no debe abrirla en la pestaña (se perdería lo escrito)

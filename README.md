@@ -2,7 +2,7 @@
 
 App para llevar la finca: insumos, árboles, huerta, gallinas, aplicaciones, cronograma y visitas. Funciona en el computador o el celular, **sin internet y sin instalar nada**.
 
-> Estado actual: el módulo **Insumos** y la pantalla **Respaldo y ajustes** están completos. Los demás módulos dicen "Próximamente" y llegarán en próximas versiones.
+> Estado actual: los módulos **Insumos** y **Árboles** y la pantalla **Respaldo y ajustes** están completos. Los demás módulos dicen "Próximamente" y llegarán en próximas versiones.
 
 ## Cómo abrirla
 
@@ -10,9 +10,15 @@ App para llevar la finca: insumos, árboles, huerta, gallinas, aplicaciones, cro
 2. Haz **doble clic en `index.html`**.
 3. Se abre en el navegador. Usa **Chrome o Edge**.
 
-La primera vez, la app carga sola los 23 insumos de la finca (INS-01 a INS-23). A partir de ahí, todo lo que cambies queda guardado en ese navegador.
+La primera vez, la app carga sola los 23 insumos (INS-01 a INS-23) y los 14 frutales de la finca (ARB-01 a ARB-14). Si ya la usabas con tus insumos, los árboles se agregan sin cambiar nada de lo tuyo. A partir de ahí, todo lo que cambies queda guardado en ese navegador.
 
 > Consejo: guarda la página en favoritos para abrirla rápido.
+
+### Antes de pasar a una versión nueva
+
+1. En la versión que tienes, exporta un respaldo JSON (ver [Hacer un respaldo](#hacer-un-respaldo)).
+2. Cierra todas las pestañas de Raíz.
+3. Deja la versión nueva en la **misma carpeta** y ábrela como siempre. Tus datos se conservan.
 
 ## Pantallas
 
@@ -20,7 +26,7 @@ La primera vez, la app carga sola los 23 insumos de la finca (INS-01 a INS-23). 
 | --- | --- | --- |
 | 1 | Inicio | Próximamente |
 | 2 | Insumos | Lista |
-| 3 | Árboles | Próximamente |
+| 3 | Árboles | Lista |
 | 4 | Huerta | Próximamente |
 | 5 | Animales | Próximamente |
 | 6 | Aplicaciones | Próximamente |
@@ -76,13 +82,65 @@ Las fotos de los 23 insumos originales están en la carpeta `fotos/insumos/` (`I
 
 > Las fotos **no se suben al repositorio** de GitHub: se quedan solo en el equipo. Si descargas el proyecto en otro equipo, copia aparte la carpeta `fotos/`.
 
+## Árboles
+
+La lista muestra cada frutal con su estado, la última revisión y la **próxima tarea**. El código es el mismo de la placa del árbol.
+
+### Buscar y filtrar
+
+- **Buscar:** por nombre, lugar, plaga activa, variedad, diagnóstico o notas (por ejemplo `arriera` o `gallinera`).
+- **Estado:** Bueno, Regular, Malo o Dados de baja.
+- **Especie** y **Solo con alerta** funcionan junto con lo demás.
+
+### Revisar un árbol
+
+1. Abre el árbol y toca **Revisar**. En pantallas pequeñas, el botón también está en la lista.
+2. Todo viene marcado como en la última revisión. Cambia solo lo que sea distinto.
+3. Toca **Guardar**. Si todo sigue igual, son dos toques.
+
+- **Banda de Sáfertac:** no viene marcada. Márcala solo si la pusiste, la miraste, la cambiaste o la quitaste.
+- **Más opciones:** para anotar una revisión de otro día o cambiar la fecha de la próxima.
+- La próxima revisión se propone según la prioridad: **urgente** a los 4 días, **alta** a los 7 y **normal** a los 14.
+
+### Alertas
+
+- **Árbol urgente:** sale mientras su prioridad sea urgente. Se quita bajando la prioridad en una revisión.
+- **Revisar árbol:** cuando llega la fecha de la próxima revisión.
+- **Revisar banda:** a los 3 días de la última vez que la miraste.
+- **Cambiar banda:** a los 30 días de ponerla.
+
+En **terracota** está lo atrasado y en **ámbar** lo de hoy. El número ámbar junto a **Árboles** en el menú dice cuántos árboles tienen alguna alerta.
+
+> La app empieza **sin bandas**. Cuando instales una, regístrala con **Revisar** → **Puse banda**.
+
+### Registrar un tratamiento
+
+En la ficha, **Registrar tratamiento**. Elige **Con insumo** o **Labor** (poda, plateo, abono…).
+
+- Al elegir un insumo, la app muestra la dosis y las precauciones de la etiqueta. La **dosis usada** la escribes tú: la app no la calcula.
+- Si el insumo está en "No usar" o vencido, sale una advertencia, pero puedes guardarlo.
+- Poner o cambiar una banda ya queda como tratamiento con Sáfertac. No hace falta anotarlo otra vez.
+- Esto **no descuenta** de la bodega.
+
+### Corregir el historial
+
+Cada revisión y cada tratamiento tiene un botón **Eliminar**. Al borrar una revisión, el árbol vuelve al estado de la anterior. La primera revisión de cada árbol no se puede borrar.
+
+### Crear, editar y dar de baja
+
+- **Nuevo árbol:** botón **+ Nuevo árbol** o tecla `N`. La app propone el siguiente código (`ARB-15`…), que no se puede repetir ni cambiar después. Si la especie no está en la lista, elige **Otra** y escríbela en **Variedad**.
+- **Editar:** cambia los datos y la foto. El estado, la prioridad y las plagas se cambian con **Revisar**.
+- **Dar de baja:** si un árbol se secó o se quitó. Pide el motivo. El árbol sale de la lista y de las alertas, pero conserva su historial en el filtro **Dados de baja**, desde donde puedes **reactivarlo**.
+
+Las fotos funcionan igual que en [Insumos](#fotos). Las de los 14 árboles originales están en `fotos/arboles/`. Si falta alguna, se ve el dibujo de un árbol.
+
 ## Atajos de teclado
 
 | Tecla | Qué hace |
 | --- | --- |
 | `1` … `8` | Cambia de módulo |
-| `/` | Va a la búsqueda de insumos |
-| `N` | Nuevo insumo |
+| `/` | Va a la búsqueda: de árboles si estás en Árboles, de insumos en las demás pantallas |
+| `N` | Nuevo árbol si estás en Árboles, nuevo insumo en las demás pantallas |
 | `Esc` | Cierra la ficha, el formulario o la ventana abierta |
 
 Mientras escribes en un campo, los atajos no funcionan (salvo `Esc`). Así, escribir "2" en la búsqueda no te saca de la pantalla.
@@ -104,21 +162,31 @@ Dentro del **navegador** de ese equipo, no en un archivo ni en internet. Por eso
 2. Toca **Exportar respaldo JSON**. Se descarga `raiz-respaldo-AAAA-MM-DD.json`.
 3. Guarda ese archivo **junto con la carpeta `fotos/`** (por ejemplo en una memoria USB o en la nube).
 
-El respaldo trae todos los insumos, las fotos que subiste desde la app y los ajustes. Las fotos de la carpeta `fotos/` no van dentro del archivo: por eso hay que copiar la carpeta también.
+El respaldo trae todos los insumos, los árboles con sus revisiones y tratamientos, las fotos que subiste desde la app y los ajustes. Las fotos de la carpeta `fotos/` no van dentro del archivo: por eso hay que copiar la carpeta también.
 
 ### Restaurar un respaldo
 
 1. Ve a **Respaldo y ajustes** → **Importar respaldo JSON**.
 2. Elige el archivo. La app muestra un resumen de lo que trae.
-3. Toca **Reemplazar todo**.
+3. Toca **Guardar copia y continuar**. Se descarga una copia de lo que tienes ahora (`raiz-respaldo-antes-de-importar-….json`).
+4. Comprueba que la copia está en tu carpeta de Descargas y toca **Reemplazar todo**.
 
 > Importar **reemplaza todo** lo que hay en la app. Si el archivo no es un respaldo de Raíz, la app lo rechaza y no cambia nada.
+>
+> ¿Te equivocaste de archivo? Importa la copia que se descargó en el paso 3 y vuelves a como estabas.
 
-Para volver al estado inicial (los 23 insumos originales), importa un respaldo de esa época.
+Los respaldos hechos antes del módulo Árboles también sirven: cambian los insumos y los ajustes, y dejan tus árboles como están.
+
+La app **no combina** respaldos. Si la usas en dos equipos, al importar queda solo lo del archivo.
+
+Para volver al estado inicial, importa un respaldo de esa época.
 
 ### Exportar a Excel
 
-**Exportar insumos CSV** descarga `raiz-insumos-AAAA-MM-DD.csv`. Ábrelo con doble clic en Excel: las columnas y las tildes salen bien. No incluye fotos. Sirve para consultar o imprimir; los cambios en Excel no vuelven a la app.
+- **Exportar insumos CSV** descarga `raiz-insumos-AAAA-MM-DD.csv`.
+- **Exportar árboles CSV** descarga `raiz-arboles-AAAA-MM-DD.csv`, con cómo está cada árbol hoy, también los dados de baja. El historial completo va en el respaldo JSON.
+
+Ábrelos con doble clic en Excel. No incluyen fotos. Sirven para consultar o imprimir; los cambios en Excel no vuelven a la app.
 
 ### Días de anticipación
 
@@ -129,9 +197,10 @@ Define cuántos días antes del vencimiento un insumo sale "por vencer". Va de 1
 | Problema | Solución |
 | --- | --- |
 | Sale un aviso rojo arriba: "No se pudo abrir el almacenamiento…" | El navegador no deja guardar (modo privado o Firefox con archivos locales). Abre la app en Chrome o Edge, en una ventana normal. Mientras salga el aviso, los cambios se pierden al cerrar. |
-| No aparecen mis insumos | ¿Es el mismo navegador y el mismo equipo de siempre? Si no, importa tu último respaldo. |
-| Una ficha muestra un frasco en vez de la foto | Falta el archivo en `fotos/insumos/` con el código del insumo, o la carpeta no se copió junto con la app. |
-| Cambié `datos/insumos.json` y la app no muestra el cambio | Ese archivo solo se usa la primera vez. Haz el cambio desde la app (Editar). |
+| El aviso dice "Cierra las otras pestañas de Raíz y recarga" | Hay otra pestaña abierta con la versión anterior. Ciérrala y recarga esta. |
+| No aparecen mis insumos o mis árboles | ¿Es el mismo navegador y el mismo equipo de siempre? Si no, importa tu último respaldo. |
+| Una ficha muestra un frasco o un arbolito en vez de la foto | Falta el archivo en `fotos/insumos/` o `fotos/arboles/` con ese código, o la carpeta no se copió junto con la app. |
+| Cambié un archivo de `datos/` y la app no muestra el cambio | Esos archivos solo se usan la primera vez. Haz el cambio desde la app (Editar). |
 
 ## Carpetas
 
@@ -143,7 +212,7 @@ raiz-app/
 ├── datos/            ← datos originales de la finca (referencia)
 ├── fotos/            ← solo en el equipo, no va al repositorio
 │   ├── insumos/      ← INS-01.jpg … INS-23.jpg
-│   └── arboles/      ← ARB-01.jpg … ARB-14.jpg (para un módulo futuro)
+│   └── arboles/      ← ARB-01.jpg … ARB-14.jpg
 ├── pruebas/          ← doble clic en pruebas/index.html para revisar que todo funcione
 └── specs/            ← especificaciones de cada versión
 ```

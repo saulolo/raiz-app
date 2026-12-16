@@ -22,3 +22,4 @@
 .fila-botones label.boton:focus-within { outline: 2px solid var(--hoja); outline-offset: 2px; }
 .exito { color: var(--hoja); font-weight: 600; }
 .resumen-importacion { margin: 0 0 10px; padding-left: 20px; color: var(--texto); }
+.nombre-archivo { padding: 8px 12px; border-radius: 8px; background: var(--crema); color: var(--texto); font-weight: 600; overflow-wrap: anywhere; }

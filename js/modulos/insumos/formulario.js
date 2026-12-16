@@ -7,7 +7,7 @@
   const { icono } = Raiz.iconos;
   const { abrirPanel } = Raiz.ui;
   const { navegar } = Raiz.router;
-  const { campoTexto, campoEnvoltura, mostrarErrores, htmlZonaFoto, montarZonaFoto } = Raiz.componentes;
+  const { campoTexto, campoEnvoltura, leerFormulario, mostrarErrores, htmlZonaFoto, montarZonaFoto } = Raiz.componentes;
   const { VEREDICTOS, UNIDADES, siguienteCodigo, validarInsumo } = Raiz.insumos.modelo;
   const { urlFoto: urlFotoDe, existeCodigo, guardarConFoto } = Raiz.insumos.repositorio;
 
@@ -83,16 +83,6 @@
           <button type="submit" class="boton boton-primario">Guardar</button>
         </div>
       </form>`;
-  }
-
-  // Valores del formulario con los vacíos convertidos en null
-  function leerFormulario(formulario) {
-    const datos = {};
-    for (const [clave, valor] of new FormData(formulario).entries()) {
-      const limpio = String(valor).trim();
-      datos[clave] = limpio === "" ? null : limpio;
-    }
-    return datos;
   }
 
   async function guardarFormularioInsumo(formulario, original, cambioFoto = null) {

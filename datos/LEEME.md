@@ -6,6 +6,7 @@ Datos de la finca (Montebello, Antioquia, clima frío) reunidos el 3 y el 14 de 
 
 - `insumos.json`: un array con los 23 insumos, del INS-01 al INS-23.
 - `arboles.json`: un array con los 14 frutales, del ARB-01 al ARB-14.
+- `insumos.js` y `arboles.js`: los mismos datos, en el formato que la app carga la primera vez que se abre. Si cambias un `.json`, hay que actualizar su `.js`.
 - `fotos/`: una foto por insumo, con el nombre de su código (`INS-01.jpg`). En la app van en `fotos/insumos/` y `fotos/arboles/` (`ARB-01.jpg` … `ARB-14.jpg`, una por árbol).
 
 Reglas: claves en español y camelCase, `null` donde falta el dato, fechas en formato ISO (`AAAA-MM-DD`, o `AAAA-MM` si la etiqueta solo da mes y año).
@@ -33,13 +34,19 @@ Reglas: claves en español y camelCase, `null` donde falta el dato, fechas en fo
 | Campo | Qué es |
 | --- | --- |
 | codigo, numero | ARB-01 … ARB-14, en el orden de las fotos del inventario |
-| nombre, variedad, ubicacion | Especie, variedad probable y dónde está |
+| nombre, variedad, ubicacion | Nombre común, variedad probable y dónde está |
+| especie | `limon`, `naranjo`, `mandarina`, `guayabo`, `aguacate`, `lulo`, `tomateDeArbol`, `papayo`, `platano` u `otra` |
+| fechaSiembra | Vacía (`null`), para llenar desde la app |
 | estado | `bueno`, `regular` o `malo` |
 | estadoDetalle, diagnostico, tratamiento | Texto del inventario del 3 de diciembre |
 | prioridad | `normal`, `alta` o `urgente` |
+| plagasActivas | Plagas que el inventario da por presentes (`arriera`, `pulgon`…). `[]` si no hay. Las sospechas quedan en el diagnóstico |
 | alturaCm | Altura aproximada, o `null` |
 | ultimaRevision, proximaRevision | Fechas ISO |
+| notas | Lo que el inventario anotó junto al nombre, o `null` |
 | foto | Ruta relativa a la foto (`fotos/arboles/ARB-01.jpg`) |
+
+En la app, `tratamiento` se muestra como "Manejo recomendado": es lo que conviene hacer, no lo que ya se hizo. El estado, la prioridad, las plagas y las fechas de revisión pasan a ser la primera revisión de cada árbol.
 
 ## Contexto para la IA
 
@@ -47,4 +54,4 @@ Reglas: claves en español y camelCase, `null` donde falta el dato, fechas en fo
 - En la huerta hay babosas.
 - Saúl quiere un manejo muy orgánico: lo químico solo como último recurso.
 - Las dosis son siempre las de la etiqueta; nunca hay que inventarlas.
-- Para registrar las aplicaciones, la app puede usar estos campos: fecha, codigoInsumo, arbolOCultivo, plagaOMotivo, dosisUsada, cantidadGastada, unidad, aguaLitros, quienAplico, observaciones (los mismos de la hoja Aplicaciones del Excel).
+- Para registrar las aplicaciones, la app puede usar estos campos: fecha, codigoInsumo, arbolOCultivo, plagaOMotivo, dosisUsada, cantidadGastada, unidad, aguaLitros, quienAplico, observaciones (los mismos de la hoja Aplicaciones del Excel). Los tratamientos de Árboles ya se guardan así, en el almacén `aplicaciones`.

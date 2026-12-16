@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/componentes.css">
   <link rel="stylesheet" href="css/modulos/insumos.css">
+  <link rel="stylesheet" href="css/modulos/arboles.css">
   <link rel="stylesheet" href="css/modulos/respaldo.css">
 </head>
 <body>
@@ -72,6 +73,7 @@
 
   <!-- Datos de semilla (global INSUMOS_SEMILLA) -->
   <script src="datos/insumos.js"></script>
+  <script src="datos/arboles.js"></script>
 
   <!-- Núcleo: sin dependencias, en este orden -->
   <script src="js/nucleo/utilidades.js"></script>
@@ -80,6 +82,7 @@
 
   <!-- Datos: base IndexedDB y semilla -->
   <script src="js/datos/base.js"></script>
+  <script src="js/datos/fotos.js"></script>
   <script src="js/datos/semilla.js"></script>
 
   <!-- Interfaz transversal: router antes de atajos (atajos navega con el router) -->
@@ -97,6 +100,7 @@
   <script src="js/componentes/foto.js"></script>
   <script src="js/componentes/campo.js"></script>
   <script src="js/componentes/zona-foto.js"></script>
+  <script src="js/componentes/ficha.js"></script>
 
   <!-- "Próximamente" registra todos los módulos del menú; los que se cargan después la reemplazan -->
   <script src="js/modulos/proximamente.js"></script>
@@ -111,7 +115,22 @@
   <script src="js/modulos/insumos/formulario.js"></script>
   <script src="js/modulos/insumos/pantalla.js"></script>
 
-  <!-- Módulo Respaldo: lee constantes del modelo de Insumos -->
+  <!-- Módulo Árboles: mismo orden. Usa constantes y funciones puras del modelo de Insumos -->
+  <script src="js/modulos/arboles/modelo.js"></script>
+  <script src="js/modulos/arboles/repositorio.js"></script>
+  <script src="js/modulos/arboles/estado.js"></script>
+  <script src="js/modulos/arboles/lista.js"></script>
+  <script src="js/modulos/arboles/filtros.js"></script>
+  <script src="js/modulos/arboles/historial.js"></script>
+  <script src="js/modulos/arboles/baja.js"></script>
+  <script src="js/modulos/arboles/ficha.js"></script>
+  <script src="js/modulos/arboles/campos.js"></script>
+  <script src="js/modulos/arboles/revision.js"></script>
+  <script src="js/modulos/arboles/tratamiento.js"></script>
+  <script src="js/modulos/arboles/formulario.js"></script>
+  <script src="js/modulos/arboles/pantalla.js"></script>
+
+  <!-- Módulo Respaldo: usa constantes y funciones puras de los modelos de Insumos y de Árboles -->
   <script src="js/modulos/respaldo/respaldo-json.js"></script>
   <script src="js/modulos/respaldo/exportar-csv.js"></script>
   <script src="js/modulos/respaldo/pantalla.js"></script>

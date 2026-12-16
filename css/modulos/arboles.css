@@ -1,0 +1,151 @@
+/* css/modulos/arboles.css
+   Solo lo propio de Árboles. La lista, los filtros y la ficha están en css/componentes.css. */
+
+/* ---------- Estado, urgencia y tareas ---------- */
+.chip-bueno   { background: var(--hoja); }
+.chip-regular { background: var(--ambar); color: var(--texto); }
+.chip-malo    { background: var(--terracota); }
+
+.insignia-urgente,
+.insignia-tarea-atrasada { background: var(--terracota-claro); color: var(--terracota); border-color: var(--terracota); font-weight: 700; }
+.insignia-tarea-hoy      { background: var(--ambar-claro); color: #8A5A0B; border-color: var(--ambar); font-weight: 700; }
+.insignia-tarea-futura   { color: var(--texto); background: var(--crema); border-color: var(--borde); }
+
+.etiquetas-estado { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* ---------- Lista ---------- */
+.tabla-arboles .ubicacion { display: block; color: var(--texto-suave); font-size: 13px; font-weight: 400; }
+.tabla-arboles .col-fecha { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 768px) {
+  .tarjeta-lista-detalle.ultima-revision { margin: 8px 0 0; }
+}
+
+/* ---------- Filtros ---------- */
+.chip-filtro-bueno[aria-pressed="true"]   { background: var(--hoja); }
+.chip-filtro-regular[aria-pressed="true"] { background: var(--ambar); color: var(--texto); }
+.chip-filtro-malo[aria-pressed="true"]    { background: var(--terracota); }
+
+.filtro-especie { display: inline-flex; align-items: center; gap: 8px; }
+.filtro-especie select {
+  padding: 7px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+}
+.filtro-especie select:focus { outline: 2px solid var(--hoja); outline-offset: 1px; border-color: var(--hoja); }
+
+/* ---------- Ficha ---------- */
+.plagas-activas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 0; color: var(--texto-suave); font-size: 13px; }
+.plaga { padding: 2px 10px; border: 1px solid var(--tierra); border-radius: 999px; color: var(--tierra); font-weight: 600; }
+
+.historial,
+.insumos-aplicados { margin: 0; padding: 0; list-style: none; }
+.historial li { padding: 12px 0; border-bottom: 1px solid var(--borde); }
+.historial li:first-child { padding-top: 0; }
+.historial li:last-child { padding-bottom: 0; border-bottom: 0; }
+.historial p { margin: 6px 0 0; }
+.historial-encabezado { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.historial-origen,
+.historial-etiqueta,
+.historial-codigo { color: var(--texto-suave); font-size: 13px; font-weight: 400; }
+.historial-nota { white-space: pre-line; }
+.historial a,
+.insumos-aplicados a { color: var(--hoja); font-weight: 600; }
+.foto-historial {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  margin-top: 8px;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+.foto-historial.foto-vacia { display: flex; }
+.insumos-aplicados li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 6px 0; }
+.ficha-botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+/* ---------- Botón "Revisar" de la tarjeta (pantallas pequeñas) ---------- */
+.tarjeta-accion { padding: 0 12px 12px; }
+.tarjeta-accion .boton { display: flex; justify-content: center; align-items: center; min-height: 44px; }
+
+/* ---------- Formularios con botones grandes ---------- */
+.formulario-rapido { display: grid; gap: 18px; }
+.formulario-rapido .error-general { margin: 0; }
+.etiqueta-grupo { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; }
+.opciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.campo .opcion { position: relative; font-size: 14px; font-weight: 400; cursor: pointer; }
+.campo .opcion input { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; opacity: 0; }
+.opcion span {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--superficie);
+}
+.opcion:hover span { border-color: var(--tierra); }
+.opcion input:checked + span { background: var(--hoja); border-color: var(--hoja); color: #fff; font-weight: 600; }
+.opcion input:focus-visible + span { outline: 2px solid var(--hoja); outline-offset: 2px; }
+.opcion-regular input:checked + span,
+.opcion-alta input:checked + span { background: var(--ambar); border-color: var(--ambar); color: var(--texto); }
+.opcion-malo input:checked + span,
+.opcion-urgente input:checked + span { background: var(--terracota); border-color: var(--terracota); }
+[data-campo="plagas"] .opcion input:checked + span { background: var(--tierra); border-color: var(--tierra); }
+[data-campo="plagas"] .opcion-ninguna input:checked + span { background: var(--hoja); border-color: var(--hoja); }
+.campo.con-error .opcion span { border-color: var(--terracota); }
+
+.mas-opciones summary { padding: 10px 0; color: var(--tierra); font-weight: 600; cursor: pointer; }
+.mas-opciones fieldset { margin: 8px 0 0; }
+
+/* ---------- Alertas de la ficha ---------- */
+.alertas-arbol { display: grid; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
+.alertas-arbol li {
+  padding: 8px 12px;
+  border-left: 4px solid var(--ambar);
+  border-radius: 8px;
+  background: var(--ambar-claro);
+  font-weight: 600;
+}
+.alertas-arbol .alerta-grave { border-color: var(--terracota); background: var(--terracota-claro); color: var(--terracota); }
+
+/* ---------- Registrar tratamiento y eliminar del historial ---------- */
+.advertencia {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--terracota);
+  border-radius: 8px;
+  background: var(--terracota-claro);
+  color: var(--terracota);
+  font-weight: 600;
+}
+.etiqueta-insumo { margin-top: 12px; padding: 14px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--crema); }
+.etiqueta-insumo .grupo-ficha { margin: 12px 0 0; padding: 0; border: 0; }
+.formulario-rapido fieldset { margin: 0; }
+.formulario-rapido > .ayuda { margin: 0; font-size: 13px; }
+.historial-eliminar {
+  margin-left: auto;
+  padding: 4px 8px;
+  border: 0;
+  background: none;
+  color: var(--terracota);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.historial-eliminar:focus-visible { outline: 2px solid var(--terracota); border-radius: 6px; }
+
+/* ---------- Crear y editar ---------- */
+.nota-estado { margin: 0 0 18px; font-size: 13px; }
+.nota-estado a { color: var(--hoja); font-weight: 600; }
+
+/* ---------- Dar de baja ---------- */
+.formulario-baja { display: grid; gap: 12px; margin-top: 14px; color: var(--texto); }
+.formulario-baja .error-general { margin: 0; color: var(--terracota); }
+.aviso-baja { margin: 14px 0 0; padding: 10px 12px; border-left: 4px solid var(--tierra); border-radius: 8px; background: var(--crema); }

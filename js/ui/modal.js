@@ -6,7 +6,9 @@
 
   let modalAbierto = null; // función que cierra el modal actual
 
-  function confirmar({ titulo, mensaje, textoAceptar = "Aceptar", textoCancelar = "Cancelar", peligro = false, soloAceptar = false, html = false }) {
+  // alAceptar(modal), opcional, para modales con campos: corre antes de cerrar, y si devuelve false el modal sigue abierto.
+  // El foco empieza en [data-foco] si existe; si no, en la opción segura
+  function confirmar({ titulo, mensaje, textoAceptar = "Aceptar", textoCancelar = "Cancelar", peligro = false, soloAceptar = false, html = false, alAceptar = null }) {
     if (modalAbierto) modalAbierto(false);
     const anterior = document.activeElement;
     const modal = document.createElement("div");
@@ -31,25 +33,34 @@
         if (anterior && anterior.isConnected) anterior.focus();
         resolver(resultado);
       };
-      // Tab queda dentro del modal; Esc cancela
+      const aceptar = $("[data-aceptar]", modal);
+      // Tab queda dentro del modal; Esc cancela; Enter en un campo equivale a aceptar
       const alTeclear = (e) => {
         if (e.key === "Escape") {
           e.preventDefault();
           e.stopPropagation();
           cerrar(false);
         } else if (e.key === "Tab") {
-          const botones = $$("button", modal);
-          const i = botones.indexOf(document.activeElement);
+          const controles = $$("button:not(:disabled), input, select, textarea", modal);
+          const i = controles.indexOf(document.activeElement);
           e.preventDefault();
-          botones[(i + (e.shiftKey ? -1 : 1) + botones.length) % botones.length].focus();
+          controles[(i + (e.shiftKey ? -1 : 1) + controles.length) % controles.length].focus();
+        } else if (e.key === "Enter" && e.target.tagName === "INPUT") {
+          e.preventDefault();
+          aceptar.click();
         }
       };
       modalAbierto = cerrar;
       document.addEventListener("keydown", alTeclear, true);
       $$("[data-cancelar]", modal).forEach((el) => el.addEventListener("click", () => cerrar(false)));
-      $("[data-aceptar]", modal).addEventListener("click", () => cerrar(true));
-      // Foco en la opción segura
-      $(soloAceptar ? "[data-aceptar]" : "button[data-cancelar]", modal).focus();
+      aceptar.addEventListener("click", async () => {
+        if (!alAceptar) return cerrar(true);
+        aceptar.disabled = true; // un doble toque no guarda dos veces
+        const listo = await alAceptar(modal);
+        aceptar.disabled = false;
+        if (listo !== false && modal.isConnected) cerrar(true);
+      });
+      ($("[data-foco]", modal) || $(soloAceptar ? "[data-aceptar]" : "button[data-cancelar]", modal)).focus();
     });
   }
 

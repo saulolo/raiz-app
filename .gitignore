@@ -3,10 +3,11 @@
 # =========================================================
 
 # --- Datos personales exportados desde la app ---
-# Los respaldos y el CSV traen todos los datos de la finca (y fotos en base64).
+# Los respaldos y los CSV traen todos los datos de la finca (y fotos en base64).
 # Se guardan aparte (USB, nube), nunca en el repositorio.
 raiz-respaldo-*.json
 raiz-insumos-*.csv
+raiz-arboles-*.csv
 
 # --- Fotos de la finca (solo en local) ---
 # Las fotos de insumos y árboles se quedan en el equipo, no en el repositorio.

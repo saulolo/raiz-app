@@ -4,7 +4,7 @@
   "use strict";
   const { describir, probar, esperarQue } = MiniPruebas;
   const { validarRespaldo, armarRespaldo, prepararImportacion } = Raiz.respaldo.json;
-  const { celdaCsv, armarCsv, COLUMNAS_CSV } = Raiz.respaldo.csv;
+  const { celdaCsv, armarCsv, armarCsvArboles, COLUMNAS_CSV, COLUMNAS_CSV_ARBOLES } = Raiz.respaldo.csv;
   const { VEREDICTOS } = Raiz.insumos.modelo;
 
   // Respaldo mínimo válido, con la forma de los que exporta la app
@@ -15,6 +15,15 @@
     insumos: [{ codigo: "INS-01", nombre: "Sáfertac" }],
     fotos: [{ id: "insumo:INS-01", tipo: "image/jpeg", fecha: "2026-12-01T08:00:00", base64: "AAAA" }],
     ajustes: [{ clave: "diasPorVencer", valor: 30 }, { clave: "semillaCargada", valor: "2026-12-01T08:00:00" }],
+    ...cambios
+  });
+
+  // Respaldo de versión 2: agrega árboles, revisiones y aplicaciones
+  const respaldo2 = (cambios = {}) => respaldo({
+    version: 2,
+    arboles: [{ codigo: "ARB-01", nombre: "Limón aguardientero" }],
+    revisiones: [{ id: "ARB-01:2026-12-15T10:00:00", codigoArbol: "ARB-01", fecha: "2026-12-15", plagas: [], creado: "2026-12-15T10:00:00" }],
+    aplicaciones: [{ id: "APL:1", fecha: "2026-12-15", creado: "2026-12-15T10:00:00" }],
     ...cambios
   });
 
@@ -31,7 +40,17 @@
         esperarQue(validarRespaldo(respaldo({ app: "otra" }))).sea("Este archivo no es un respaldo de Raíz.");
       });
       probar("rechaza otra versión del formato", () => {
-        esperarQue(validarRespaldo(respaldo({ version: 2 }))).contenga("versión 2");
+        esperarQue(validarRespaldo(respaldo({ version: 3 }))).contenga("versión 3");
+      });
+      probar("acepta la versión 1 (sin árboles) y la 2 (con árboles)", () => {
+        esperarQue(validarRespaldo(respaldo())).seaNulo();
+        esperarQue(validarRespaldo(respaldo2())).seaNulo();
+      });
+      probar("la versión 2 exige árboles, revisiones y tratamientos bien formados", () => {
+        esperarQue(validarRespaldo(respaldo({ version: 2 }))).sea("Al respaldo le faltan árboles, revisiones o tratamientos.");
+        esperarQue(validarRespaldo(respaldo2({ arboles: [{ nombre: "Sin código" }] }))).sea("Hay árboles sin código en el respaldo.");
+        esperarQue(validarRespaldo(respaldo2({ revisiones: [{ id: "x" }] }))).sea("Hay revisiones dañadas en el respaldo.");
+        esperarQue(validarRespaldo(respaldo2({ aplicaciones: [null] }))).sea("Hay tratamientos dañados en el respaldo.");
       });
       probar("rechaza si faltan insumos, fotos o ajustes", () => {
         esperarQue(validarRespaldo(respaldo({ fotos: undefined }))).sea("Al respaldo le faltan insumos, fotos o ajustes.");
@@ -48,14 +67,16 @@
     });
 
     describir("armarRespaldo", () => {
-      const entrada = { exportado: "2026-12-14T10:00:00", insumos: [{ codigo: "INS-10" }, { codigo: "INS-9" }, { codigo: "INS-02" }], fotos: [], ajustes: [] };
-      probar("tiene las claves del formato versión 1, en orden", () => {
-        esperarQue(Object.keys(armarRespaldo(entrada))).seaIgualA(["app", "version", "exportado", "insumos", "fotos", "ajustes"]);
+      const entrada = { exportado: "2026-12-14T10:00:00", insumos: [{ codigo: "INS-10" }, { codigo: "INS-9" }, { codigo: "INS-02" }],
+        arboles: [{ codigo: "ARB-10" }, { codigo: "ARB-02" }], revisiones: [], aplicaciones: [], fotos: [], ajustes: [] };
+      probar("tiene las claves del formato versión 2, en orden", () => {
+        esperarQue(Object.keys(armarRespaldo(entrada))).seaIgualA(["app", "version", "exportado", "insumos", "arboles", "revisiones", "aplicaciones", "fotos", "ajustes"]);
         esperarQue(armarRespaldo(entrada).app).sea("raiz");
-        esperarQue(armarRespaldo(entrada).version).sea(1);
+        esperarQue(armarRespaldo(entrada).version).sea(2);
       });
-      probar("ordena los insumos por número de código", () => {
+      probar("ordena los insumos y los árboles por número de código", () => {
         esperarQue(armarRespaldo(entrada).insumos.map((i) => i.codigo)).seaIgualA(["INS-02", "INS-9", "INS-10"]);
+        esperarQue(armarRespaldo(entrada).arboles.map((a) => a.codigo)).seaIgualA(["ARB-02", "ARB-10"]);
       });
       probar("no cambia el arreglo que recibe", () => {
         armarRespaldo(entrada);
@@ -85,6 +106,23 @@
         const { ajustes } = prepararImportacion(respaldo({ ajustes: [{ clave: "diasPorVencer", valor: 15, extra: true }] }), AHORA);
         esperarQue(ajustes[0]).seaIgualA({ clave: "diasPorVencer", valor: 15 });
       });
+      probar("la versión 2 trae sus árboles y la marca para no volver a sembrarlos", () => {
+        const listo = prepararImportacion(respaldo2(), AHORA, { fotos: [{ id: "arbol:ARB-05" }], ajustes: [] });
+        esperarQue([listo.arboles.length, listo.revisiones.length, listo.aplicaciones.length]).seaIgualA([1, 1, 1]);
+        esperarQue(listo.fotosConservadas).seaIgualA([]);
+        esperarQue(listo.ajustes.some((a) => a.clave === "semillaArbolesCargada")).seaVerdadero();
+      });
+      probar("la versión 1 no toca los árboles, su historial, sus fotos ni su marca", () => {
+        const actual = {
+          fotos: [{ id: "insumo:INS-02" }, { id: "arbol:ARB-05" }, { id: "revision:ARB-05:x" }],
+          ajustes: [{ clave: "semillaArbolesCargada", valor: "2026-12-15T10:00:00" }, { clave: "diasPorVencer", valor: 99 }]
+        };
+        const listo = prepararImportacion(respaldo(), AHORA, actual);
+        esperarQue(["arboles", "revisiones", "aplicaciones"].filter((a) => a in listo)).seaIgualA([]);
+        esperarQue(listo.fotosConservadas.map((f) => f.id)).seaIgualA(["arbol:ARB-05", "revision:ARB-05:x"]);
+        esperarQue(listo.ajustes.find((a) => a.clave === "semillaArbolesCargada").valor).sea("2026-12-15T10:00:00");
+        esperarQue(listo.ajustes.find((a) => a.clave === "diasPorVencer").valor).sea(30);
+      });
     });
   });
 
@@ -109,6 +147,34 @@
       });
       probar("el texto simple queda igual, con tildes", () => {
         esperarQue(celdaCsv("Último recurso")).sea("Último recurso");
+      });
+    });
+
+    describir("armarCsvArboles con la semilla", () => {
+      const partes = ARBOLES_SEMILLA.flatMap((s) => Raiz.datos.partirArbol(s, "2026-12-14T10:00:00"));
+      const de = (almacen) => partes.filter((p) => p.almacen === almacen).map((p) => p.registro);
+      const arboles = de("arboles").map((a) => (a.codigo === "ARB-14" ? { ...a, notas: null, baja: { fecha: "2026-12-13", motivo: "Se secó; plaga" } } : a));
+      const csv = armarCsvArboles(arboles.reverse(), de("revisiones"), "2026-12-14");
+      const filas = csv.slice(1).split("\r\n");
+      const valores = (codigo) => {
+        const arbol = arboles.find((a) => a.codigo === codigo);
+        const fila = Raiz.arboles.modelo.resumirArbol(arbol, de("revisiones").filter((r) => r.codigoArbol === codigo), "2026-12-14");
+        return Object.fromEntries(COLUMNAS_CSV_ARBOLES.map(([titulo, valor]) => [titulo, valor(fila)]));
+      };
+      probar("BOM, encabezado y una fila por árbol, en orden de código", () => {
+        esperarQue(csv.charCodeAt(0)).sea(0xFEFF);
+        esperarQue(filas[0].split(";").length).sea(COLUMNAS_CSV_ARBOLES.length);
+        esperarQue(filas.slice(1, -1).map((f) => f.slice(0, 6))).seaIgualA(ARBOLES_SEMILLA.map((a) => a.codigo));
+      });
+      probar("trae el estado actual, la última revisión y la próxima tarea", () => {
+        const v = valores("ARB-05");
+        esperarQue([v["Especie"], v["Estado"], v["Prioridad"], v["Plagas activas"], v["Última revisión"], v["Próxima tarea"], v["Fecha de la próxima tarea"]])
+          .seaIgualA(["Naranjo", "Malo", "Urgente", "Arriera, Pulgón", "2026-12-03", "Revisar árbol", "2026-12-07"]);
+      });
+      probar("un árbol dado de baja sale con su motivo y sin próxima tarea", () => {
+        const v = valores("ARB-14");
+        esperarQue([v["Fecha de baja"], v["Próxima tarea"]]).seaIgualA(["2026-12-13", null]);
+        esperarQue(filas[14]).contenga('"Se secó; plaga"');
       });
     });
 

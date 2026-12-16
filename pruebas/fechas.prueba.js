@@ -44,6 +44,20 @@
     });
   });
 
+  describir("Suma y resta de días", () => {
+    const { sumarDias, diasEntre } = Raiz.fechas;
+    probar("sumarDias cruza mes, año y febrero bisiesto", () => {
+      esperarQue(sumarDias("2026-12-15", 30)).sea("2027-01-14");
+      esperarQue(sumarDias("2028-02-28", 1)).sea("2028-02-29");
+      esperarQue(sumarDias("2026-12-01", -1)).sea("2026-11-30");
+    });
+    probar("diasEntre cuenta días de calendario", () => {
+      esperarQue(diasEntre("2026-12-10", "2026-12-15")).sea(5);
+      esperarQue(diasEntre("2026-12-15", "2026-12-15")).sea(0);
+      esperarQue(diasEntre("2026-12-15", "2026-12-10")).sea(-5);
+    });
+  });
+
   describir("Utilidades de texto", () => {
     probar("normalizar quita tildes y mayúsculas", () => {
       esperarQue(normalizar("Árboles CÍTRICOS ñame")).sea("arboles citricos name");

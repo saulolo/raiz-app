@@ -7,26 +7,12 @@
   const { icono } = Raiz.iconos;
   const { abrirPanel, confirmar } = Raiz.ui;
   const { navegar } = Raiz.router;
-  const { htmlFoto, insigniaVencimiento } = Raiz.componentes;
+  const { htmlFoto, insigniaVencimiento, dato, grupoFicha } = Raiz.componentes;
   const { VEREDICTOS } = Raiz.insumos.modelo;
   const { eliminarConFoto } = Raiz.insumos.repositorio;
   const { chipVeredicto, textoBodega } = Raiz.insumos.lista;
 
   const formatoCop = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
-
-  function dato(etiqueta, valor, { html = false, ancho = false } = {}) {
-    const vacio = valor === null || valor === undefined || valor === "";
-    const contenido = vacio ? `<span class="sin-dato">Sin dato</span>` : (html ? valor : escaparHtml(valor));
-    return `<div class="dato${ancho ? " dato-ancho" : ""}"><dt>${etiqueta}</dt><dd>${contenido}</dd></div>`;
-  }
-
-  function grupoFicha(titulo, datos) {
-    return `
-      <section class="grupo-ficha">
-        <h3>${titulo}</h3>
-        <dl>${datos.join("")}</dl>
-      </section>`;
-  }
 
   function fichaInsumo({ insumo, estado, urlFoto }) {
     const textoVencimiento = insumo.vencimientoTexto || formatearFecha(insumo.vencimiento);

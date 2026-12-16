@@ -1,5 +1,5 @@
 /* js/nucleo/fechas.js
-   Fechas en hora local: ISO sin zona, fecha de hoy sin hora, formato colombiano y validación. */
+   Fechas en hora local: ISO sin zona, fecha de hoy sin hora, formato colombiano, validación y suma de días. */
 (function (Raiz) {
   "use strict";
   const { dosDigitos } = Raiz.utilidades;
@@ -43,10 +43,26 @@
     return fecha.getFullYear() === anio && fecha.getMonth() === mes - 1 && fecha.getDate() === dia;
   }
 
-  // "AAAA-MM-DD" de hoy, para nombres de archivo
-  function fechaArchivo() {
-    return ahoraIso().slice(0, 10);
+  // "AAAA-MM-DD" → Date local a medianoche
+  function aFecha(iso) {
+    const [anio, mes, dia] = iso.split("-").map(Number);
+    return new Date(anio, mes - 1, dia);
   }
 
-  Raiz.fechas = { ahoraIso, hoySinHora, formatearFecha, formatearFechaHora, fechaValida, fechaArchivo };
+  // "2026-12-15" + 30 → "2027-01-14"
+  function sumarDias(iso, dias) {
+    const fecha = aFecha(iso);
+    return ahoraIso(new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate() + dias)).slice(0, 10);
+  }
+
+  // Días de calendario entre dos "AAAA-MM-DD" (negativo si hasta es anterior). Se redondea por los cambios de hora
+  const diasEntre = (desde, hasta) => Math.round((aFecha(hasta) - aFecha(desde)) / 86400000);
+
+  // "AAAA-MM-DD" de hoy, en hora local
+  const hoyIso = () => ahoraIso().slice(0, 10);
+
+  // La misma, para nombres de archivo
+  const fechaArchivo = hoyIso;
+
+  Raiz.fechas = { ahoraIso, hoySinHora, formatearFecha, formatearFechaHora, fechaValida, sumarDias, diasEntre, hoyIso, fechaArchivo };
 })(window.Raiz = window.Raiz || {});

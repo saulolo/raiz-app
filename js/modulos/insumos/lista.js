@@ -18,7 +18,7 @@
 
   function tablaInsumos(filas) {
     return `
-      <div class="tabla-insumos tarjeta">
+      <div class="tabla-lista tarjeta">
         <table>
           <thead>
             <tr>
@@ -49,18 +49,18 @@
 
   function tarjetasInsumos(filas) {
     return `
-      <ul class="tarjetas-insumos">
+      <ul class="tarjetas-lista">
         ${filas.map(({ insumo, estado: vencimiento, urlFoto }) => `
           <li>
-            <a class="tarjeta tarjeta-insumo" href="#/insumos/${encodeURIComponent(insumo.codigo)}">
+            <a class="tarjeta tarjeta-lista" href="#/insumos/${encodeURIComponent(insumo.codigo)}">
               ${htmlFoto(urlFoto, "miniatura", insumo.nombre)}
-              <div class="tarjeta-insumo-cuerpo">
-                <div class="tarjeta-insumo-titulo">
+              <div class="tarjeta-lista-cuerpo">
+                <div class="tarjeta-lista-titulo">
                   <strong>${escaparHtml(insumo.nombre)}</strong>
                   <span class="codigo">${escaparHtml(insumo.codigo)}</span>
                 </div>
-                <p class="tarjeta-insumo-tipo">${escaparHtml(insumo.tipo)}</p>
-                <div class="tarjeta-insumo-etiquetas">
+                <p class="tarjeta-lista-detalle">${escaparHtml(insumo.tipo)}</p>
+                <div class="tarjeta-lista-etiquetas">
                   ${chipVeredicto(insumo.veredicto)}
                   ${insigniaVencimiento(insumo, vencimiento)}
                   <span class="bodega">Bodega: ${textoBodega(insumo)}</span>

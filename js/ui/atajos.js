@@ -1,15 +1,17 @@
 /* js/ui/atajos.js
-   Atajos de teclado: 1–8 (módulos) y Esc son fijos; los módulos registran los suyos (por ejemplo / y N). */
+   Atajos de teclado: 1–8 (módulos) y Esc son fijos; los módulos registran los suyos (por ejemplo / y N),
+   para toda la app o solo para cuando su pantalla está abierta. */
 (function (Raiz) {
   "use strict";
   const { hayModalAbierto, MODULOS, alternarPanelMas, panelMasAbierto, hrefCerrarPanel } = Raiz.ui;
-  const { navegar } = Raiz.router;
+  const { navegar, leerRuta } = Raiz.router;
 
-  const atajos = new Map(); // tecla → fn(evento)
+  const atajos = new Map(); // "tecla" (toda la app) o "modulo:tecla" → fn(evento)
 
-  // registrarAtajo(["n", "N"], fn): fn corre fuera de campos de texto y sin modal abierto
-  function registrarAtajo(teclas, fn) {
-    [].concat(teclas).forEach((tecla) => atajos.set(tecla, fn));
+  // registrarAtajo(["n", "N"], fn): fn corre fuera de campos de texto y sin modal abierto.
+  // Con modulo ("arboles"), solo vale en esa pantalla y allí le gana al atajo general de la misma tecla
+  function registrarAtajo(teclas, fn, modulo = null) {
+    [].concat(teclas).forEach((tecla) => atajos.set(modulo ? `${modulo}:${tecla}` : tecla, fn));
   }
 
   function esCampoDeTexto(el) {
@@ -44,7 +46,7 @@
       navegar(`#/${modulo.ruta}`);
       return;
     }
-    const atajo = atajos.get(e.key);
+    const atajo = atajos.get(`${leerRuta().modulo}:${e.key}`) || atajos.get(e.key);
     if (atajo) {
       e.preventDefault();
       atajo(e);

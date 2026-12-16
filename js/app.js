@@ -13,8 +13,10 @@
 
   async function iniciar() {
     Raiz.ui.construirNavegacion();
-    const { enMemoria } = await Raiz.datos.abrir();
-    if (enMemoria) {
+    const { enMemoria, bloqueada } = await Raiz.datos.abrir();
+    if (bloqueada) {
+      Raiz.ui.mostrarAviso("Raíz se actualizó y hay otra pestaña con la versión anterior. Cierra las otras pestañas de Raíz y recarga. Mientras tanto, los cambios no se guardarán.");
+    } else if (enMemoria) {
       Raiz.ui.mostrarAviso("No se pudo abrir el almacenamiento del navegador. Los cambios no se guardarán al cerrar. Usa Chrome o Edge, fuera del modo privado.");
     }
     await Raiz.datos.sembrarSiHaceFalta();

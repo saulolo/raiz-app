@@ -2,36 +2,15 @@
    Insumos y sus fotos en la base: listar con estado de vencimiento, guardar y eliminar con foto, URL de la foto. */
 (function (Raiz) {
   "use strict";
-  const { listar, obtener, guardar, eliminar, leerAjuste, alReemplazarTodo } = Raiz.datos;
+  const { listar, obtener, guardar, eliminar, leerAjuste, urlFotoGuardada, olvidarUrlFoto } = Raiz.datos;
   const { hoySinHora } = Raiz.fechas;
   const { DIAS_POR_VENCER_DEFECTO, estadoVencimiento, tieneAlerta } = Raiz.insumos.modelo;
 
-  const urlsFotos = new Map(); // fotoId → object URL (se reutiliza mientras la foto no cambie)
-
   const idFotoDe = (codigo) => `insumo:${codigo}`;
-
-  function olvidarUrlFoto(id) {
-    if (urlsFotos.has(id)) {
-      URL.revokeObjectURL(urlsFotos.get(id));
-      urlsFotos.delete(id);
-    }
-  }
-
-  // Al importar un respaldo las fotos pueden cambiar con el mismo id: se descartan todas las URLs
-  alReemplazarTodo(() => Array.from(urlsFotos.keys()).forEach(olvidarUrlFoto));
 
   // Prioridad: fotoId (blob en la base) → foto (ruta relativa) → null (ícono de frasco)
   async function urlFoto(insumo) {
-    if (insumo.fotoId) {
-      if (urlsFotos.has(insumo.fotoId)) return urlsFotos.get(insumo.fotoId);
-      const registro = await obtener("fotos", insumo.fotoId);
-      if (registro && registro.blob) {
-        const url = URL.createObjectURL(registro.blob);
-        urlsFotos.set(insumo.fotoId, url);
-        return url;
-      }
-    }
-    return insumo.foto || null;
+    return (insumo.fotoId && await urlFotoGuardada(insumo.fotoId)) || insumo.foto || null;
   }
 
   const leerDiasPorVencer = () => leerAjuste("diasPorVencer", DIAS_POR_VENCER_DEFECTO);

@@ -1,163 +1,17 @@
 /* css/modulos/insumos.css
-   Módulo Insumos: encabezado, tabla (escritorio) y tarjetas (celular), filtros y ficha de detalle. */
+   Solo lo propio de Insumos. La lista, los filtros y la ficha están en css/componentes.css. */
 
-/* ---------- Lista de insumos ---------- */
-.encabezado-lista {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.contador { margin: 0; color: var(--texto-suave); font-weight: 600; }
-.vacio { padding: 24px; text-align: center; color: var(--texto-suave); }
-
-.tabla-insumos { overflow: clip; }
-.tabla-insumos table { width: 100%; border-collapse: collapse; }
-.tabla-insumos th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: 10px 12px;
-  background: var(--hoja-claro);
-  color: var(--texto);
-  font-size: 13px;
-  text-align: left;
-  border-bottom: 1px solid var(--borde);
-}
-body.con-aviso .tabla-insumos th { top: var(--alto-aviso, 44px); }
-.tabla-insumos td {
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--borde);
-  vertical-align: middle;
-}
-.tabla-insumos tbody tr { cursor: pointer; }
-.tabla-insumos tbody tr:hover,
-.tabla-insumos tbody tr:focus-visible { background: var(--crema); outline: none; }
-.tabla-insumos tbody tr:last-child td { border-bottom: 0; }
-.tabla-insumos .col-foto { width: 68px; }
-.tabla-insumos .col-codigo { white-space: nowrap; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
-.tabla-insumos .col-nombre { font-weight: 600; }
-.tabla-insumos .col-tipo { color: var(--texto-suave); }
-.tabla-insumos .col-bodega { text-align: right; white-space: nowrap; }
-
-.tarjetas-insumos { display: none; list-style: none; margin: 0; padding: 0; }
+/* ---------- Columnas de la lista ---------- */
+.tabla-lista .col-tipo { color: var(--texto-suave); }
+.tabla-lista .col-bodega { text-align: right; white-space: nowrap; }
 
 @media (max-width: 768px) {
-  .tabla-insumos { display: none; }
-  .tarjetas-insumos { display: grid; gap: 10px; }
-  .tarjeta-insumo {
-    display: flex;
-    gap: 12px;
-    padding: 12px;
-    color: var(--texto);
-    text-decoration: none;
-  }
-  .tarjeta-insumo .miniatura { width: 64px; height: 64px; flex: none; }
-  .tarjeta-insumo-cuerpo { min-width: 0; flex: 1; }
-  .tarjeta-insumo-titulo { display: flex; justify-content: space-between; gap: 8px; }
-  .tarjeta-insumo-titulo .codigo { color: var(--texto-suave); font-size: 13px; white-space: nowrap; }
-  .tarjeta-insumo-tipo { margin: 2px 0 8px; color: var(--texto-suave); font-size: 13px; }
-  .tarjeta-insumo-etiquetas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .tarjeta-insumo-etiquetas .bodega { font-size: 13px; color: var(--texto-suave); }
+  .tarjeta-lista-etiquetas .bodega { font-size: 13px; color: var(--texto-suave); }
 }
 
-/* ---------- Búsqueda y filtros ---------- */
-.filtros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-  margin-bottom: 16px;
-}
-.buscador { flex: 1 1 280px; }
-.buscador input {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1px solid var(--borde);
-  border-radius: var(--radio);
-  background: var(--superficie);
-  color: var(--texto);
-  font: inherit;
-}
-.buscador input:focus { outline: 2px solid var(--hoja); outline-offset: 1px; border-color: var(--hoja); }
-
-.chips-filtro { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip-filtro {
-  padding: 6px 12px;
-  border: 1px solid var(--borde);
-  border-radius: 999px;
-  background: var(--superficie);
-  color: var(--texto);
-  font: inherit;
-  font-size: 13px;
-  cursor: pointer;
-}
-.chip-filtro:hover { border-color: var(--tierra); }
-.chip-filtro[aria-pressed="true"] { color: #fff; border-color: transparent; background: var(--texto); }
+/* ---------- Color de cada chip de veredicto en los filtros ---------- */
 .chip-filtro-usar[aria-pressed="true"]          { background: var(--hoja); }
 .chip-filtro-ultimoRecurso[aria-pressed="true"] { background: var(--ambar); color: var(--texto); }
 .chip-filtro-soloCasa[aria-pressed="true"]      { background: var(--tierra); }
 .chip-filtro-soloPotreros[aria-pressed="true"]  { background: var(--oliva); }
 .chip-filtro-noUsar[aria-pressed="true"]        { background: var(--terracota); }
-
-@media (max-width: 768px) {
-  .chips-filtro { flex-wrap: nowrap; overflow-x: auto; width: 100%; padding-bottom: 2px; }
-  .chip-filtro { flex: none; }
-}
-
-/* ---------- Ficha de detalle ---------- */
-.ficha { padding: 18px 20px 28px; }
-
-.foto-grande {
-  display: block;
-  width: 100%;
-  max-height: 340px;
-  aspect-ratio: 4 / 3;
-  object-fit: contain;
-  border-radius: var(--radio);
-  background: var(--crema);
-  border: 1px solid var(--borde);
-}
-.foto-grande.foto-vacia .icono { width: 72px; height: 72px; stroke-width: 1.3; }
-
-.ficha-titulo { margin: 16px 0 6px; }
-.ficha-titulo h2 { margin: 0 0 8px; font-size: 24px; line-height: 1.2; }
-.ficha-etiquetas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-
-.grupo-ficha {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--borde);
-}
-.grupo-ficha h3 {
-  margin: 0 0 10px;
-  font-size: 13px;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--tierra);
-}
-.grupo-ficha dl {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px 18px;
-  margin: 0;
-}
-.dato-ancho { grid-column: 1 / -1; }
-.dato dt { font-size: 12px; color: var(--texto-suave); margin-bottom: 2px; }
-.dato dd { margin: 0; white-space: pre-line; }
-.sin-dato { color: var(--texto-suave); font-style: italic; }
-
-.ficha-pie { margin: 22px 0 0; font-size: 12px; color: var(--texto-suave); }
-
-@media (max-width: 480px) {
-  .grupo-ficha dl { grid-template-columns: 1fr; }
-}
-
-/* ---------- Encabezado de la lista ---------- */
-.encabezado-lista .contador { margin-left: auto; }
-.encabezado-lista { align-items: center; margin-bottom: 16px; }
-.encabezado-lista .titulo-pantalla { margin: 0; }
-
-@media (max-width: 768px) {
-  .encabezado-lista { flex-wrap: wrap; }
-}

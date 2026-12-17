@@ -7,11 +7,14 @@
   const { icono } = Raiz.iconos;
   const { abrirPanel } = Raiz.ui;
   const { navegar } = Raiz.router;
-  const { campoTexto, campoEnvoltura, leerFormulario, mostrarErrores, htmlZonaFoto, montarZonaFoto } = Raiz.componentes;
+  const {
+    campoTexto, campoEnvoltura, leerFormulario, mostrarErrores, htmlZonaFoto, montarZonaFoto,
+    grupoOpciones, montarPlagas, leerPlagas
+  } = Raiz.componentes;
   const { proximaRevisionSugerida, validarRevision } = Raiz.arboles.modelo;
   const { guardarRevision } = Raiz.arboles.repositorio;
   const { hrefArbol } = Raiz.arboles.lista;
-  const { grupoOpciones, campoEstado, campoPrioridad, campoPlagas, montarPlagas, leerPlagas } = Raiz.arboles.campos;
+  const { campoEstado, campoPrioridad, campoPlagas } = Raiz.arboles.campos;
 
   const OPCIONES_FOTO = { alt: "Foto de la revisión", iconoVacia: "arbol" };
   const SIN_REVISIONES = { estado: null, prioridad: "normal", plagas: [], otraPlaga: null };

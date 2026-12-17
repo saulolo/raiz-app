@@ -196,7 +196,6 @@
     return errores;
   }
 
-  // tipo: "insumo" | "labor"
   // Avisos al elegir un insumo para un tratamiento. No impiden guardar: el registro refleja lo que pasó
   function advertenciasInsumo(insumo, hoy) {
     const [anio, mes, dia] = hoy.split("-").map(Number);
@@ -206,12 +205,13 @@
     return avisos;
   }
 
-  function validarAplicacion(datos, { tipo, hoy }) {
+  // tipo: "insumo" | "labor". labores: las que acepta el módulo (Huerta usa las suyas)
+  function validarAplicacion(datos, { tipo, hoy, labores = LABORES }) {
     const errores = {};
     const errorFecha = errorFechaPasada(datos.fecha, hoy);
     if (errorFecha) errores.fecha = errorFecha;
     if (tipo === "labor") {
-      if (!LABORES.includes(datos.labor)) errores.labor = "Elige una labor.";
+      if (!labores.includes(datos.labor)) errores.labor = "Elige una labor.";
     } else if (!datos.codigoInsumo) {
       errores.codigoInsumo = "Elige un insumo.";
     }

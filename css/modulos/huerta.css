@@ -1,0 +1,92 @@
+/* css/modulos/huerta.css
+   Solo lo propio de Huerta. La ficha, los formularios y los historiales están en css/componentes.css. */
+
+/* ---------- Lo que toca hacer ---------- */
+.pendientes { margin-bottom: 16px; padding: 16px; }
+.pendientes h2 { margin: 0; font-size: 18px; }
+.pendientes-encabezado { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.pendientes ul { margin: 10px 0 0; padding: 0; list-style: none; }
+.pendientes li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--borde); }
+.pendientes li:last-child { padding-bottom: 0; }
+.pendiente-cuerpo { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pendiente-donde { color: var(--texto-suave); font-size: 13px; }
+.pendientes .boton { min-width: 124px; }
+.sin-pendientes { margin: 8px 0 0; color: var(--texto-suave); }
+
+/* ---------- Camas ---------- */
+.bloques-camas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bloque-cama { min-width: 0; padding: 16px; }
+.bloque-cama-encabezado { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.bloque-cama h2 { min-width: 0; margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.bloque-cama h2 a { color: var(--texto); text-decoration: none; }
+.bloque-cama h2 a:hover { color: var(--hoja); text-decoration: underline; }
+.bloque-cama .codigo,
+.camas-baja .codigo { color: var(--texto-suave); font-size: 13px; white-space: nowrap; }
+.cama-medidas { margin: 2px 0 0; color: var(--texto-suave); font-size: 13px; }
+.bloque-semillero { margin-bottom: 16px; }
+.bloque-cama-libre { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.cama-libre { margin: 0; color: var(--hoja); font-weight: 600; }
+
+/* ---------- Cultivos de una cama o del semillero ---------- */
+.cultivos { margin: 0; padding: 0; list-style: none; }
+.bloque-cama .cultivos { margin-top: 10px; }
+.cultivos li { border-top: 1px solid var(--borde); }
+.ficha .cultivos li:first-child { border-top: 0; }
+.bloque-cama .cultivos li:last-child .cultivo { padding-bottom: 0; }
+.cultivo { display: flex; gap: 12px; padding: 12px 0; color: var(--texto); text-decoration: none; }
+.cultivo:hover strong { color: var(--hoja); text-decoration: underline; }
+.cultivo .miniatura { width: 56px; height: 56px; flex: none; }
+.cultivo-cuerpo { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.cultivo-dias { color: var(--texto-suave); font-size: 13px; }
+/* El texto de una tarea escrita puede ser largo */
+.insignia-recordatorio { white-space: normal; }
+.lugar-fijo .valor-fijo { margin: 0; padding: 9px 0; }
+
+@media (min-width: 769px) {
+  .bloque-semillero .cultivos { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 0 16px; }
+}
+
+/* ---------- Ficha del cultivo ---------- */
+.ficha-variedad { margin: -4px 0 8px; color: var(--texto-suave); }
+.total-cosechado { margin: 0 0 10px; font-weight: 600; }
+.formulario-rapido #advertencia-carencia:empty { display: none; }
+.formulario-rapido #advertencia-carencia .advertencia { margin: 0; }
+.insignia-etapa { background: var(--hoja-claro); color: var(--texto); }
+
+/* ---------- Tareas ---------- */
+.ficha > .grupo-ficha:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.tareas strong { overflow-wrap: anywhere; }
+.tarea-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; }
+.tarea-acciones .historial-eliminar { margin-left: 0; }
+.enlace-tarea { margin: 12px 0 0; }
+
+#zona-insumo > [data-campo="diasCarencia"] { margin-top: 12px; }
+
+/* ---------- Camas dadas de baja ---------- */
+.camas-baja { margin-top: 24px; }
+.camas-baja summary { padding: 10px 0; color: var(--tierra); font-weight: 600; cursor: pointer; }
+.camas-baja ul { margin: 0; padding: 0; list-style: none; }
+.camas-baja li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 8px 0; border-top: 1px solid var(--borde); overflow-wrap: anywhere; }
+
+/* ---------- Huerta vacía ---------- */
+.huerta-vacia { max-width: 480px; margin: 8vh auto 0; padding: 36px 24px; text-align: center; }
+.huerta-vacia > .icono { width: 64px; height: 64px; color: var(--oliva); stroke-width: 1.4; }
+.huerta-vacia h2 { margin: 12px 0 6px; font-size: 20px; }
+.huerta-vacia p { margin: 0 0 18px; color: var(--texto-suave); }
+.huerta-vacia .huerta-vacia-otra { margin: 18px 0 0; font-size: 13px; }
+
+@media (max-width: 768px) {
+  .bloques-camas { grid-template-columns: 1fr; }
+  /* El texto ocupa el primer renglón; la fecha y el botón, el segundo */
+  .pendientes li { flex-wrap: wrap; justify-content: space-between; }
+  .pendiente-cuerpo { flex: 1 0 100%; }
+  .pendientes .boton,
+  .tarea-acciones .boton { min-height: 44px; }
+}

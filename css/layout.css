@@ -211,6 +211,8 @@ body.con-aviso .panel-cuerpo { top: var(--alto-aviso, 44px); }
 .menu-item .icono { order: 0; }
 .menu-item .insignia-menu ~ .tecla { margin-left: 8px; }
 
+.panel-mas-item .insignia-menu { order: 1; margin-left: auto; }
+
 .barra-item { position: relative; }
 .barra-item .insignia-menu {
   position: absolute;

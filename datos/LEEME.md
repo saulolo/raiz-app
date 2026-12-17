@@ -51,7 +51,7 @@ En la app, `tratamiento` se muestra como "Manejo recomendado": es lo que convien
 ## Contexto para la IA
 
 - La plaga principal es la arriera (Acromyrmex) en los cítricos. Los más afectados son los árboles 5 y 12 (naranjos) y el 7 (limón Tahití).
-- En la huerta hay babosas.
+- En la huerta hay babosas. La app la lleva por camas (`CAM-NN`) y cultivos (`CUL-NN`). No hay datos de partida: la llena Saúl desde la app.
 - Saúl quiere un manejo muy orgánico: lo químico solo como último recurso.
 - Las dosis son siempre las de la etiqueta; nunca hay que inventarlas.
-- Para registrar las aplicaciones, la app puede usar estos campos: fecha, codigoInsumo, arbolOCultivo, plagaOMotivo, dosisUsada, cantidadGastada, unidad, aguaLitros, quienAplico, observaciones (los mismos de la hoja Aplicaciones del Excel). Los tratamientos de Árboles ya se guardan así, en el almacén `aplicaciones`.
+- Para registrar las aplicaciones, la app puede usar estos campos: fecha, codigoInsumo, arbolOCultivo, plagaOMotivo, dosisUsada, cantidadGastada, unidad, aguaLitros, quienAplico, observaciones (los mismos de la hoja Aplicaciones del Excel). Los tratamientos de Árboles y las aplicaciones de Huerta ya se guardan así, en el almacén `aplicaciones`. Las de Huerta agregan `diasCarencia`: los días de espera antes de cosechar, que escribe Saúl según la etiqueta.

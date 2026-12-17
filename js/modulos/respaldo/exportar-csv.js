@@ -1,9 +1,10 @@
 /* js/modulos/respaldo/exportar-csv.js
-   PURO: contenido CSV de los insumos y de los árboles para Excel en Colombia (UTF-8 con BOM, ";", coma decimal, "\r\n").
-   Sin DOM, sin base de datos y sin la fecha del sistema. Del modelo de Árboles usa solo constantes y funciones puras. */
+   PURO: contenido CSV de los insumos, de los árboles y de la huerta para Excel en Colombia (UTF-8 con BOM, ";", coma decimal, "\r\n").
+   Sin DOM, sin base de datos y sin la fecha del sistema. De los modelos de Árboles y de Huerta usa solo constantes y funciones puras. */
 (function (Raiz) {
   "use strict";
   const { ESPECIES, ESTADOS, PRIORIDADES, TAREAS, nombresPlagas, resumirArbol } = Raiz.arboles.modelo;
+  const { UNIDADES_COSECHA, MOTIVOS_CIERRE, ETAPAS, nombreCultivo, nombresPlagas: nombresPlagasHuerta, resumirHuerta } = Raiz.huerta.modelo;
 
   const COLUMNAS_CSV = [
     ["codigo", "Código"], ["nombre", "Nombre"], ["presentacion", "Presentación"], ["tipo", "Tipo"],
@@ -69,7 +70,52 @@
       filas.map((fila) => COLUMNAS_CSV_ARBOLES.map(([, valor]) => valor(fila))));
   }
 
+  // Lo cosechado en una unidad, como número para poder sumarlo en Excel. null si no hay cosechas en esa unidad
+  function cosechadoEn(unidad, cosechas) {
+    const cantidades = cosechas.filter((c) => c.unidad === unidad).map((c) => c.cantidad);
+    // toFixed: 0,1 + 0,2 no debe salir como 0,30000000000000004
+    return cantidades.length ? Number(cantidades.reduce((suma, n) => suma + n, 0).toFixed(3)) : null;
+  }
+
+  // Cada columna: [título, fila → valor]. La fila es el resultado de resumirCultivo
+  const COLUMNAS_CSV_HUERTA = [
+    ["Código", ({ cultivo }) => cultivo.codigo],
+    ["Especie", ({ cultivo }) => nombreCultivo(cultivo)],
+    ["Variedad", ({ cultivo }) => cultivo.variedad],
+    ["Etapa", ({ etapa }) => ETAPAS[etapa]],
+    ["Código de la cama", ({ cultivo }) => cultivo.codigoCama],
+    ["Cama", ({ cama }) => cama && cama.nombre],
+    ["Fecha de siembra", ({ cultivo }) => cultivo.fechaSiembra],
+    ["Trasplante esperado", ({ cultivo }) => cultivo.trasplanteEsperado],
+    ["Fecha de trasplante", ({ cultivo }) => cultivo.fechaTrasplante],
+    ["Plantas", ({ cultivo }) => cultivo.plantas],
+    ["Estado", ({ actual }) => actual && ESTADOS[actual.estado]],
+    ["Prioridad", ({ actual }) => actual && PRIORIDADES[actual.prioridad]],
+    ["Plagas activas", ({ actual }) => actual && (nombresPlagasHuerta(actual).join(", ") || "Sin plaga")],
+    ["Última revisión", ({ actual }) => actual && actual.fecha],
+    ["Próxima cosecha", ({ cultivo }) => cultivo.proximaCosecha],
+    ["No cosechar antes del", ({ espera }) => espera && espera.fecha],
+    ["Próxima tarea", ({ proximo }) => proximo && proximo.texto],
+    ["Fecha de la próxima tarea", ({ proximo }) => proximo && proximo.fecha],
+    ...Object.entries(UNIDADES_COSECHA).map(([unidad, [, plural]]) =>
+      [`Cosechado (${plural})`, ({ cosechas }) => cosechadoEn(unidad, cosechas)]),
+    ["Fecha de cierre", ({ cultivo }) => cultivo.cierre && cultivo.cierre.fecha],
+    ["Motivo de cierre", ({ cultivo }) => cultivo.cierre && (MOTIVOS_CIERRE[cultivo.cierre.motivo] || cultivo.cierre.motivo)],
+    ["Nota de cierre", ({ cultivo }) => cultivo.cierre && cultivo.cierre.nota],
+    ["Notas", ({ cultivo }) => cultivo.notas],
+    ["Creado", ({ cultivo }) => cultivo.creado],
+    ["Actualizado", ({ cultivo }) => cultivo.actualizado]
+  ];
+
+  // Una fila por cultivo, también los terminados. datos: los almacenes que recibe resumirHuerta. hoy: "AAAA-MM-DD"
+  function armarCsvHuerta(datos, hoy) {
+    return unirCsv(COLUMNAS_CSV_HUERTA.map(([titulo]) => titulo),
+      resumirHuerta(datos, hoy).filas.map((fila) => COLUMNAS_CSV_HUERTA.map(([, valor]) => valor(fila))));
+  }
+
   Raiz.respaldo = Raiz.respaldo || {};
-  Raiz.respaldo.csv = { COLUMNAS_CSV, COLUMNAS_CSV_ARBOLES, celdaCsv, armarCsv, armarCsvArboles };
+  Raiz.respaldo.csv = {
+    COLUMNAS_CSV, COLUMNAS_CSV_ARBOLES, COLUMNAS_CSV_HUERTA, celdaCsv, armarCsv, armarCsvArboles, armarCsvHuerta
+  };
   // globalThis: el archivo no depende del navegador
 })(globalThis.Raiz = globalThis.Raiz || {});

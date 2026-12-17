@@ -4,7 +4,7 @@
   "use strict";
   const { describir, probar, esperarQue } = MiniPruebas;
   const { validarRespaldo, armarRespaldo, prepararImportacion } = Raiz.respaldo.json;
-  const { celdaCsv, armarCsv, armarCsvArboles, COLUMNAS_CSV, COLUMNAS_CSV_ARBOLES } = Raiz.respaldo.csv;
+  const { celdaCsv, armarCsv, armarCsvArboles, armarCsvHuerta, COLUMNAS_CSV, COLUMNAS_CSV_ARBOLES, COLUMNAS_CSV_HUERTA } = Raiz.respaldo.csv;
   const { VEREDICTOS } = Raiz.insumos.modelo;
 
   // Respaldo mínimo válido, con la forma de los que exporta la app
@@ -27,6 +27,18 @@
     ...cambios
   });
 
+  // Respaldo de versión 3: agrega la huerta
+  const respaldo3 = (cambios = {}) => respaldo2({
+    version: 3,
+    camas: [{ codigo: "CAM-01", nombre: "Cama de arriba" }],
+    cultivos: [{ codigo: "CUL-01", especie: "lechuga", codigoCama: "CAM-01", fechaSiembra: "2026-12-01" }],
+    revisionesCultivo: [{ id: "CUL-01:2026-12-15T10:00:00", codigoCultivo: "CUL-01", fecha: "2026-12-15", plagas: [], creado: "2026-12-15T10:00:00" }],
+    cosechas: [{ id: "COS:1", codigoCultivo: "CUL-01", fecha: "2026-12-15", cantidad: 1.5, unidad: "kg", creado: "2026-12-15T10:00:00" }],
+    tareas: [{ codigo: "TAR-01", texto: "Regar", referencia: null, fecha: null, hechas: ["2026-12-15"] }],
+    ...cambios
+  });
+  const HUERTA = ["camas", "cultivos", "revisionesCultivo", "cosechas", "tareas"];
+
   describir("Respaldo JSON", () => {
     describir("validarRespaldo", () => {
       probar("un respaldo bien formado es válido", () => {
@@ -40,11 +52,23 @@
         esperarQue(validarRespaldo(respaldo({ app: "otra" }))).sea("Este archivo no es un respaldo de Raíz.");
       });
       probar("rechaza otra versión del formato", () => {
-        esperarQue(validarRespaldo(respaldo({ version: 3 }))).contenga("versión 3");
+        esperarQue(validarRespaldo(respaldo({ version: 4 }))).contenga("versión 4");
       });
-      probar("acepta la versión 1 (sin árboles) y la 2 (con árboles)", () => {
+      probar("acepta las versiones 1 (sin árboles), 2 (con árboles) y 3 (con huerta)", () => {
         esperarQue(validarRespaldo(respaldo())).seaNulo();
         esperarQue(validarRespaldo(respaldo2())).seaNulo();
+        esperarQue(validarRespaldo(respaldo3())).seaNulo();
+      });
+      probar("la versión 3 exige la huerta completa y bien formada", () => {
+        HUERTA.forEach((a) => esperarQue(validarRespaldo(respaldo3({ [a]: undefined }))).sea("Al respaldo le faltan datos de la huerta."));
+        esperarQue(validarRespaldo(respaldo3({ camas: [{ codigo: "CAM-01" }] }))).sea("Hay camas dañadas en el respaldo.");
+        esperarQue(validarRespaldo(respaldo3({ cultivos: [{ codigo: "CUL-01" }] }))).sea("Hay cultivos dañados en el respaldo.");
+        esperarQue(validarRespaldo(respaldo3({ revisionesCultivo: [{ id: "x" }] }))).sea("Hay revisiones de cultivos dañadas en el respaldo.");
+        esperarQue(validarRespaldo(respaldo3({ cosechas: [{ ...respaldo3().cosechas[0], cantidad: "1,5" }] }))).sea("Hay cosechas dañadas en el respaldo.");
+        esperarQue(validarRespaldo(respaldo3({ tareas: [null] }))).sea("Hay tareas dañadas en el respaldo.");
+      });
+      probar("la versión 3 también revisa los árboles", () => {
+        esperarQue(validarRespaldo(respaldo3({ arboles: [{}] }))).sea("Hay árboles sin código en el respaldo.");
       });
       probar("la versión 2 exige árboles, revisiones y tratamientos bien formados", () => {
         esperarQue(validarRespaldo(respaldo({ version: 2 }))).sea("Al respaldo le faltan árboles, revisiones o tratamientos.");
@@ -68,22 +92,25 @@
 
     describir("armarRespaldo", () => {
       const entrada = { exportado: "2026-12-14T10:00:00", insumos: [{ codigo: "INS-10" }, { codigo: "INS-9" }, { codigo: "INS-02" }],
-        arboles: [{ codigo: "ARB-10" }, { codigo: "ARB-02" }], revisiones: [], aplicaciones: [], fotos: [], ajustes: [] };
-      probar("tiene las claves del formato versión 2, en orden", () => {
-        esperarQue(Object.keys(armarRespaldo(entrada))).seaIgualA(["app", "version", "exportado", "insumos", "arboles", "revisiones", "aplicaciones", "fotos", "ajustes"]);
+        arboles: [{ codigo: "ARB-10" }, { codigo: "ARB-02" }], revisiones: [], aplicaciones: [],
+        camas: [{ codigo: "CAM-02" }, { codigo: "CAM-01" }], cultivos: [{ codigo: "CUL-10" }, { codigo: "CUL-09" }],
+        revisionesCultivo: [], cosechas: [], tareas: [{ codigo: "TAR-02" }, { codigo: "TAR-01" }], fotos: [], ajustes: [] };
+      probar("tiene las claves del formato versión 3, en orden", () => {
+        esperarQue(Object.keys(armarRespaldo(entrada))).seaIgualA(["app", "version", "exportado", "insumos", "arboles", "revisiones", "aplicaciones", ...HUERTA, "fotos", "ajustes"]);
         esperarQue(armarRespaldo(entrada).app).sea("raiz");
-        esperarQue(armarRespaldo(entrada).version).sea(2);
+        esperarQue(armarRespaldo(entrada).version).sea(3);
       });
-      probar("ordena los insumos y los árboles por número de código", () => {
+      probar("ordena por número de código los insumos, los árboles y la huerta", () => {
         esperarQue(armarRespaldo(entrada).insumos.map((i) => i.codigo)).seaIgualA(["INS-02", "INS-9", "INS-10"]);
         esperarQue(armarRespaldo(entrada).arboles.map((a) => a.codigo)).seaIgualA(["ARB-02", "ARB-10"]);
+        esperarQue(["camas", "cultivos", "tareas"].map((a) => armarRespaldo(entrada)[a][0].codigo)).seaIgualA(["CAM-01", "CUL-09", "TAR-01"]);
       });
       probar("no cambia el arreglo que recibe", () => {
         armarRespaldo(entrada);
         esperarQue(entrada.insumos.map((i) => i.codigo)).seaIgualA(["INS-10", "INS-9", "INS-02"]);
       });
       probar("lo que arma pasa su propia validación", () => {
-        esperarQue(validarRespaldo(armarRespaldo({ ...entrada, fotos: [{ id: "x", base64: "" }], ajustes: [{ clave: "a", valor: 1 }] }))).seaNulo();
+        esperarQue(validarRespaldo(armarRespaldo({ ...respaldo3(), exportado: "2026-12-15T10:00:00" }))).seaNulo();
       });
     });
 
@@ -107,13 +134,37 @@
         esperarQue(ajustes[0]).seaIgualA({ clave: "diasPorVencer", valor: 15 });
       });
       probar("la versión 2 trae sus árboles y la marca para no volver a sembrarlos", () => {
-        const listo = prepararImportacion(respaldo2(), AHORA, { fotos: [{ id: "arbol:ARB-05" }], ajustes: [] });
+        const listo = prepararImportacion(respaldo2(), AHORA, { fotos: [{ id: "arbol:ARB-05" }], aplicaciones: [], ajustes: [] });
         esperarQue([listo.arboles.length, listo.revisiones.length, listo.aplicaciones.length]).seaIgualA([1, 1, 1]);
         esperarQue(listo.fotosConservadas).seaIgualA([]);
         esperarQue(listo.ajustes.some((a) => a.clave === "semillaArbolesCargada")).seaVerdadero();
       });
+      // Lo que hay en la app antes de importar, con árboles y huerta
+      const ACTUAL = {
+        fotos: ["insumo:INS-02", "arbol:ARB-05", "revision:ARB-05:x", "cultivo:CUL-01", "revisionCultivo:CUL-01:x"].map((id) => ({ id })),
+        aplicaciones: [{ id: "A", arbolOCultivo: "ARB-05" }, { id: "B", arbolOCultivo: "CUL-01" }, { id: "C", arbolOCultivo: "CAM-01" }, { id: "D", arbolOCultivo: null }],
+        ajustes: []
+      };
+      probar("la versión 3 reemplaza todo, también la huerta, sus aplicaciones y sus fotos", () => {
+        const listo = prepararImportacion(respaldo3(), AHORA, ACTUAL);
+        HUERTA.forEach((a) => esperarQue(listo[a]).seaIgualA(respaldo3()[a]));
+        esperarQue(listo.aplicaciones.map((a) => a.id)).seaIgualA(["APL:1"]);
+        esperarQue(listo.fotosConservadas).seaIgualA([]);
+      });
+      probar("la versión 2 cambia los árboles y deja intactas la huerta, sus aplicaciones y sus fotos", () => {
+        const listo = prepararImportacion(respaldo2(), AHORA, ACTUAL);
+        esperarQue(HUERTA.filter((a) => a in listo)).seaIgualA([]);
+        esperarQue(listo.aplicaciones.map((a) => a.id)).seaIgualA(["APL:1", "B", "C"]);
+        esperarQue(listo.fotosConservadas.map((f) => f.id)).seaIgualA(["cultivo:CUL-01", "revisionCultivo:CUL-01:x"]);
+      });
+      probar("la versión 1 no toca la huerta, las aplicaciones ni las fotos de árboles y cultivos", () => {
+        const listo = prepararImportacion(respaldo(), AHORA, ACTUAL);
+        esperarQue([...HUERTA, "aplicaciones"].filter((a) => a in listo)).seaIgualA([]);
+        esperarQue(listo.fotosConservadas.map((f) => f.id)).seaIgualA(ACTUAL.fotos.slice(1).map((f) => f.id));
+      });
       probar("la versión 1 no toca los árboles, su historial, sus fotos ni su marca", () => {
         const actual = {
+          aplicaciones: [],
           fotos: [{ id: "insumo:INS-02" }, { id: "arbol:ARB-05" }, { id: "revision:ARB-05:x" }],
           ajustes: [{ clave: "semillaArbolesCargada", valor: "2026-12-15T10:00:00" }, { clave: "diasPorVencer", valor: 99 }]
         };
@@ -175,6 +226,62 @@
         const v = valores("ARB-14");
         esperarQue([v["Fecha de baja"], v["Próxima tarea"]]).seaIgualA(["2026-12-13", null]);
         esperarQue(filas[14]).contenga('"Se secó; plaga"');
+      });
+    });
+
+    describir("armarCsvHuerta", () => {
+      const HOY = "2026-12-15";
+      const cultivo = (codigo, cambios = {}) => ({
+        codigo, especie: "lechuga", otraEspecie: null, variedad: null, codigoCama: "CAM-01", fechaSiembra: "2026-12-01", trasplanteEsperado: null,
+        fechaTrasplante: null, plantas: 20, proximaCosecha: null, notas: null, cierre: null, creado: "2026-12-01T10:00:00", actualizado: "2026-12-01T10:00:00", ...cambios
+      });
+      const cosecha = (cantidad, unidad) => ({ codigoCultivo: "CUL-01", fecha: HOY, cantidad, unidad, creado: `${HOY}T08:00:00` });
+      const datos = {
+        camas: [{ codigo: "CAM-01", nombre: "Cama de arriba", baja: null }],
+        cultivos: [
+          cultivo("CUL-10", { especie: "otra", otraEspecie: "Arracacha", codigoCama: null }),
+          cultivo("CUL-02", { proximaCosecha: "2026-12-16", cierre: { fecha: "2026-12-10", motivo: "perdido", nota: "Babosas; todas" } }),
+          cultivo("CUL-01", { proximaCosecha: "2026-12-20" })
+        ],
+        revisionesCultivo: [{ codigoCultivo: "CUL-01", fecha: HOY, estado: "regular", prioridad: "alta", plagas: ["babosas"], otraPlaga: null, proximaRevision: "2026-12-19", creado: `${HOY}T08:00:00` }],
+        aplicaciones: [{ arbolOCultivo: "CUL-01", codigoInsumo: "INS-14", fecha: HOY, diasCarencia: 14, creado: `${HOY}T08:00:00` }],
+        cosechas: [cosecha(0.1, "kg"), cosecha(0.2, "kg"), cosecha(3, "atado")],
+        tareas: []
+      };
+      const csv = armarCsvHuerta(datos, HOY);
+      const lineas = csv.slice(1).split("\r\n");
+      const { filas } = Raiz.huerta.modelo.resumirHuerta(datos, HOY);
+      const valores = (codigo) => {
+        const fila = filas.find((f) => f.cultivo.codigo === codigo);
+        return Object.fromEntries(COLUMNAS_CSV_HUERTA.map(([titulo, valor]) => [titulo, valor(fila)]));
+      };
+      probar("BOM, encabezado y una fila por cultivo, en orden de código y con los terminados", () => {
+        esperarQue(csv.charCodeAt(0)).sea(0xFEFF);
+        esperarQue(lineas[0].split(";").length).sea(COLUMNAS_CSV_HUERTA.length);
+        esperarQue(lineas.slice(1, -1).map((l) => l.slice(0, 6))).seaIgualA(["CUL-01", "CUL-02", "CUL-10"]);
+      });
+      probar("trae la cama, el estado, las plagas, la espera y la próxima tarea", () => {
+        const v = valores("CUL-01");
+        esperarQue([v["Cama"], v["Estado"], v["Plagas activas"], v["No cosechar antes del"], v["Próxima tarea"], v["Fecha de la próxima tarea"]])
+          .seaIgualA(["Cama de arriba", "Regular", "Babosas o caracoles", "2026-12-29", "Revisar", "2026-12-19"]);
+      });
+      probar("suma lo cosechado en una columna por unidad, con coma decimal", () => {
+        const v = valores("CUL-01");
+        esperarQue([v["Cosechado (kg)"], v["Cosechado (atados)"], v["Cosechado (lb)"]]).seaIgualA([0.3, 3, null]);
+        esperarQue(lineas[1]).contenga(";0,3;");
+      });
+      probar("un cultivo terminado sale con su cierre y sin próxima tarea", () => {
+        const v = valores("CUL-02");
+        esperarQue([v["Etapa"], v["Motivo de cierre"], v["Próxima tarea"]]).seaIgualA(["Terminado", "Perdido", null]);
+        esperarQue(lineas[2]).contenga('"Babosas; todas"');
+      });
+      probar("uno en semillero sale sin cama, y la especie escrita, con su nombre", () => {
+        const v = valores("CUL-10");
+        esperarQue([v["Especie"], v["Etapa"], v["Cama"]]).seaIgualA(["Arracacha", "En semillero", null]);
+      });
+      probar("sin cultivos queda solo el encabezado", () => {
+        const vacia = armarCsvHuerta({ camas: [], cultivos: [], revisionesCultivo: [], aplicaciones: [], cosechas: [], tareas: [] }, HOY);
+        esperarQue(vacia.split("\r\n").length).sea(2);
       });
     });
 

@@ -8,32 +8,12 @@
   const { icono } = Raiz.iconos;
   const { abrirPanel, confirmar } = Raiz.ui;
   const { navegar } = Raiz.router;
-  const { htmlFoto, dato, grupoFicha } = Raiz.componentes;
+  const { htmlFoto, dato, grupoFicha, seccionFicha: seccion, listaAlertas, plagasActivas } = Raiz.componentes;
   const { ESPECIES, DIAS_CAMBIAR_BANDA, nombresPlagas } = Raiz.arboles.modelo;
   const { eliminarRevision, eliminarAplicacion } = Raiz.arboles.repositorio;
   const { hrefArbol, etiquetasEstado, insigniaTarea } = Raiz.arboles.lista;
   const { darDeBaja, reactivar } = Raiz.arboles.baja;
   const { historialRevisiones, historialTratamientos, listaInsumosAplicados } = Raiz.arboles.historial;
-
-  // Sección con título y contenido libre (grupoFicha es solo para listas de datos)
-  const seccion = (titulo, contenido) => `
-    <section class="grupo-ficha">
-      <h3>${titulo}</h3>
-      ${contenido}
-    </section>`;
-
-  function plagasActivas(actual) {
-    if (!actual || !actual.plagas.length) return "";
-    return `<p class="plagas-activas">Plagas activas: ${nombresPlagas(actual).map((p) => `<span class="plaga">${escaparHtml(p)}</span>`).join("")}</p>`;
-  }
-
-  function listaAlertas(alertas) {
-    if (!alertas.length) return "";
-    return `
-      <ul class="alertas-arbol" aria-label="Alertas">
-        ${alertas.map((a) => `<li class="${a.grave ? "alerta-grave" : ""}">${escaparHtml(a.texto)}</li>`).join("")}
-      </ul>`;
-  }
 
   function grupoBanda(banda) {
     if (!banda) return seccion("Banda de Sáfertac", `<p class="sin-dato">Sin banda</p>`);
@@ -65,7 +45,7 @@
             ${etiquetasEstado(fila)}
             ${arbol.baja ? `<span class="insignia">Dado de baja</span>` : insigniaTarea(fila)}
           </div>
-          ${plagasActivas(actual)}
+          ${actual ? plagasActivas(nombresPlagas(actual)) : ""}
           ${listaAlertas(alertas)}
           ${arbol.baja ? `<p class="aviso-baja">Dado de baja el ${formatearFecha(arbol.baja.fecha)}: ${escaparHtml(arbol.baja.motivo)}</p>` : `
           <div class="ficha-botones">

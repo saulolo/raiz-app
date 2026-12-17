@@ -7,11 +7,14 @@
   const { icono } = Raiz.iconos;
   const { abrirPanel } = Raiz.ui;
   const { navegar } = Raiz.router;
-  const { campoTexto, campoEnvoltura, leerFormulario, mostrarErrores, htmlZonaFoto, montarZonaFoto } = Raiz.componentes;
+  const {
+    campoTexto, campoEnvoltura, leerFormulario, mostrarErrores, htmlZonaFoto, montarZonaFoto,
+    montarPlagas, leerPlagas
+  } = Raiz.componentes;
   const { ESPECIES, proximaRevisionSugerida, siguienteCodigo, validarArbol, validarRevision } = Raiz.arboles.modelo;
   const { urlFoto: urlFotoDe, existeCodigo, guardarArbol } = Raiz.arboles.repositorio;
   const { hrefArbol } = Raiz.arboles.lista;
-  const { campoEstado, campoPrioridad, campoPlagas, montarPlagas, leerPlagas } = Raiz.arboles.campos;
+  const { campoEstado, campoPrioridad, campoPlagas } = Raiz.arboles.campos;
 
   const OPCIONES_FOTO = { alt: "Foto del árbol", iconoVacia: "arbol" };
   const hrefCerrarDe = (arbol) => (arbol ? hrefArbol(arbol.codigo) : "#/arboles");

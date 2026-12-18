@@ -8,11 +8,14 @@
   const { UNIDADES_COSECHA, MOTIVOS_CIERRE, ETAPAS, nombreCultivo, nombresPlagas: nombresPlagasHuerta, resumirHuerta } = Raiz.huerta.modelo;
   const { TIPOS_MOVIMIENTO, MOTIVOS_CIERRE_LOTE, nombreEspecie, nombresProblemas, totalesPorTipo, resumirAnimales } = Raiz.animales.modelo;
   const { huevosUltimosDias, racionVigente } = Raiz.animales.produccion;
+  const { nombreCategoria, nombreSubtipo, nombreTipo } = Raiz.insumos.modelo;
 
+  // [clave, título]. Categoría, subtipo, tipo y veredicto salen con su etiqueta (ver valorInsumo)
   const COLUMNAS_CSV = [
-    ["codigo", "Código"], ["nombre", "Nombre"], ["presentacion", "Presentación"], ["tipo", "Tipo"],
-    ["veredicto", "Veredicto"], ["composicion", "Composición"], ["registro", "Registro"], ["registroIca", "Registro ICA"],
-    ["vencimiento", "Vencimiento"], ["vencimientoTexto", "Vencimiento (etiqueta)"], ["paraQueSirve", "Para qué sirve"],
+    ["codigo", "Código"], ["nombre", "Nombre"], ["categoria", "Categoría"], ["subtipo", "Subtipo"],
+    ["presentacion", "Presentación"], ["tipo", "Tipo"], ["veredicto", "Veredicto"], ["composicion", "Composición"],
+    ["registro", "Registro"], ["vencimiento", "Vencimiento"], ["elaboracionLote", "Fecha de elaboración / lote"],
+    ["paraQueSirve", "Para qué sirve"],
     ["controlaPreviene", "Controla o previene"], ["dondeSeUsa", "Dónde se usa"], ["dosis", "Dosis"],
     ["comoAplicar", "Cómo aplicar"], ["carenciaReentrada", "Carencia y reentrada"], ["precauciones", "Precauciones"],
     ["cantidadEnBodega", "Cantidad en bodega"], ["unidad", "Unidad"], ["fechaCompra", "Fecha de compra"],
@@ -33,11 +36,22 @@
 
   const porCodigo = (registros) => [...registros].sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true }));
 
+  // Valor de una columna: las claves de lista van con su etiqueta (si no la tienen, con el valor tal cual)
+  function valorInsumo(insumo, clave, etiquetasVeredicto) {
+    const etiquetas = {
+      categoria: () => nombreCategoria(insumo.categoria),
+      subtipo: () => nombreSubtipo(insumo.categoria, insumo.subtipo),
+      tipo: () => nombreTipo(insumo.tipo),
+      veredicto: () => etiquetasVeredicto[insumo.veredicto]
+    };
+    return etiquetas[clave] ? (etiquetas[clave]() || insumo[clave]) : insumo[clave];
+  }
+
   // insumos: registros de la base. etiquetasVeredicto: { usar: "Usar", … } → texto completo del archivo
   function armarCsv(insumos, etiquetasVeredicto) {
     const ordenados = porCodigo(insumos);
-    return unirCsv(COLUMNAS_CSV.map(([, titulo]) => titulo), ordenados.map((insumo) => COLUMNAS_CSV.map(([clave]) =>
-      (clave === "veredicto" ? (etiquetasVeredicto[insumo.veredicto] || insumo.veredicto) : insumo[clave]))));
+    return unirCsv(COLUMNAS_CSV.map(([, titulo]) => titulo),
+      ordenados.map((insumo) => COLUMNAS_CSV.map(([clave]) => valorInsumo(insumo, clave, etiquetasVeredicto))));
   }
 
   // Cada columna: [título, fila → valor]. La fila es el resultado de resumirArbol

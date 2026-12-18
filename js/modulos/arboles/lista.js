@@ -4,7 +4,7 @@
   "use strict";
   const { $, $$, escaparHtml } = Raiz.utilidades;
   const { formatearFecha } = Raiz.fechas;
-  const { htmlFoto, chipVeredicto } = Raiz.componentes;
+  const { htmlFoto, chipVeredicto, htmlContador } = Raiz.componentes;
   const { navegar } = Raiz.router;
   const { ESTADOS, textoTarea, pasaFiltros } = Raiz.arboles.modelo;
   const { estado } = Raiz.arboles;
@@ -89,7 +89,7 @@
     const enBaja = estado.filtros.estado === "baja";
     const total = filas.filter((f) => Boolean(f.arbol.baja) === enBaja).length;
     const visibles = filas.filter((fila) => pasaFiltros(fila, estado.filtros));
-    $("#contador-arboles").textContent = `${visibles.length} de ${total}`;
+    $("#contador-arboles").innerHTML = htmlContador(visibles.length, total, ["árbol", "árboles"]);
     const resultados = $("#resultados-arboles");
     if (!visibles.length) {
       const mensaje = total ? "Ningún árbol coincide con la búsqueda o los filtros." : enBaja ? "No hay árboles dados de baja." : "No hay árboles.";

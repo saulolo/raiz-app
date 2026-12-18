@@ -1,10 +1,11 @@
 /* js/modulos/insumos/repositorio.js
-   Insumos y sus fotos en la base: listar con estado de vencimiento, guardar y eliminar con foto, URL de la foto. */
+   Insumos y sus fotos en la base: listar con estado de vencimiento, código siguiente, guardar y eliminar con foto,
+   URL de la foto. */
 (function (Raiz) {
   "use strict";
-  const { listar, obtener, guardar, eliminar, leerAjuste, urlFotoGuardada, olvidarUrlFoto } = Raiz.datos;
+  const { listar, obtener, eliminar, cambiarVarios, leerAjuste, urlFotoGuardada, olvidarUrlFoto } = Raiz.datos;
   const { hoySinHora } = Raiz.fechas;
-  const { DIAS_POR_VENCER_DEFECTO, estadoVencimiento, tieneAlerta } = Raiz.insumos.modelo;
+  const { DIAS_POR_VENCER_DEFECTO, estadoVencimiento, tieneAlerta, numeroCodigo, siguienteCodigo } = Raiz.insumos.modelo;
 
   const idFotoDe = (codigo) => `insumo:${codigo}`;
 
@@ -39,22 +40,43 @@
     return Boolean(await obtener("insumos", codigo));
   }
 
-  // cambioFoto: null (sin cambios) | { blob } (foto nueva) | { quitar: true }. ahora: ISO local
-  async function guardarConFoto(insumo, cambioFoto, ahora) {
+  // Códigos que existen y pueden ser enlace en "Dónde se usa": árboles, camas, cultivos e insumos
+  async function leerCodigosEnlazables() {
+    const listas = await Promise.all(["arboles", "camas", "cultivos", "insumos"].map((a) => listar(a)));
+    return new Set(listas.flat().map((r) => r.codigo));
+  }
+
+  // El mayor número usado en cada categoría: { FER: 8, FIT: 11, DES: 5 }
+  const leerUltimosCodigos = () => leerAjuste("ultimosCodigosInsumo", {});
+
+  // Código que recibiría un insumo nuevo de la categoría, leído de la base en este momento
+  async function codigoSiguiente(categoria) {
+    const [insumos, ultimos] = await Promise.all([listar("insumos"), leerUltimosCodigos()]);
+    return siguienteCodigo(categoria, insumos, ultimos);
+  }
+
+  // cambioFoto: null (sin cambios) | { blob } (foto nueva) | { quitar: true }. ahora: ISO local. nuevo: además anota su
+  // número en ultimosCodigosInsumo. Insumo, foto y ajuste van en una sola transacción
+  async function guardarConFoto(insumo, cambioFoto, ahora, { nuevo = false } = {}) {
+    const guardar = [];
+    const eliminarFotos = [];
     const idFoto = idFotoDe(insumo.codigo);
     if (cambioFoto && cambioFoto.blob) {
-      await guardar("fotos", { id: idFoto, blob: cambioFoto.blob, fecha: ahora });
-      olvidarUrlFoto(idFoto);
+      guardar.push({ almacen: "fotos", registro: { id: idFoto, blob: cambioFoto.blob, fecha: ahora } });
       insumo.fotoId = idFoto;
     } else if (cambioFoto && cambioFoto.quitar) {
-      if (insumo.fotoId) {
-        await eliminar("fotos", insumo.fotoId);
-        olvidarUrlFoto(insumo.fotoId);
-      }
+      if (insumo.fotoId) eliminarFotos.push(insumo.fotoId);
       insumo.fotoId = null;
       insumo.foto = null;
     }
-    await guardar("insumos", insumo);
+    guardar.push({ almacen: "insumos", registro: insumo });
+    if (nuevo) {
+      const ultimos = { ...(await leerUltimosCodigos()) };
+      ultimos[insumo.categoria] = Math.max(Number(ultimos[insumo.categoria]) || 0, numeroCodigo(insumo.categoria, insumo.codigo) || 0);
+      guardar.push({ almacen: "ajustes", registro: { clave: "ultimosCodigosInsumo", valor: ultimos } });
+    }
+    await cambiarVarios({ guardar, eliminar: eliminarFotos.map((clave) => ({ almacen: "fotos", clave })) });
+    [idFoto, ...eliminarFotos].forEach(olvidarUrlFoto);
     return insumo;
   }
 
@@ -66,6 +88,7 @@
   }
 
   Raiz.insumos.repositorio = {
-    urlFoto, leerDiasPorVencer, listarConEstado, contarAlertas, existeCodigo, guardarConFoto, eliminarConFoto
+    urlFoto, leerDiasPorVencer, listarConEstado, contarAlertas, existeCodigo, leerCodigosEnlazables, leerUltimosCodigos, codigoSiguiente,
+    guardarConFoto, eliminarConFoto
   };
 })(window.Raiz = window.Raiz || {});

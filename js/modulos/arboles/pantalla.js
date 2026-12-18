@@ -12,6 +12,7 @@
   const { estado } = Raiz.arboles;
   const { pintarResultados } = Raiz.arboles.lista;
   const { barraFiltros, montarFiltros } = Raiz.arboles.filtros;
+  const franja = Raiz.arboles.resumen;
   const { abrirFicha } = Raiz.arboles.ficha;
   const { abrirRevision } = Raiz.arboles.revision;
   const { abrirFormulario } = Raiz.arboles.formulario;
@@ -30,11 +31,16 @@
         <p class="contador" id="contador-arboles" aria-live="polite"></p>
         <a class="boton boton-primario" href="#/arboles/nuevo">+ Nuevo árbol</a>
       </header>
+      ${franja.htmlResumen(filas)}
       ${barraFiltros(filas)}
       <div id="resultados-arboles"></div>`;
 
-    const pintar = () => pintarResultados(filas);
+    const pintar = () => {
+      pintarResultados(filas);
+      franja.marcar(contenido);
+    };
     montarFiltros(contenido, pintar);
+    franja.montar(contenido);
     pintar();
 
     const [codigo, accion] = partes;

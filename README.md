@@ -10,7 +10,7 @@ App para llevar la finca: insumos, árboles, huerta, animales, aplicaciones, cro
 2. Haz **doble clic en `index.html`**.
 3. Se abre en el navegador. Usa **Chrome o Edge**.
 
-La primera vez, la app carga sola los 23 insumos (INS-01 a INS-23) y los 14 frutales de la finca (ARB-01 a ARB-14). Si ya la usabas con tus insumos, los árboles se agregan sin cambiar nada de lo tuyo. La huerta y los animales empiezan vacíos: los llenas tú. A partir de ahí, todo lo que cambies queda guardado en ese navegador.
+La primera vez, la app carga sola los 22 insumos de la finca (FER-001 a FER-007, FIT-001 a FIT-011 y DES-001 a DES-005, sin DES-003) y los 14 frutales (ARB-01 a ARB-14). Si ya la usabas con tus insumos, los árboles se agregan sin cambiar nada de lo tuyo. La huerta y los animales empiezan vacíos: los llenas tú. A partir de ahí, todo lo que cambies queda guardado en ese navegador.
 
 > Consejo: guarda la página en favoritos para abrirla rápido.
 
@@ -19,6 +19,18 @@ La primera vez, la app carga sola los 23 insumos (INS-01 a INS-23) y los 14 frut
 1. En la versión que tienes, exporta un respaldo JSON (ver [Hacer un respaldo](#hacer-un-respaldo)).
 2. Cierra todas las pestañas de Raíz.
 3. Deja la versión nueva en la **misma carpeta** y ábrela como siempre. Tus datos se conservan.
+
+### Los códigos nuevos de los insumos
+
+Desde esta versión, los insumos tienen un código por categoría (`FIT-001` en vez de `INS-01`). La primera vez que abres la versión nueva con tus datos viejos, la app los cambia sola:
+
+1. Descarga un respaldo de lo que tenías (`raiz-respaldo-antes-de-migrar-AAAA-MM-DD-HHMM.json`, en Descargas).
+2. Cambia cada insumo a su código nuevo, con su categoría, subtipo y tipo. Conserva todos sus datos, su foto y su fecha de creación, y también cambia el código en los tratamientos de los árboles, la huerta y los animales.
+3. Muestra el aviso "Se migraron N insumos a los códigos nuevos". Si tienes Raíz abierta en otras pestañas, ciérralas y vuelve a abrirla.
+
+Si algún insumo no está en la tabla de la migración, la app **no cambia nada** y un aviso dice cuál es. Al recargar, la migración no se repite.
+
+Las fotos de la carpeta `fotos/insumos/` van con el código nuevo (`FIT-001.jpg`): renómbralas si copias la carpeta de un equipo viejo.
 
 ## Pantallas
 
@@ -40,8 +52,24 @@ En el computador el menú está a la izquierda. En el celular hay una barra abaj
 
 ### Buscar y filtrar
 
-- **Buscar:** escribe una plaga o un cultivo (por ejemplo `arriera` o `lulo`). No importan las tildes ni las mayúsculas. Busca en el nombre, el tipo, la composición, para qué sirve, qué controla y dónde se usa.
-- **Veredicto:** toca un chip para ver solo los de ese veredicto:
+Arriba, una franja de resumen muestra los vencidos, los por vencer, los de último recurso y lo invertido en insumos, y una barra con cuántos hay de cada categoría. Toca una tarjeta o una categoría para filtrar la lista; tócala otra vez para quitar el filtro. Árboles y Huerta tienen la suya (Bueno, Regular, Malo y Con alerta), y Animales muestra los animales, los huevos de 7 días, los días de alimento y los lotes con alerta.
+
+La lista va agrupada por categoría, cada una con su color y su ícono, y dentro de cada grupo por código:
+
+| Categoría | Código | Subtipos |
+| --- | --- | --- |
+| Fertilizantes y abonos | `FER-001` | Químico, Orgánico, Enmienda |
+| Fitosanitarios | `FIT-001` | Insecticida, Hormiguicida, Fungicida, Herbicida, Coadyuvante |
+| Alimento animal | `ALI-001` | Concentrado, Grano, Suplemento, Sal mineral |
+| Salud animal | `VET-001` | Vacuna, Medicamento, Vitamina, Desparasitante |
+| Desinfección y control en casa | `DES-001` | Desinfectante, Insecticida doméstico, Otro |
+| Semillas y material vegetal | `SEM-001` | Semilla, Plántula, Esqueje |
+
+Una categoría sin insumos no aparece.
+
+- **Buscar:** escribe una plaga o un cultivo (por ejemplo `arriera` o `lulo`). No importan las tildes ni las mayúsculas. Busca en el nombre, la composición, para qué sirve, qué controla y dónde se usa, y en el nombre de la categoría, el subtipo y el tipo (por ejemplo `hormiguicida`).
+- **Categoría:** toca un chip para ver solo esa categoría. Con una categoría elegida aparece el selector de **Subtipo**, que vuelve a "Todos" al cambiar de categoría.
+- **Veredicto:** elige uno en el selector para ver solo los de ese veredicto:
   - **Usar**: base del manejo.
   - **Último recurso**: químicos, solo si lo orgánico no alcanza.
   - **Solo casa** y **Solo potreros**: únicamente en esos lugares.
@@ -55,18 +83,22 @@ Los filtros se combinan y se mantienen cuando abres un insumo y vuelves.
 - **Terracota (rojo):** vencido.
 - **Ámbar (amarillo):** por vencer, dentro de los días de anticipación (30 por defecto).
 - El número ámbar junto a **Insumos** en el menú dice cuántos están vencidos o por vencer.
-- Si la etiqueta solo trae mes y año (por ejemplo `12/2026`), la app toma el **último día de ese mes**.
+- El vencimiento siempre lleva día, mes y año (`31/12/2026`). Si la etiqueta solo trae mes y año, elige el **último día de ese mes**.
 
 ### Ver un insumo
 
-Toca una fila (o una tarjeta en el celular) para abrir su ficha, con la foto, el veredicto, el vencimiento y todos los datos agrupados: Identificación, Uso, Aplicación y seguridad, y Bodega y compra.
+Toca una fila (o una tarjeta en el celular) para abrir su ficha. Arriba muestra la categoría y el subtipo, y luego la foto, el veredicto, el vencimiento y todos los datos agrupados: Identificación, Uso, Aplicación y seguridad, y Bodega y compra.
+
+En **Dónde se usa**, los códigos de árboles, cultivos, camas e insumos que existen son enlaces: `ARB-08` abre la ficha de ese árbol.
 
 > La **dosis** es siempre la de la etiqueta. Si la etiqueta no la trae, dice "Pendiente".
 
 ### Crear, editar y eliminar
 
-- **Nuevo insumo:** botón **+ Nuevo insumo** o tecla `N`. La app propone el siguiente código (`INS-24`, `INS-25`…). El código no se puede repetir ni cambiar después.
-- **Editar:** abre la ficha y toca **Editar**. Los campos con `*` son obligatorios.
+- **Nuevo insumo:** botón **+ Nuevo insumo** o tecla `N`. Elige primero la **categoría**: el subtipo cambia según ella y la app muestra el código que le va a dar (`FIT-012`). El código se asigna al guardar y nunca se repite, aunque borres un insumo.
+- **Editar:** abre la ficha y toca **Editar**. Los campos con `*` son obligatorios: categoría, subtipo, nombre y veredicto. La categoría y el código no se pueden cambiar; si la categoría quedó mal, elimina el insumo y créalo de nuevo.
+- **Tipo** es la forma del producto (líquido, polvo, granulado, cebo…). **Vencimiento** se elige en el calendario. **Fecha de elaboración / lote** se escribe tal como aparece en la etiqueta.
+- En **Dónde se usa**, escribe los códigos de los árboles y cultivos (`ARB-01`, `CUL-03`) para que queden enlazados.
 - **Eliminar:** en la ficha, **Eliminar**. La app pide confirmación y borra el insumo junto con su foto. No se puede deshacer, salvo que importes un respaldo.
 
 ### Fotos
@@ -78,7 +110,7 @@ En el formulario, en la zona **Foto**:
 - **Quitar foto** la borra.
 - Los cambios de foto se aplican al tocar **Guardar**.
 
-Las fotos de los 23 insumos originales están en la carpeta `fotos/insumos/` (`INS-01.jpg` … `INS-23.jpg`). Si falta alguna, la ficha muestra el dibujo de un frasco.
+Las fotos de los insumos originales están en la carpeta `fotos/insumos/`, con su código (`FIT-001.jpg`, `FER-001.jpg`…). Si falta alguna, la ficha muestra el dibujo de un frasco.
 
 > Las fotos **no se suben al repositorio** de GitHub: se quedan solo en el equipo. Si descargas el proyecto en otro equipo, copia aparte la carpeta `fotos/`.
 
@@ -226,7 +258,7 @@ Funciona como en Árboles. En vez de plagas se marcan **problemas** (respiratori
 
 ### Vacunas y tratamientos
 
-En la ficha, **Aplicar**. Elige la clase (vacuna, desparasitante, medicamento…) y un insumo o el nombre del producto.
+En la ficha, **Aplicar**. Elige la clase (vacuna, desparasitante, medicamento…) y un insumo o el nombre del producto. En la lista de insumos salen primero los de **Salud animal** y después los demás.
 
 - La dosis usada la escribes tú. La app solo muestra la de la etiqueta.
 - **Días sin consumir huevos** y **días sin consumir carne:** escribe los de la etiqueta o los que dio el veterinario. La app no los calcula. Mientras duren, la ficha dice **"No consumir huevos hasta el…"** y avisa al anotar huevos o al vender, consumir o regalar animales. Si trasladas animales, el retiro va con ellos.
@@ -294,6 +326,7 @@ El respaldo trae todos los insumos, los árboles con sus revisiones y tratamient
 
 Los respaldos viejos también sirven, y no tocan lo que todavía no existía cuando los hiciste:
 
+- **De antes de los códigos por categoría:** sus insumos pasan a los códigos nuevos, como al migrar. Si alguno no está en la tabla de la migración, la app no lo importa y dice cuál es.
 - **De antes del módulo Animales:** cambian los insumos, los árboles, la huerta y los ajustes, y dejan tus animales como están.
 - **De antes del módulo Huerta:** cambian los insumos, los árboles y los ajustes, y dejan tu huerta y tus animales como están.
 - **De antes del módulo Árboles:** cambian los insumos y los ajustes, y dejan tus árboles, tu huerta y tus animales como están.
@@ -337,7 +370,7 @@ raiz-app/
 ├── js/               ← código de la app, un archivo por parte
 ├── datos/            ← datos originales de la finca (referencia)
 ├── fotos/            ← solo en el equipo, no va al repositorio
-│   ├── insumos/      ← INS-01.jpg … INS-23.jpg
+│   ├── insumos/      ← FER-001.jpg, FIT-001.jpg, DES-001.jpg…
 │   └── arboles/      ← ARB-01.jpg … ARB-14.jpg
 ├── pruebas/          ← doble clic en pruebas/index.html para revisar que todo funcione
 └── specs/            ← especificaciones de cada versión

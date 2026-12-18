@@ -9,12 +9,18 @@
   const { abrirPanel, confirmar } = Raiz.ui;
   const { navegar } = Raiz.router;
   const { mostrarErrores, camposAplicacion, montarCamposAplicacion, leerAplicacion } = Raiz.componentes;
-  const { VEREDICTOS, UNIDADES } = Raiz.insumos.modelo;
+  const { CATEGORIAS, VEREDICTOS, UNIDADES } = Raiz.insumos.modelo;
   const { advertenciasInsumo } = Raiz.arboles.modelo;
   const { CLASES_APLICACION, nombreProducto } = Raiz.animales.modelo;
   const { validarAplicacion } = Raiz.animales.validaciones;
   const { guardarAplicacion } = Raiz.animales.repositorio;
   const { hrefLote } = Raiz.animales.lista;
+
+  // Primero "Salud animal" (VET) y después los demás; cada grupo conserva el orden por nombre de la lista
+  const gruposDeInsumos = (insumos) => [
+    { etiqueta: CATEGORIAS.VET.nombre, insumos: insumos.filter((i) => i.categoria === "VET"), vacio: "Todavía no hay insumos de Salud animal" },
+    { etiqueta: "Otros insumos", insumos: insumos.filter((i) => i.categoria !== "VET"), vacio: "No hay otros insumos" }
+  ];
 
   // previa: { clase, codigoInsumo, producto } de un recordatorio de dosis, o null
   function formularioAplicacion({ lote }, insumos, previa, hoy) {
@@ -27,7 +33,7 @@
       <form id="formulario-aplicacion" class="formulario formulario-rapido" novalidate>
         <p class="error-general" id="error-general" role="alert" hidden></p>
         ${camposAplicacion({
-          insumos, veredictos: VEREDICTOS, unidades: UNIDADES, hoy,
+          insumos, veredictos: VEREDICTOS, unidades: UNIDADES, hoy, gruposInsumos: gruposDeInsumos(insumos),
           animales: { clases: CLASES_APLICACION, conHuevos: lote.anotarHuevos, previa }
         })}
         <div class="formulario-acciones">

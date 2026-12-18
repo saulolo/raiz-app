@@ -19,7 +19,7 @@
     codigoCultivo: "CUL-01", fecha, estado: "bueno", prioridad: "normal", plagas: [], otraPlaga: null, nota: null,
     proximaRevision: null, creado: `${fecha}T08:00:00`, ...cambios
   });
-  const aplicacion = (fecha, cambios = {}) => ({ arbolOCultivo: "CUL-01", codigoInsumo: "INS-14", fecha, diasCarencia: null, creado: `${fecha}T08:00:00`, ...cambios });
+  const aplicacion = (fecha, cambios = {}) => ({ arbolOCultivo: "CUL-01", codigoInsumo: "FIT-010", fecha, diasCarencia: null, creado: `${fecha}T08:00:00`, ...cambios });
   const cosecha = (cantidad, unidad) => ({ codigoCultivo: "CUL-01", fecha: HOY, cantidad, unidad, creado: `${HOY}T08:00:00` });
   const tarea = (cambios = {}) => ({ codigo: "TAR-01", texto: "Cambiar trampas", referencia: null, fecha: HOY, repetirCadaDias: null, hechas: [], ...cambios });
 
@@ -86,8 +86,8 @@
       esperarQue(M.aplicacionesDeCultivo(cultivo({ codigoCama: null }), todas).map((a) => a.arbolOCultivo)).seaIgualA(["CUL-01"]);
     });
     probar("14 días aplicados hoy: no cosechar antes del 29/12/2026, y ese día ya se puede", () => {
-      const lista = [aplicacion(HOY, { diasCarencia: 14 }), aplicacion("2026-12-14", { diasCarencia: 3, codigoInsumo: "INS-05" })];
-      esperarQue(M.esperaCosecha(lista, HOY)).seaIgualA({ fecha: "2026-12-29", codigoInsumo: "INS-14" });
+      const lista = [aplicacion(HOY, { diasCarencia: 14 }), aplicacion("2026-12-14", { diasCarencia: 3, codigoInsumo: "FIT-005" })];
+      esperarQue(M.esperaCosecha(lista, HOY)).seaIgualA({ fecha: "2026-12-29", codigoInsumo: "FIT-010" });
       esperarQue(M.esperaCosecha(lista, "2026-12-28").fecha).sea("2026-12-29");
       esperarQue(M.esperaCosecha(lista, "2026-12-29")).seaNulo();
     });
@@ -240,7 +240,7 @@
       esperarQue([errores(), errores({ fecha: "2026-11-30" }), errores({ fecha: "2026-12-16", codigoCama: null })]).seaIgualA([[], ["fecha"], ["codigoCama", "fecha"]]);
     });
     probar("aplicación: labores de Huerta, y días de espera enteros desde 0", () => {
-      const base = { fecha: HOY, codigoInsumo: "INS-14", labor: null, cantidadGastada: null, aguaLitros: null, unidad: null, diasCarencia: null };
+      const base = { fecha: HOY, codigoInsumo: "FIT-010", labor: null, cantidadGastada: null, aguaLitros: null, unidad: null, diasCarencia: null };
       const errores = (cambios, tipo = "insumo") => claves(V.validarAplicacion({ ...base, ...cambios }, { tipo, hoy: HOY }));
       esperarQue([errores(), errores({ diasCarencia: "0" }), errores({ diasCarencia: "-1" }), errores({ diasCarencia: "1.5" })])
         .seaIgualA([[], [], ["diasCarencia"], ["diasCarencia"]]);

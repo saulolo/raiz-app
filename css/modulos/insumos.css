@@ -9,9 +9,83 @@
   .tarjeta-lista-etiquetas .bodega { font-size: 13px; color: var(--texto-suave); }
 }
 
-/* ---------- Color de cada chip de veredicto en los filtros ---------- */
-.chip-filtro-usar[aria-pressed="true"]          { background: var(--hoja); }
-.chip-filtro-ultimoRecurso[aria-pressed="true"] { background: var(--ambar); color: var(--texto); }
-.chip-filtro-soloCasa[aria-pressed="true"]      { background: var(--tierra); }
-.chip-filtro-soloPotreros[aria-pressed="true"]  { background: var(--oliva); }
-.chip-filtro-noUsar[aria-pressed="true"]        { background: var(--terracota); }
+/* ---------- Categorías: color propio (--cat-*) en el chip, los grupos y los filtros ---------- */
+.cat-FER { --color-categoria: var(--cat-fer); }
+.cat-FIT { --color-categoria: var(--cat-fit); }
+.cat-ALI { --color-categoria: var(--cat-ali); }
+.cat-VET { --color-categoria: var(--cat-vet); }
+.cat-DES { --color-categoria: var(--cat-des); }
+.cat-SEM { --color-categoria: var(--cat-sem); }
+
+.chip-categoria {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--color-categoria, var(--borde));
+  background: var(--superficie);
+  color: var(--color-categoria, var(--texto));
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chip-categoria .icono { width: 16px; height: 16px; }
+/* Encabezado de la ficha: categoría y subtipo en una fila, veredicto y vencimiento en otra, con aire entre las dos */
+.ficha-titulo h2 { margin-bottom: 12px; }
+.ficha-titulo .ficha-etiquetas { gap: 10px 12px; }
+.ficha-titulo .ficha-etiquetas + .ficha-etiquetas { margin-top: 10px; }
+.ficha-subtipo { color: var(--texto-suave); font-size: 15px; }
+
+/* ---------- Grupos de la lista: encabezado con ícono, nombre y cuenta, y franja del color de la categoría ---------- */
+.grupo-categoria {
+  margin-bottom: 22px;
+  padding-left: 12px;
+  border-left: 4px solid var(--color-categoria, var(--borde));
+}
+.grupo-categoria-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--color-categoria, var(--texto));
+  font-size: 17px;
+}
+.grupo-categoria-titulo .icono { width: 20px; height: 20px; flex: none; }
+.grupo-categoria-cuenta {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--color-categoria, var(--texto-suave));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* ---------- Filtros: chips de categoría y selectores ---------- */
+.chip-filtro-categoria { display: inline-flex; align-items: center; gap: 5px; }
+.chip-filtro-categoria .icono { width: 15px; height: 15px; color: var(--color-categoria, currentColor); }
+.chip-filtro-categoria[aria-pressed="true"] { background: var(--color-categoria, var(--texto)); }
+.chip-filtro-categoria[aria-pressed="true"] .icono { color: #fff; }
+
+.filtros-selectores { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.filtro-select { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.filtro-select[hidden] { display: none; }
+.filtro-select select {
+  padding: 7px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+}
+.filtro-select select:focus { outline: 2px solid var(--hoja); outline-offset: 1px; border-color: var(--hoja); }
+
+@media (max-width: 768px) {
+  /* Las categorías son el filtro principal: en el celular se acomodan en varias filas, sin desplazamiento */
+  .chips-categoria { flex-wrap: wrap; overflow-x: visible; }
+  .grupo-categoria { padding-left: 8px; }
+  .filtros-selectores { width: 100%; }
+  .filtro-select { flex: 1 1 140px; }
+  .filtro-select select { flex: 1; min-width: 0; }
+}

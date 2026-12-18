@@ -5,13 +5,16 @@
   "use strict";
   const { listar, guardarAjuste, reemplazarTodo } = Raiz.datos;
   const { blobABase64, base64ABlob } = Raiz.ui;
+  const { CATEGORIAS, nombreSubtipo } = Raiz.insumos.modelo;
+  const { planearMigracion } = Raiz.insumos.migracion;
 
   const RESPALDO_APP = "raiz";
   // Versión 1 (SPEC 01): insumos, fotos y ajustes · versión 2 (SPEC 03): agrega árboles, revisiones y aplicaciones ·
-  // versión 3 (SPEC 04): agrega la huerta · versión 4 (SPEC 05): agrega los animales.
-  // Cambiarla exige decidir qué hacer con los respaldos viejos: se importan sin tocar los módulos que no conocen
-  const RESPALDO_VERSION = 4;
-  const VERSIONES_IMPORTABLES = [1, 2, 3, 4];
+  // versión 3 (SPEC 04): agrega la huerta · versión 4 (SPEC 05): agrega los animales · versión 5 (SPEC 06): insumos por
+  // categoría (FIT-001). Cambiarla exige decidir qué hacer con los respaldos viejos: se importan sin tocar los módulos
+  // que no conocen, y los de versión 1 a 4 pasan por la misma migración de insumos que el arranque
+  const RESPALDO_VERSION = 5;
+  const VERSIONES_IMPORTABLES = [1, 2, 3, 4, 5];
   const ALMACENES_HUERTA = ["camas", "cultivos", "revisionesCultivo", "cosechas", "tareas"];
   const ALMACENES_ANIMALES = ["lotes", "movimientos", "revisionesLote", "posturas", "alimentos"];
 
@@ -32,12 +35,53 @@
     if (datos.ajustes.some((a) => !a || typeof a.clave !== "string")) return "Hay ajustes dañados en el respaldo.";
     return (traeArboles(datos) ? validarArboles(datos) : null)
       || (traeHuerta(datos) ? validarHuerta(datos) : null)
-      || (traeAnimales(datos) ? validarAnimales(datos) : null);
+      || (traeAnimales(datos) ? validarAnimales(datos) : null)
+      || (traeCategorias(datos) ? validarCategorias(datos) : validarMigracion(datos));
   }
 
   const traeArboles = (datos) => datos.version >= 2;
   const traeHuerta = (datos) => datos.version >= 3;
   const traeAnimales = (datos) => datos.version >= 4;
+  const traeCategorias = (datos) => datos.version >= 5;
+
+  // Versión 5: cada insumo con categoría y subtipo válidos, y un código de su categoría (FIT-001)
+  function validarCategorias({ insumos }) {
+    const valido = (i) => Boolean(CATEGORIAS[i.categoria]) && Boolean(nombreSubtipo(i.categoria, i.subtipo)) &&
+      new RegExp(`^${i.categoria}-\\d{3,}$`).test(i.codigo);
+    const malos = insumos.filter((i) => !valido(i));
+    return malos.length ? `Hay insumos sin categoría o subtipo válidos en el respaldo: ${malos.map((i) => i.codigo).join(", ")}.` : null;
+  }
+
+  // Versión 1 a 4: los insumos deben estar todos en la tabla de la migración
+  const datosMigracion = (datos) => ({
+    insumos: datos.insumos, aplicaciones: datos.aplicaciones || [], alimentos: datos.alimentos || [], fotos: datos.fotos,
+    ultimosCodigos: (datos.ajustes.find((a) => a.clave === "ultimosCodigosInsumo") || {}).valor || {}
+  });
+
+  function validarMigracion(datos) {
+    const { desconocidos } = planearMigracion(datosMigracion(datos), datos.exportado || "");
+    if (!desconocidos.length) return null;
+    const lista = desconocidos.map((d) => `${d.codigo}${d.nombre ? ` (${d.nombre})` : ""}: ${d.motivo}`).join(" · ");
+    return `Este respaldo tiene insumos que no están en la tabla de la migración a los códigos nuevos: ${lista}.`;
+  }
+
+  // Respaldo de versión 1 a 4 → el mismo respaldo con los insumos, las aplicaciones, el alimento, las fotos y los ajustes
+  // migrados (como lo hace el arranque). Uno de versión 5 queda igual
+  function migrarRespaldo(datos, ahora) {
+    if (traeCategorias(datos)) return datos;
+    const plan = planearMigracion(datosMigracion(datos), ahora);
+    if (plan.desconocidos.length) throw new Error("El respaldo tiene insumos desconocidos para la migración.");
+    const llaves = { insumos: "codigo", aplicaciones: "id", alimentos: "id", fotos: "id", ajustes: "clave" };
+    const migrado = { ...datos };
+    for (const [almacen, llave] of Object.entries(llaves)) {
+      if (!Array.isArray(datos[almacen])) continue;
+      const borrar = new Set(plan.eliminar.filter((e) => e.almacen === almacen).map((e) => e.clave));
+      const porLlave = new Map(datos[almacen].filter((r) => !borrar.has(r[llave])).map((r) => [r[llave], r]));
+      plan.guardar.filter((g) => g.almacen === almacen).forEach((g) => porLlave.set(g.registro[llave], g.registro));
+      migrado[almacen] = [...porLlave.values()];
+    }
+    return migrado;
+  }
 
   const conTexto = (registro, claves) => Boolean(registro) && claves.every((c) => typeof registro[c] === "string" && registro[c] !== "");
 
@@ -111,8 +155,10 @@
   // Los almacenes que no devuelve no se tocan. Del contenido actual { fotos, aplicaciones, tareas, ajustes } conserva lo
   // que el respaldo no conoce: con uno de versión 3, las aplicaciones, las tareas y las fotos de los animales; con uno de
   // versión 2, además, las aplicaciones y las fotos de la huerta; con uno de versión 1, además, las fotos de árboles y
-  // la marca de su semilla. fotosConservadas: las actuales que se quedan
-  function prepararImportacion(datos, ahora, actual = { fotos: [], aplicaciones: [], tareas: [], ajustes: [] }) {
+  // la marca de su semilla. Uno de versión 1 a 4 pasa antes por la migración de insumos. fotosConservadas: las actuales
+  // que se quedan
+  function prepararImportacion(respaldo, ahora, actual = { fotos: [], aplicaciones: [], tareas: [], ajustes: [] }) {
+    const datos = migrarRespaldo(respaldo, ahora);
     const fotos = datos.fotos.map((f) => ({ id: f.id, tipo: f.tipo, base64: f.base64, fecha: f.fecha || datos.exportado || ahora }));
     const ajustes = datos.ajustes.map((a) => ({ clave: a.clave, valor: a.valor }));
     // Sin estas marcas, el próximo arranque volvería a sembrar los insumos o los árboles encima
@@ -184,8 +230,8 @@
 
   Raiz.respaldo = Raiz.respaldo || {};
   Raiz.respaldo.json = {
-    RESPALDO_APP, RESPALDO_VERSION, traeArboles, traeHuerta, traeAnimales, esTareaDeAnimales,
-    validarRespaldo, armarRespaldo, prepararImportacion, leerParaRespaldo, importarEnLaBase
+    RESPALDO_APP, RESPALDO_VERSION, traeArboles, traeHuerta, traeAnimales, traeCategorias, esTareaDeAnimales,
+    validarRespaldo, migrarRespaldo, armarRespaldo, prepararImportacion, leerParaRespaldo, importarEnLaBase
   };
   // globalThis: la parte pura no depende del navegador
 })(globalThis.Raiz = globalThis.Raiz || {});

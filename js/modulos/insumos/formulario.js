@@ -1,5 +1,6 @@
 /* js/modulos/insumos/formulario.js
-   Formulario de insumo en el panel: crear y editar, con validación por campo y foto. */
+   Formulario de insumo en el panel: crear y editar, con categoría, subtipo según la categoría, código automático,
+   validación por campo y foto. */
 (function (Raiz) {
   "use strict";
   const { $, $$, escaparHtml } = Raiz.utilidades;
@@ -8,17 +9,28 @@
   const { abrirPanel } = Raiz.ui;
   const { navegar } = Raiz.router;
   const { campoTexto, campoEnvoltura, leerFormulario, mostrarErrores, htmlZonaFoto, montarZonaFoto } = Raiz.componentes;
-  const { VEREDICTOS, UNIDADES, siguienteCodigo, validarInsumo } = Raiz.insumos.modelo;
-  const { urlFoto: urlFotoDe, existeCodigo, guardarConFoto } = Raiz.insumos.repositorio;
+  const { CATEGORIAS, SUBTIPOS, TIPOS_INSUMO, VEREDICTOS, UNIDADES, validarInsumo } = Raiz.insumos.modelo;
+  const { urlFoto: urlFotoDe, existeCodigo, codigoSiguiente, guardarConFoto } = Raiz.insumos.repositorio;
 
-  function formularioInsumo(insumo, codigoPropuesto, urlFoto) {
+  const SIN_CODIGO = "Se asigna al guardar";
+
+  // [clave, etiqueta] → <option>…, con una primera opción vacía si se da su texto
+  const opciones = (pares, seleccionado, vacia = null) => [
+    ...(vacia === null ? [] : [`<option value="">${vacia}</option>`]),
+    ...pares.map(([clave, etiqueta]) => `<option value="${clave}" ${seleccionado === clave ? "selected" : ""}>${escaparHtml(etiqueta)}</option>`)
+  ].join("");
+
+  const opcionesSubtipo = (categoria, seleccionado) =>
+    opciones(Object.entries(SUBTIPOS[categoria] || {}), seleccionado, categoria ? "Elige un subtipo" : "Primero elige la categoría");
+
+  function formularioInsumo(insumo, urlFoto) {
     const nuevo = !insumo;
     const v = insumo || {};
     const hrefCerrar = nuevo ? "#/insumos" : `#/insumos/${encodeURIComponent(v.codigo)}`;
-    const opcionesVeredicto = Object.entries(VEREDICTOS).map(([clave, etiqueta]) =>
-      `<option value="${clave}" ${v.veredicto === clave ? "selected" : ""}>${etiqueta}</option>`).join("");
-    const opcionesUnidad = [`<option value="">Sin unidad</option>`, ...UNIDADES.map((u) =>
-      `<option value="${u}" ${v.unidad === u ? "selected" : ""}>${u}</option>`)].join("");
+    const opcionesCategoria = opciones(Object.entries(CATEGORIAS).map(([clave, { nombre }]) => [clave, nombre]), v.categoria,
+      nuevo ? "Elige una categoría" : null);
+    const opcionesVeredicto = opciones(Object.entries(VEREDICTOS), v.veredicto);
+    const opcionesUnidad = opciones(UNIDADES.map((u) => [u, u]), v.unidad, "Sin unidad");
 
     return `
       <header class="panel-encabezado">
@@ -35,26 +47,33 @@
 
         <fieldset>
           <legend>Identificación</legend>
-          ${campoTexto("codigo", "Código *", nuevo ? codigoPropuesto : v.codigo, {
-            ayuda: nuevo ? "Formato INS-NN. Después de crearlo no se puede cambiar." : "El código no se puede cambiar.",
-            atributos: nuevo ? `required autocomplete="off"` : "readonly"
-          })}
+          ${campoEnvoltura("categoria", "Categoría *",
+            `<select id="campo-categoria" name="categoria" ${nuevo ? "required" : "disabled"}>${opcionesCategoria}</select>`,
+            { ayuda: nuevo ? "Después de crearlo no se puede cambiar." : "La categoría no se puede cambiar." })}
+          ${campoEnvoltura("subtipo", "Subtipo *", `<select id="campo-subtipo" name="subtipo" required>${opcionesSubtipo(v.categoria, v.subtipo)}</select>`)}
+          ${campoEnvoltura("codigo", "Código",
+            `<input id="campo-codigo" type="text" value="${escaparHtml(nuevo ? SIN_CODIGO : v.codigo)}" readonly tabindex="-1">`,
+            { ayuda: nuevo ? "Lo asigna la app según la categoría y no se puede cambiar." : "El código no se puede cambiar." })}
           ${campoTexto("nombre", "Nombre *", v.nombre, { atributos: `required autocomplete="off"` })}
           ${campoTexto("presentacion", "Presentación", v.presentacion, { ayuda: "Tamaño y marca" })}
-          ${campoTexto("tipo", "Tipo", v.tipo)}
+          ${campoEnvoltura("tipo", "Tipo",
+            `<select id="campo-tipo" name="tipo">${opciones(Object.entries(TIPOS_INSUMO), v.tipo, "Sin tipo")}</select>`)}
           ${campoEnvoltura("veredicto", "Veredicto *", `<select id="campo-veredicto" name="veredicto">${opcionesVeredicto}</select>`)}
-          ${campoTexto("composicion", "Composición", v.composicion)}
           ${campoTexto("registro", "Registro", v.registro, { ayuda: "Tal como aparece en la etiqueta" })}
-          ${campoTexto("registroIca", "Registro ICA", v.registroIca, { ayuda: "Solo el número" })}
-          ${campoTexto("vencimiento", "Vencimiento", v.vencimiento, { ayuda: "AAAA-MM-DD, o AAAA-MM si la etiqueta solo da mes y año" , atributos: `placeholder="2028-08-13" inputmode="numeric"` })}
-          ${campoTexto("vencimientoTexto", "Texto de la etiqueta", v.vencimientoTexto, { ayuda: "Lo que dice la etiqueta, p. ej. 13/08/2028" })}
+          ${campoTexto("composicion", "Composición", v.composicion, { ancho: true })}
+          ${campoTexto("elaboracionLote", "Fecha de elaboración / lote", v.elaboracionLote, { ayuda: "Tal como aparece en la etiqueta" })}
+          ${campoEnvoltura("vencimiento", "Vencimiento",
+            `<input id="campo-vencimiento" name="vencimiento" type="date" value="${escaparHtml(v.vencimiento ?? "")}">`,
+            { ayuda: "Si la etiqueta solo trae mes y año, elige el último día del mes." })}
         </fieldset>
 
         <fieldset>
           <legend>Uso</legend>
           ${campoTexto("paraQueSirve", "Para qué sirve", v.paraQueSirve, { largo: true })}
           ${campoTexto("controlaPreviene", "Controla o previene (plagas)", v.controlaPreviene, { largo: true })}
-          ${campoTexto("dondeSeUsa", "Dónde se usa (cultivos)", v.dondeSeUsa, { largo: true })}
+          ${campoTexto("dondeSeUsa", "Dónde se usa (cultivos)", v.dondeSeUsa, {
+            largo: true, ayuda: "Usa los códigos de los árboles y cultivos (ARB-01, CUL-03) para que queden enlazados."
+          })}
         </fieldset>
 
         <fieldset>
@@ -88,8 +107,9 @@
   async function guardarFormularioInsumo(formulario, original, cambioFoto = null) {
     const nuevo = !original;
     const datos = leerFormulario(formulario);
-    if (datos.codigo) datos.codigo = datos.codigo.toUpperCase();
-    if (!nuevo) datos.codigo = original.codigo;
+    // La categoría y el código no cambian al editar; al crear, el código se calcula de nuevo al guardar
+    if (!nuevo) Object.assign(datos, { categoria: original.categoria, codigo: original.codigo });
+    else datos.codigo = CATEGORIAS[datos.categoria] ? await codigoSiguiente(datos.categoria) : null;
 
     const codigoExiste = nuevo && datos.codigo ? await existeCodigo(datos.codigo) : false;
     const errores = validarInsumo(datos, { nuevo, codigoExiste });
@@ -110,8 +130,9 @@
       precioCop: datos.precioCop === null ? null : Number(datos.precioCop),
       actualizado: ahora
     };
+    delete insumo.estado; // SPEC 06 quitó el estado: un insumo que lo traiga de antes lo pierde al guardarlo
     try {
-      await guardarConFoto(insumo, cambioFoto, ahora);
+      await guardarConFoto(insumo, cambioFoto, ahora, { nuevo });
     } catch (error) {
       console.error("Raíz: no se pudo guardar el insumo.", error);
       const general = $("#error-general", formulario);
@@ -122,15 +143,26 @@
     navegar(`#/insumos/${encodeURIComponent(insumo.codigo)}`);
   }
 
-  // insumo: null para crear. insumos: todos, para proponer el código siguiente
-  async function abrirFormulario(insumo, insumos) {
+  // Al cambiar la categoría: subtipos de esa categoría (sin elegir) y el código que se propone
+  function montarCategoria(formulario) {
+    const categoria = $("#campo-categoria", formulario);
+    categoria.addEventListener("change", async () => {
+      $("#campo-subtipo", formulario).innerHTML = opcionesSubtipo(categoria.value, null);
+      const elegida = categoria.value;
+      const codigo = elegida ? await codigoSiguiente(elegida) : SIN_CODIGO;
+      if (categoria.value === elegida) $("#campo-codigo", formulario).value = codigo; // otro cambio pudo llegar antes
+    });
+  }
+
+  // insumo: null para crear
+  async function abrirFormulario(insumo) {
     const nuevo = !insumo;
     const hrefCerrar = nuevo ? "#/insumos" : `#/insumos/${encodeURIComponent(insumo.codigo)}`;
     const urlFoto = nuevo ? null : await urlFotoDe(insumo);
-    abrirPanel(formularioInsumo(insumo, siguienteCodigo(insumos), urlFoto),
-      `${nuevo ? "Nuevo insumo" : `Editar ${insumo.nombre}`} · Raíz`, hrefCerrar);
+    abrirPanel(formularioInsumo(insumo, urlFoto), `${nuevo ? "Nuevo insumo" : `Editar ${insumo.nombre}`} · Raíz`, hrefCerrar);
     const formulario = $("#formulario-insumo");
-    $(nuevo ? "#campo-codigo" : "#campo-nombre").focus();
+    $(nuevo ? "#campo-categoria" : "#campo-nombre").focus();
+    if (nuevo) montarCategoria(formulario);
     const foto = montarZonaFoto(formulario);
     formulario.addEventListener("submit", async (e) => {
       e.preventDefault();

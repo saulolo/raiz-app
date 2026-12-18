@@ -5,7 +5,8 @@
 
   Raiz.insumos.estado = {
     // Se mantienen al abrir la ficha y volver a la lista
-    filtros: { texto: "", veredicto: "todos", soloAlerta: false },
+    filtros: { texto: "", categoria: "todas", subtipo: "todos", veredicto: "todos", soloAlerta: false,
+      vencimiento: "todos" },
     // El atajo "/" desde otra pantalla navega a Insumos y pide enfocar el buscador al pintar
     enfocarBusqueda: false
   };

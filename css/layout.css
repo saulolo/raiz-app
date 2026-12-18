@@ -67,11 +67,6 @@ body.con-aviso .menu-lateral { top: var(--alto-aviso, 44px); }
 }
 .menu-item:hover { background: rgba(255, 255, 255, .08); color: var(--crema); }
 .menu-item.activo { background: var(--hoja); color: #fff; }
-.menu-item .tecla {
-  margin-left: auto;
-  font-size: 12px;
-  opacity: .55;
-}
 .menu-pie { margin-top: 12px; border-top: 1px solid rgba(255, 255, 255, .12); padding-top: 14px; border-radius: 0 0 10px 10px; }
 .menu-pie.activo { border-radius: 10px; }
 
@@ -206,10 +201,8 @@ body.con-aviso .panel-cuerpo { top: var(--alto-aviso, 44px); }
   line-height: 1;
 }
 .menu-item .insignia-menu { order: 2; margin-left: auto; }
-.menu-item .tecla { order: 3; }
-.menu-item > span:not(.insignia-menu):not(.tecla) { order: 1; }
+.menu-item > span:not(.insignia-menu) { order: 1; }
 .menu-item .icono { order: 0; }
-.menu-item .insignia-menu ~ .tecla { margin-left: 8px; }
 
 .panel-mas-item .insignia-menu { order: 1; margin-left: auto; }
 

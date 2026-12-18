@@ -82,7 +82,7 @@
   const copiar = (valor) => (valor === undefined ? undefined : structuredClone(valor));
 
   // Avisos para quien muestre algo derivado de la base (insignias, URLs de fotos…).
-  // alCambiar(fn): fn(almacenes) después de cada guardar, eliminar, guardarVarios, eliminarVarios o reemplazarTodo
+  // alCambiar(fn): fn(almacenes) después de cada guardar, eliminar, guardarVarios, eliminarVarios, cambiarVarios o reemplazarTodo
   // alReemplazarTodo(fn): fn() solo después de reemplazarTodo (importar respaldo)
   const oyentesCambio = [];
   const oyentesReemplazo = [];
@@ -151,6 +151,24 @@
     avisarCambio(almacenesDe(cambios));
   }
 
+  // { guardar: [{ almacen, registro }], eliminar: [{ almacen, clave }] } en una sola transacción: todo o nada.
+  // Primero borra y después guarda. Sirve para cambiar la llave de un registro (escribir el nuevo y borrar el viejo)
+  async function cambiarVarios({ guardar: aGuardar = [], eliminar: aEliminar = [] }) {
+    const almacenes = almacenesDe([...aEliminar, ...aGuardar]);
+    if (!almacenes.length) return;
+    if (memoria) {
+      const copias = aGuardar.map((c) => ({ ...c, registro: copiar(c.registro) })); // si algo no se puede copiar, falla antes de escribir
+      aEliminar.forEach((c) => memoria[c.almacen].delete(c.clave));
+      copias.forEach(({ almacen: nombre, registro }) => memoria[nombre].set(registro[ALMACENES[nombre]], registro));
+    } else {
+      await enTransaccion(almacenes, (tx) => {
+        aEliminar.forEach((c) => tx.objectStore(c.almacen).delete(c.clave));
+        aGuardar.forEach((c) => tx.objectStore(c.almacen).put(c.registro));
+      });
+    }
+    avisarCambio(almacenes);
+  }
+
   async function leerAjuste(clave, porDefecto = null) {
     const ajuste = await obtener("ajustes", clave);
     return ajuste ? ajuste.valor : porDefecto;
@@ -186,7 +204,7 @@
 
   Raiz.datos = Raiz.datos || {};
   Object.assign(Raiz.datos, {
-    abrir, listar, obtener, guardar, eliminar, guardarVarios, eliminarVarios,
+    abrir, listar, obtener, guardar, eliminar, guardarVarios, eliminarVarios, cambiarVarios,
     leerAjuste, guardarAjuste, reemplazarTodo, alCambiar, alReemplazarTodo
   });
 })(window.Raiz = window.Raiz || {});

@@ -3,14 +3,19 @@
 (function (Raiz) {
   "use strict";
   const { ahoraIso } = Raiz.fechas;
-  const { guardar, guardarVarios, leerAjuste, guardarAjuste } = Raiz.datos;
+  const { guardar, guardarVarios, leerAjuste } = Raiz.datos;
 
-  // "fotos/INS-01.jpg" (ruta de la semilla) → "fotos/insumos/INS-01.jpg" (carpeta real)
-  function rutaFotoSemilla(foto) {
-    if (!foto) return null;
-    return foto.replace(/^fotos\/(?!insumos\/)/, "fotos/insumos/");
+  // El mayor número de cada categoría en la semilla: { FER: 7, FIT: 11, DES: 5 }. Un código borrado no se vuelve a dar
+  function ultimosCodigosSemilla(insumos) {
+    const ultimos = {};
+    for (const { codigo } of insumos) {
+      const m = /^([A-Z]{3})-(\d+)$/.exec(codigo);
+      if (m) ultimos[m[1]] = Math.max(ultimos[m[1]] || 0, Number(m[2]));
+    }
+    return ultimos;
   }
 
+  // La semilla ya viene con los códigos por categoría (SPEC 06): se marca como migrada
   async function sembrarInsumos() {
     if (await leerAjuste("semillaCargada")) return;
     if (typeof INSUMOS_SEMILLA === "undefined" || !Array.isArray(INSUMOS_SEMILLA)) {
@@ -21,13 +26,16 @@
     for (const semilla of INSUMOS_SEMILLA) {
       await guardar("insumos", {
         ...semilla,
-        foto: rutaFotoSemilla(semilla.foto),
         fotoId: null,
         creado: ahora,
         actualizado: ahora
       });
     }
-    await guardarAjuste("semillaCargada", ahora);
+    await guardarVarios([
+      { almacen: "ajustes", registro: { clave: "ultimosCodigosInsumo", valor: ultimosCodigosSemilla(INSUMOS_SEMILLA) } },
+      { almacen: "ajustes", registro: { clave: "migracionInsumos", valor: ahora } },
+      { almacen: "ajustes", registro: { clave: "semillaCargada", valor: ahora } }
+    ]);
   }
 
   // Un registro de la semilla se parte en dos: el árbol (datos fijos) y su primera revisión (estado del inventario)

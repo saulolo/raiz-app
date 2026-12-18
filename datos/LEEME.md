@@ -4,30 +4,33 @@ Datos de la finca (Montebello, Antioquia, clima frío) reunidos el 3 y el 14 de 
 
 ## Archivos
 
-- `insumos.json`: un array con los 23 insumos, del INS-01 al INS-23.
+- `insumos.json`: un array con los 22 insumos, con su código por categoría (FER-001 a FER-007, FIT-001 a FIT-011 y DES-001 a DES-005; DES-003, el ácido sulfónico, ya no está). Antes de SPEC 06 eran INS-01 a INS-23; la tabla de códigos viejos y nuevos está en `specs/06-insumos-categorias.md`.
 - `arboles.json`: un array con los 14 frutales, del ARB-01 al ARB-14.
 - `insumos.js` y `arboles.js`: los mismos datos, en el formato que la app carga la primera vez que se abre. Si cambias un `.json`, hay que actualizar su `.js`.
-- `fotos/`: una foto por insumo, con el nombre de su código (`INS-01.jpg`). En la app van en `fotos/insumos/` y `fotos/arboles/` (`ARB-01.jpg` … `ARB-14.jpg`, una por árbol).
+- `fotos/`: una foto por insumo, con el nombre de su código (`FIT-001.jpg`), en `fotos/insumos/`, y una por árbol en `fotos/arboles/` (`ARB-01.jpg` … `ARB-14.jpg`).
 
-Reglas: claves en español y camelCase, `null` donde falta el dato, fechas en formato ISO (`AAAA-MM-DD`, o `AAAA-MM` si la etiqueta solo da mes y año).
+Reglas: claves en español y camelCase, `null` donde falta el dato, fechas en formato ISO (`AAAA-MM-DD`). El vencimiento siempre lleva día: si la etiqueta solo da mes y año, es el último día del mes.
 
 ## Campos de insumos.json
 
 | Campo | Qué es |
 | --- | --- |
-| codigo | INS-01 … INS-23. Clave única |
-| nombre, presentacion, tipo | Nombre comercial, tamaño y marca, y clase de producto |
+| codigo | Prefijo de la categoría y 3 dígitos (`FIT-001`). Clave única; la app no reutiliza un número |
+| categoria | `FER`, `FIT`, `ALI`, `VET`, `DES` o `SEM` (ver `CATEGORIAS` en `js/modulos/insumos/modelo.js`) |
+| subtipo | Uno de los de su categoría (`SUBTIPOS`), por ejemplo `hormiguicida` |
+| nombre, presentacion | Nombre comercial, y tamaño y marca |
+| tipo | Forma del producto: `liquido`, `polvo`, `granulado`, `cebo`, `adhesivo`… (`TIPOS_INSUMO`), o `null` |
 | veredicto | `usar` (base del manejo), `ultimoRecurso`, `soloCasa`, `soloPotreros` o `noUsar` |
 | composicion | Ingrediente activo y concentración |
-| registro | Registro tal como aparece en la etiqueta (ICA, INVIMA, Minsalud o ninguno) |
-| registroIca | Solo el número ICA, o `null` |
-| vencimiento | Fecha de vencimiento ISO, o `null` si la etiqueta no la muestra |
-| vencimientoTexto | Lo que dice la etiqueta, por ejemplo "VENCIDO" o "ESTE MES" |
+| registro | Registro tal como aparece en la etiqueta (ICA, INVIMA, Minsalud o ninguno), con el número ICA |
+| vencimiento | Fecha de vencimiento `AAAA-MM-DD`, o `null` si la etiqueta no la muestra |
+| elaboracionLote | Fecha de elaboración o lote, tal como aparece en la etiqueta, o `null` |
 | paraQueSirve, controlaPreviene, dondeSeUsa | Uso, plagas o problemas que ataca, y cultivos o lugares |
 | dosis | Dosis de la etiqueta. "Pendiente" o "sin dosis" significa que la etiqueta no la trae |
 | comoAplicar, carenciaReentrada, precauciones | Forma de aplicación, días antes de cosechar y horas antes de reentrar, y cuidados |
-| cantidadEnBodega, unidad, fechaCompra, precioCop, lugarCompra, notas | Vacíos (`null`), para llenar desde la app |
-| foto | Ruta relativa a la foto |
+| cantidadEnBodega, unidad, fechaCompra, precioCop, lugarCompra | Vacíos (`null`), para llenar desde la app |
+| notas | Notas. En la semilla empiezan con "Tipo anterior:", la descripción que tenía antes `tipo` |
+| foto | Ruta relativa a la foto (`fotos/insumos/FIT-001.jpg`) |
 
 ## Campos de arboles.json
 

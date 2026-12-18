@@ -1,20 +1,31 @@
 /* js/modulos/insumos/lista.js
-   Lista de insumos: tabla (escritorio) y tarjetas (celular), con contador y filtros aplicados. */
+   Lista de insumos agrupada por categoría (color e ícono de cada una): tabla (escritorio) y tarjetas (celular),
+   con contador y filtros aplicados. */
 (function (Raiz) {
   "use strict";
   const { $, $$, escaparHtml } = Raiz.utilidades;
-  const { htmlFoto, insigniaVencimiento } = Raiz.componentes;
+  const { icono } = Raiz.iconos;
+  const { htmlFoto, insigniaVencimiento, htmlContador } = Raiz.componentes;
   const { navegar } = Raiz.router;
-  const { VEREDICTOS, pasaFiltros } = Raiz.insumos.modelo;
+  const { CATEGORIAS, VEREDICTOS, nombreSubtipo, nombreTipo, pasaFiltros } = Raiz.insumos.modelo;
   const { estado } = Raiz.insumos;
 
   const chipVeredicto = (veredicto) => Raiz.componentes.chipVeredicto(veredicto, VEREDICTOS[veredicto]);
+
+  // Chip con el ícono, el nombre y el color de la categoría
+  function chipCategoria(categoria) {
+    const datos = CATEGORIAS[categoria];
+    if (!datos) return "";
+    return `<span class="chip-categoria cat-${categoria}">${icono(datos.icono)}${escaparHtml(datos.nombre)}</span>`;
+  }
 
   function textoBodega(insumo) {
     if (insumo.cantidadEnBodega === null || insumo.cantidadEnBodega === undefined) return "—";
     const cantidad = Number(insumo.cantidadEnBodega).toLocaleString("es-CO");
     return insumo.unidad ? `${cantidad} ${escaparHtml(insumo.unidad)}` : cantidad;
   }
+
+  const subtipoDe = (insumo) => nombreSubtipo(insumo.categoria, insumo.subtipo) || "";
 
   function tablaInsumos(filas) {
     return `
@@ -25,6 +36,7 @@
               <th class="col-foto"><span class="solo-lectores">Foto</span></th>
               <th>Código</th>
               <th>Nombre</th>
+              <th>Subtipo</th>
               <th>Tipo</th>
               <th>Veredicto</th>
               <th>Vencimiento</th>
@@ -37,7 +49,8 @@
                 <td class="col-foto">${htmlFoto(urlFoto, "miniatura", insumo.nombre)}</td>
                 <td class="col-codigo">${escaparHtml(insumo.codigo)}</td>
                 <td class="col-nombre">${escaparHtml(insumo.nombre)}</td>
-                <td class="col-tipo">${escaparHtml(insumo.tipo)}</td>
+                <td class="col-tipo">${escaparHtml(subtipoDe(insumo))}</td>
+                <td class="col-tipo">${escaparHtml(nombreTipo(insumo.tipo) || "")}</td>
                 <td>${chipVeredicto(insumo.veredicto)}</td>
                 <td>${insigniaVencimiento(insumo, vencimiento)}</td>
                 <td class="col-bodega">${textoBodega(insumo)}</td>
@@ -59,7 +72,7 @@
                   <strong>${escaparHtml(insumo.nombre)}</strong>
                   <span class="codigo">${escaparHtml(insumo.codigo)}</span>
                 </div>
-                <p class="tarjeta-lista-detalle">${escaparHtml(insumo.tipo)}</p>
+                <p class="tarjeta-lista-detalle">${escaparHtml([subtipoDe(insumo), nombreTipo(insumo.tipo)].filter(Boolean).join(" · "))}</p>
                 <div class="tarjeta-lista-etiquetas">
                   ${chipVeredicto(insumo.veredicto)}
                   ${insigniaVencimiento(insumo, vencimiento)}
@@ -71,16 +84,37 @@
       </ul>`;
   }
 
+  // Un grupo por categoría, en el orden de CATEGORIAS; sin insumos visibles no aparece.
+  // Un insumo sin categoría conocida (no debería haber) va al final, en "Sin categoría"
+  function gruposPorCategoria(filas) {
+    const grupos = Object.keys(CATEGORIAS).map((categoria) => ({
+      categoria, nombre: CATEGORIAS[categoria].nombre, icono: CATEGORIAS[categoria].icono,
+      filas: filas.filter((f) => f.insumo.categoria === categoria)
+    }));
+    grupos.push({ categoria: "otra", nombre: "Sin categoría", icono: "frasco", filas: filas.filter((f) => !CATEGORIAS[f.insumo.categoria]) });
+    return grupos.filter((g) => g.filas.length);
+  }
+
+  const htmlGrupo = (grupo) => `
+    <section class="grupo-categoria cat-${grupo.categoria}" aria-labelledby="grupo-${grupo.categoria}">
+      <h2 class="grupo-categoria-titulo" id="grupo-${grupo.categoria}">
+        ${icono(grupo.icono)}<span>${escaparHtml(grupo.nombre)}</span>
+        <span class="grupo-categoria-cuenta">${grupo.filas.length}</span>
+      </h2>
+      ${tablaInsumos(grupo.filas)}
+      ${tarjetasInsumos(grupo.filas)}
+    </section>`;
+
   // Pinta en #resultados-insumos las filas que pasan los filtros activos y actualiza el contador
   function pintarResultados(filas) {
     const visibles = filas.filter((fila) => pasaFiltros(fila, estado.filtros));
-    $("#contador-insumos").textContent = `${visibles.length} de ${filas.length}`;
+    $("#contador-insumos").innerHTML = htmlContador(visibles.length, filas.length, ["producto", "productos"]);
     const resultados = $("#resultados-insumos");
     if (!visibles.length) {
       resultados.innerHTML = `<p class="vacio tarjeta">${filas.length ? "Ningún insumo coincide con la búsqueda o los filtros." : "No hay insumos."}</p>`;
       return;
     }
-    resultados.innerHTML = tablaInsumos(visibles) + tarjetasInsumos(visibles);
+    resultados.innerHTML = gruposPorCategoria(visibles).map(htmlGrupo).join("");
     $$("tr[data-codigo]", resultados).forEach((tr) => {
       const abrir = () => navegar(`#/insumos/${encodeURIComponent(tr.dataset.codigo)}`);
       tr.addEventListener("click", abrir);
@@ -88,5 +122,5 @@
     });
   }
 
-  Raiz.insumos.lista = { chipVeredicto, textoBodega, pintarResultados };
+  Raiz.insumos.lista = { chipVeredicto, chipCategoria, textoBodega, pintarResultados };
 })(window.Raiz = window.Raiz || {});

@@ -51,3 +51,6 @@ $RECYCLE.BIN/
 # --- Dependencias o builds (hoy no hay; la app es HTML/CSS/JS puro) ---
 node_modules/
 dist/
+
+# Copias de trabajo temporales de Claude Code
+.claude/worktrees/

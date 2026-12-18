@@ -1,5 +1,6 @@
 /* js/modulos/insumos/ficha.js
-   Ficha de detalle de un insumo en el panel, con Editar y Eliminar (con su foto). */
+   Ficha de detalle de un insumo en el panel: categoría y subtipo arriba, enlaces en "Dónde se usa",
+   Editar y Eliminar (con su foto). */
 (function (Raiz) {
   "use strict";
   const { $, escaparHtml } = Raiz.utilidades;
@@ -8,14 +9,28 @@
   const { abrirPanel, confirmar } = Raiz.ui;
   const { navegar } = Raiz.router;
   const { htmlFoto, insigniaVencimiento, dato, grupoFicha } = Raiz.componentes;
-  const { VEREDICTOS } = Raiz.insumos.modelo;
+  const { VEREDICTOS, nombreCategoria, nombreSubtipo, nombreTipo } = Raiz.insumos.modelo;
   const { eliminarConFoto } = Raiz.insumos.repositorio;
-  const { chipVeredicto, textoBodega } = Raiz.insumos.lista;
+  const { chipVeredicto, chipCategoria, textoBodega } = Raiz.insumos.lista;
 
   const formatoCop = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 
-  function fichaInsumo({ insumo, estado, urlFoto }) {
-    const textoVencimiento = insumo.vencimientoTexto || formatearFecha(insumo.vencimiento);
+  // Códigos que se vuelven enlace y su ruta
+  const PATRON_CODIGO = /\b(?:(?:ARB|CUL|CAM)-\d{2,}|(?:FER|FIT|ALI|VET|DES|SEM)-\d{3,})\b/g;
+  function rutaDe(codigo) {
+    if (codigo.startsWith("ARB-")) return `#/arboles/${codigo}`;
+    if (codigo.startsWith("CUL-") || codigo.startsWith("CAM-")) return `#/huerta/${codigo}`;
+    return `#/insumos/${codigo}`;
+  }
+
+  // Texto escapado con cada código que existe convertido en enlace; un código que no existe queda como texto
+  function textoConEnlaces(texto, existentes) {
+    return escaparHtml(texto).replace(PATRON_CODIGO, (codigo) =>
+      (existentes.has(codigo) ? `<a href="${rutaDe(codigo)}">${codigo}</a>` : codigo));
+  }
+
+  function fichaInsumo({ insumo, estado, urlFoto }, existentes) {
+    const textoVencimiento = formatearFecha(insumo.vencimiento);
     const cantidad = insumo.cantidadEnBodega === null || insumo.cantidadEnBodega === undefined ? null : textoBodega(insumo);
     return `
       <header class="panel-encabezado">
@@ -31,6 +46,10 @@
         <div class="ficha-titulo">
           <h2 id="panel-titulo">${escaparHtml(insumo.nombre)}</h2>
           <div class="ficha-etiquetas">
+            ${chipCategoria(insumo.categoria)}
+            ${nombreSubtipo(insumo.categoria, insumo.subtipo) ? `<span class="ficha-subtipo">${escaparHtml(nombreSubtipo(insumo.categoria, insumo.subtipo))}</span>` : ""}
+          </div>
+          <div class="ficha-etiquetas">
             ${chipVeredicto(insumo.veredicto)}
             ${estado === "sinFecha" && !textoVencimiento
               ? `<span class="insignia insignia-sinFecha">Sin fecha de vencimiento</span>`
@@ -40,20 +59,21 @@
 
         ${grupoFicha("Identificación", [
           dato("Código", insumo.codigo),
-          dato("Presentación", insumo.presentacion),
-          dato("Tipo", insumo.tipo),
+          dato("Categoría", nombreCategoria(insumo.categoria)),
+          dato("Subtipo", nombreSubtipo(insumo.categoria, insumo.subtipo)),
+          dato("Tipo", nombreTipo(insumo.tipo)),
           dato("Veredicto", VEREDICTOS[insumo.veredicto] || insumo.veredicto),
-          dato("Composición", insumo.composicion, { ancho: true }),
           dato("Registro", insumo.registro),
-          dato("Registro ICA", insumo.registroIca),
-          dato("Vencimiento", insumo.vencimiento ? formatearFecha(insumo.vencimiento) : null),
-          dato("Texto de la etiqueta", insumo.vencimientoTexto)
+          dato("Presentación", insumo.presentacion),
+          dato("Composición", insumo.composicion),
+          dato("Fecha de elaboración / lote", insumo.elaboracionLote),
+          dato("Vencimiento", insumo.vencimiento ? formatearFecha(insumo.vencimiento) : null)
         ])}
 
         ${grupoFicha("Uso", [
           dato("Para qué sirve", insumo.paraQueSirve, { ancho: true }),
           dato("Controla o previene", insumo.controlaPreviene, { ancho: true }),
-          dato("Dónde se usa", insumo.dondeSeUsa, { ancho: true })
+          dato("Dónde se usa", insumo.dondeSeUsa ? textoConEnlaces(insumo.dondeSeUsa, existentes) : null, { ancho: true, html: true })
         ])}
 
         ${grupoFicha("Aplicación y seguridad", [
@@ -95,11 +115,11 @@
     navegar("#/insumos");
   }
 
-  // fila: { insumo, estado, urlFoto }
-  function abrirFicha(fila) {
-    abrirPanel(fichaInsumo(fila), `${fila.insumo.nombre} · Insumos · Raíz`, "#/insumos");
+  // fila: { insumo, estado, urlFoto }. existentes: Set de los códigos que pueden ser enlace
+  function abrirFicha(fila, existentes = new Set()) {
+    abrirPanel(fichaInsumo(fila, existentes), `${fila.insumo.nombre} · Insumos · Raíz`, "#/insumos");
     $("#eliminar-insumo").addEventListener("click", () => confirmarEliminarInsumo(fila.insumo));
   }
 
-  Raiz.insumos.ficha = { abrirFicha };
+  Raiz.insumos.ficha = { abrirFicha, textoConEnlaces };
 })(window.Raiz = window.Raiz || {});

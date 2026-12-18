@@ -13,6 +13,7 @@
   const { leerAnimales, contarAlertas, leerDetalle, leerParaRetiros, listarInsumos } = Raiz.animales.repositorio;
   const { htmlLotes } = Raiz.animales.lista;
   const { htmlPendientes } = Raiz.animales.pendientes;
+  const franja = Raiz.animales.resumen;
   const { montarHechas, abrirTareas, abrirFormularioTarea } = Raiz.animales.tareas;
   const { abrirFormulario } = Raiz.animales.formulario;
   const { abrirFicha } = Raiz.animales.ficha;
@@ -82,14 +83,16 @@
     contenido.innerHTML = `
       <header class="encabezado-lista">
         <h1 class="titulo-pantalla">${icono("gallina")}Animales</h1>
-        <p class="contador">${escaparHtml(textoTotales(animales))}</p>
+        <p class="contador">${escaparHtml(textoTotales(animales)).replace(/\d[\d.]*/g, "<strong>$&</strong>")}</p>
         <a class="boton" href="#/animales/tarea-nueva">+ Tarea</a>
         <a class="boton boton-primario" href="#/animales/nuevo">+ Nuevo lote</a>
       </header>
+      ${franja.htmlResumen(animales, hoyIso())}
       ${animales.filas.length ? htmlPendientes(animales) : ""}
       ${htmlLotes(animales, hoyIso())}`;
 
     montarHechas(contenido);
+    franja.montar(contenido);
     const [codigo, accion, extra] = partes;
     cerrarPanel();
     if (!codigo) return;

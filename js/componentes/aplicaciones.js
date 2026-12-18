@@ -65,9 +65,19 @@
 
   /* ---------- Para el formulario ---------- */
 
-  // [[valor, texto]] → <option>, con una primera opción vacía
-  const opcionesLista = (vacia, pares, elegida = null) => [["", vacia], ...pares]
+  // [[valor, texto]] → <option>, con una primera opción vacía (sin ella si vacia es null)
+  const opcionesLista = (vacia, pares, elegida = null) => [...(vacia === null ? [] : [["", vacia]]), ...pares]
     .map(([valor, texto]) => `<option value="${escaparHtml(valor)}" ${valor === elegida ? "selected" : ""}>${escaparHtml(texto)}</option>`).join("");
+
+  // Opciones de insumos: [[código, texto]] sueltas, o en grupos [{ etiqueta, pares, vacio }] con <optgroup>.
+  // Un grupo sin insumos muestra su texto vacio como opción deshabilitada
+  function opcionesInsumos(pares, grupos, elegida) {
+    if (!grupos) return opcionesLista("Elige un insumo…", pares, elegida);
+    return opcionesLista("Elige un insumo…", [], elegida) + grupos.map((g) => `
+      <optgroup label="${escaparHtml(g.etiqueta)}">
+        ${g.pares.length ? opcionesLista(null, g.pares, elegida) : `<option value="" disabled>${escaparHtml(g.vacio)}</option>`}
+      </optgroup>`).join("");
+  }
 
   const campoNumero = (nombre, etiqueta) => campoEnvoltura(nombre, etiqueta,
     `<input id="campo-${nombre}" name="${nombre}" type="number" min="0" step="any" inputmode="decimal">`);
@@ -113,9 +123,12 @@
   // Insumo o labor, fecha y cantidades. insumos: en el orden en que se muestran. hoy: "AAAA-MM-DD".
   // conInsumo: HTML de los campos del módulo que solo salen con un insumo.
   // animales: { clases: { clave: "Etiqueta" }, conHuevos, previa: { clase, codigoInsumo, producto } | null }. Con él se elige la clase y
-  // entre un insumo y otro producto, en vez de una labor; salen los retiros y la próxima dosis, y no sale el agua
-  function camposAplicacion({ insumos, veredictos, unidades, labores = [], hoy, conInsumo = "", animales = null }) {
-    const deInsumos = insumos.map((i) => [i.codigo, `${i.nombre} · ${i.codigo} (${veredictos[i.veredicto]})`]);
+  // entre un insumo y otro producto, en vez de una labor; salen los retiros y la próxima dosis, y no sale el agua.
+  // gruposInsumos: [{ etiqueta, insumos, vacio }] para mostrar los insumos en grupos, en ese orden (Animales: Salud animal primero)
+  function camposAplicacion({ insumos, veredictos, unidades, labores = [], hoy, conInsumo = "", animales = null, gruposInsumos = null }) {
+    const texto = (i) => [i.codigo, `${i.nombre} · ${i.codigo} (${veredictos[i.veredicto]})`];
+    const deInsumos = insumos.map(texto);
+    const grupos = gruposInsumos && gruposInsumos.map((g) => ({ etiqueta: g.etiqueta, vacio: g.vacio, pares: g.insumos.map(texto) }));
     const previa = (animales && animales.previa) || { clase: null, codigoInsumo: null, producto: null };
     return `
         ${animales ? `
@@ -124,7 +137,7 @@
         : grupoOpciones("tipo", "¿Qué se hizo?", { insumo: "Con insumo", labor: "Labor" }, ["insumo"])}
         <div id="zona-insumo" ${previa.producto ? "hidden" : ""}>
           ${campoEnvoltura("codigoInsumo", "Insumo",
-            `<select id="campo-codigoInsumo" name="codigoInsumo">${opcionesLista("Elige un insumo…", deInsumos, previa.codigoInsumo)}</select>`)}
+            `<select id="campo-codigoInsumo" name="codigoInsumo">${opcionesInsumos(deInsumos, grupos, previa.codigoInsumo)}</select>`)}
           <div id="detalle-insumo" aria-live="polite"></div>
           ${conInsumo}
         </div>

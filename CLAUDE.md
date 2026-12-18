@@ -22,11 +22,11 @@ Documentación técnica de Raíz, la app de gestión de una finca en Montebello 
 | `css/` | Estilos de lo general a lo particular (ver [Estilos](#estilos)). Punto de quiebre móvil: `max-width: 768px` |
 | `js/` | Todo el código, un archivo por responsabilidad (ver [Estructura de `js/`](#estructura-de-js)) |
 | `pruebas/` | Página de pruebas de las funciones puras, sin librerías (ver [Cómo probar](#cómo-probar)) |
-| `datos/insumos.json` | Fuente de referencia del usuario (23 insumos). La app **no** la lee |
+| `datos/insumos.json` | Fuente de referencia del usuario (22 insumos, con códigos por categoría). La app **no** la lee |
 | `datos/insumos.js` | Copia de `insumos.json` como `const INSUMOS_SEMILLA = [...]`. Solo se usa en el primer arranque |
 | `datos/arboles.json` | Fuente de referencia de los 14 frutales. La app **no** la lee |
 | `datos/arboles.js` | Copia de `arboles.json` como `const ARBOLES_SEMILLA = [...]`. Solo se usa en el primer arranque |
-| `fotos/insumos/`, `fotos/arboles/` | Fotos por código (`INS-01.jpg`, `ARB-01.jpg`). **No van al repositorio** (`.gitignore`): solo se versionan las carpetas con `.gitkeep`. Al clonar no hay fotos y la app muestra el ícono de reemplazo |
+| `fotos/insumos/`, `fotos/arboles/` | Fotos por código (`FIT-001.jpg`, `ARB-01.jpg`). **No van al repositorio** (`.gitignore`): solo se versionan las carpetas con `.gitkeep`. Al clonar no hay fotos y la app muestra el ícono de reemplazo |
 | `.gitignore` | Fotos, respaldos y CSV exportados (datos personales), IDE, sistema operativo y archivos de prueba |
 | `specs/` | Specs numeradas y `.spec-config.yml` |
 
@@ -62,12 +62,12 @@ Cada archivo es una función autoejecutable que **toma sus dependencias al inici
 })(window.Raiz = window.Raiz || {});
 ```
 
-Los archivos **puros** (`modelo.js`, `validaciones.js`, `produccion.js`, `exportar-csv.js`, `respaldo-json.js`) cierran con `globalThis.Raiz` en vez de `window.Raiz`, para no depender del navegador.
+Los archivos **puros** (`modelo.js`, `validaciones.js`, `produccion.js`, `insumos/migracion.js`, `exportar-csv.js`, `respaldo-json.js`) cierran con `globalThis.Raiz` en vez de `window.Raiz`, para no depender del navegador.
 
 ### Reglas
 
 - **Dependencias en una sola dirección:** `nucleo` ← `datos` ← `ui` y `componentes` ← `modulos` ← `app.js`. Un archivo solo usa lo que se cargó antes que él.
-- **Los módulos no se llaman entre sí.** Se comunican por el router (rutas) y por la base (`Raiz.datos.alCambiar`). Única excepción: un módulo puede usar **constantes y funciones puras** del `modelo.js` de otro que cargó antes (Árboles usa `VEREDICTOS`, `UNIDADES` y `estadoVencimiento` de Insumos; Huerta usa constantes de Insumos y `ESTADOS`, `PRIORIDADES` y funciones puras de Árboles; Animales usa `VEREDICTOS` y `UNIDADES` de Insumos, `ESTADOS`, `PRIORIDADES`, `ordenarRecientes`, `advertenciasInsumo`, `validarRevision` y `validarAplicacion` de Árboles, y `DIAS_PROXIMOS`, `siguienteCodigo`, `cuandoEs`, `textoAlerta`, `ordenarTareas`, `agruparTareas`, `marcarHecha` y `validarTarea` de Huerta; Respaldo usa constantes de Insumos, `resumirArbol` de Árboles, `resumirHuerta` de Huerta y `resumirAnimales` y funciones puras de Animales para los CSV). Nunca vistas, repositorios ni funciones con efectos.
+- **Los módulos no se llaman entre sí.** Se comunican por el router (rutas) y por la base (`Raiz.datos.alCambiar`). Única excepción: un módulo puede usar **constantes y funciones puras** del `modelo.js` de otro que cargó antes (Árboles usa `VEREDICTOS`, `UNIDADES` y `estadoVencimiento` de Insumos; Huerta usa constantes de Insumos y `ESTADOS`, `PRIORIDADES` y funciones puras de Árboles; Animales usa `CATEGORIAS`, `VEREDICTOS` y `UNIDADES` de Insumos, `ESTADOS`, `PRIORIDADES`, `ordenarRecientes`, `advertenciasInsumo`, `validarRevision` y `validarAplicacion` de Árboles, y `DIAS_PROXIMOS`, `siguienteCodigo`, `cuandoEs`, `textoAlerta`, `ordenarTareas`, `agruparTareas`, `marcarHecha` y `validarTarea` de Huerta; Respaldo usa constantes de Insumos, `planearMigracion` y `quedanCodigosViejos` de su `migracion.js`, `resumirArbol` de Árboles, `resumirHuerta` de Huerta y `resumirAnimales` y funciones puras de Animales para los CSV). Nunca vistas, repositorios ni funciones con efectos.
 - **Funciones puras** en `modelo.js`, `validaciones.js`, `produccion.js` y en las partes puras de respaldo: reciben datos y devuelven datos. No tocan el DOM, la base ni la fecha del sistema: "hoy" llega por parámetro. Son las que se prueban en `pruebas/`.
 - **Componentes de interfaz:** una función que devuelve HTML (siempre con `escaparHtml`) y, si tiene eventos, una función `montar…(contenedor)` que los conecta. No guardan estado global.
 - **Pantallas:** cada módulo se registra con `Raiz.router.registrar(ruta, { titulo, icono, renderizar(contenedor, partes), porDefecto? })`. El router no conoce los módulos.
@@ -90,7 +90,8 @@ js/nucleo/
 js/datos/
   base.js                   IndexedDB y memoria de respaldo (ver Capa de datos)
   fotos.js                  urlFotoGuardada, olvidarUrlFoto: URLs de las fotos guardadas, compartidas por los módulos
-  semilla.js                sembrarSiHaceFalta (insumos y árboles, cada grupo con su ajuste), partirArbol
+  semilla.js                sembrarSiHaceFalta (insumos y árboles, cada grupo con su ajuste; con los insumos guarda
+                            ultimosCodigosInsumo y migracionInsumos), partirArbol
 js/ui/
   aviso.js                  mostrarAviso
   modal.js                  confirmar (con alAceptar sirve para modales con campos), hayModalAbierto
@@ -101,6 +102,9 @@ js/ui/
   atajos.js                 1–8 y Esc fijos; registrarAtajo(teclas, fn, modulo?) para los demás
 js/componentes/
   chip-veredicto.js         chipVeredicto(veredicto, etiqueta)
+  contador.js               htmlContador(visibles, total, [singular, plural]): "23 insumos" o "4 de 23 insumos"
+  resumen.js                franja de resumen del encabezado: htmlTarjetasResumen, htmlBarraResumen, montarResumen
+                            (números que suben de 0), marcarResumen
   insignia-vencimiento.js   insigniaVencimiento(insumo, estado, texto?)
   foto.js                   htmlFoto y reemplazo por ícono si la imagen falla
   campo.js                  campoTexto, campoEnvoltura, leerFormulario, mostrarErrores
@@ -110,22 +114,31 @@ js/componentes/
   opciones.js               botones grandes: grupoOpciones, campoPlagas, montarPlagas, leerPlagas (con configuración, para
                             que Animales los use como "problemas")
   aplicaciones.js           enlaceInsumo, historialAplicaciones, listaInsumosAplicados, camposAplicacion (con `animales`:
-                            clase, insumo u otro producto, retiros y próxima dosis), montarCamposAplicacion, leerAplicacion
-                            (después de ficha.js y opciones.js; las listas llegan por parámetro)
+                            clase, insumo u otro producto, retiros y próxima dosis; con `gruposInsumos`, los insumos en <optgroup>),
+                            montarCamposAplicacion, leerAplicacion (después de ficha.js y opciones.js; las listas llegan
+                            por parámetro)
   tareas.js                 tareas escritas de Huerta y Animales: insigniaFecha, botonHecha, seccionTareas, abrirPanelTareas,
                             montarHechas, montarEliminarTareas, abrirPanelFormularioTarea (rutas, textos y guardado llegan
                             del módulo)
 js/modulos/
   proximamente.js           registra "Próximamente" en los 8 módulos; los que cargan después la reemplazan
   insumos/
-    modelo.js               PURO: VEREDICTOS, UNIDADES, DIAS_POR_VENCER_DEFECTO, CAMPOS_BUSQUEDA,
-                            fechaVencimiento, estadoVencimiento, tieneAlerta, siguienteCodigo, validarInsumo, pasaFiltros
-    repositorio.js          listarConEstado, contarAlertas, existeCodigo, guardarConFoto, eliminarConFoto, urlFoto
-    estado.js               filtros activos y foco pendiente del buscador
-    lista.js                tabla (escritorio), tarjetas (celular), pintarResultados
-    filtros.js              barraFiltros, montarFiltros
-    ficha.js                abrirFicha (con Eliminar)
-    formulario.js           abrirFormulario (crear y editar)
+    modelo.js               PURO: CATEGORIAS, SUBTIPOS, TIPOS_INSUMO, VEREDICTOS, UNIDADES,
+                            DIAS_POR_VENCER_DEFECTO, CAMPOS_BUSQUEDA, nombreCategoria / Subtipo / Tipo, fechaVencimiento,
+                            estadoVencimiento, tieneAlerta, numeroCodigo, siguienteCodigo(categoria, insumos, ultimos),
+                            validarInsumo, pasaFiltros (también `vencimiento`), resumirInsumos
+    migracion.js            PURO: TABLA_MIGRACION (INS-NN → código por categoría), ULTIMOS_CODIGOS_MIGRACION, TEXTOS_SEMILLA,
+                            esCodigoViejo, quedanCodigosViejos, finDeMes, rutaFoto, migrarInsumo, planearMigracion
+    repositorio.js          listarConEstado, contarAlertas, existeCodigo, leerCodigosEnlazables, leerUltimosCodigos,
+                            codigoSiguiente, guardarConFoto (con ultimosCodigosInsumo), eliminarConFoto, urlFoto
+    estado.js               filtros activos (categoría, subtipo, veredicto…) y foco pendiente del buscador
+    lista.js                grupos por categoría, cada uno con tabla (escritorio) y tarjetas (celular); chipCategoria,
+                            pintarResultados
+    filtros.js              barraFiltros (chips de categoría y selectores), montarFiltros
+    resumen.js              franja de Insumos (los demás módulos tienen la suya, también resumen.js): tarjetas (vencidos, por vencer y último recurso filtran; lo invertido,
+                            no) y barra de categorías
+    ficha.js                abrirFicha (con Eliminar), textoConEnlaces (códigos que existen → enlaces)
+    formulario.js           abrirFormulario (crear y editar; categoría primero y subtipo según ella)
     pantalla.js             orquesta según la ruta; se registra; insignia del menú; atajos / y N
   arboles/
     modelo.js               PURO: ESTADOS, PRIORIDADES, ESPECIES, PLAGAS, LABORES, BANDA, TAREAS, DIAS_*, resumirArbol,
@@ -193,13 +206,14 @@ js/modulos/
     revision.js             abrirRevision (revisión rápida, después de formulario.js)
     pantalla.js             orquesta según la ruta; se registra; insignia del menú; atajo N propio
   respaldo/
-    respaldo-json.js        PURO: validarRespaldo, armarRespaldo, prepararImportacion
-                            + base: leerParaRespaldo, importarEnLaBase
+    respaldo-json.js        PURO: validarRespaldo, migrarRespaldo (versión 1 a 4 → códigos nuevos), armarRespaldo,
+                            prepararImportacion + base: leerParaRespaldo, importarEnLaBase
+    migrar-insumos.js       migrarInsumosSiHaceFalta: al arrancar, si quedan códigos INS-NN, descarga un respaldo y migra
     exportar-csv.js         PURO: celdaCsv, armarCsv(insumos, etiquetasVeredicto), armarCsvArboles(arboles, revisiones, hoy),
                             armarCsvHuerta(datos, hoy), armarCsvAnimales(datos, hoy)
     pantalla.js             pantalla Respaldo y ajustes; se registra
 js/app.js                   solo arranque: alEnrutar (menú, "Más", panel) → construirNavegacion → abrir base →
-                            sembrar → atajos → Raiz.router.iniciar()
+                            sembrar → migrar insumos → atajos → Raiz.router.iniciar()
 ```
 
 ### Cómo agregar un módulo
@@ -226,7 +240,7 @@ Ejemplo: Visitas (`#/visitas`), que hoy muestra "Próximamente". Huerta y Animal
 | `css/base.css` | Tokens de `:root` (paleta y medidas), reset, tipografía, `.icono`, `.solo-lectores` |
 | `css/layout.css` | Aviso fijo, contenido, menú lateral, barra inferior y "Más", panel lateral, insignia del menú |
 | `css/componentes.css` | Título de pantalla, tarjeta, "Próximamente", chips, insignias, fotos, interruptor, botones, campos, zona de foto, modal, y lo común de los módulos: lista (`.tabla-lista`, `.tarjetas-lista`), filtros, ficha, estados, historiales, botones grandes, "Lo que toca hacer", tareas, bloque cerrado (`.bloque-cerrado`) y módulo vacío (`.modulo-vacio`) |
-| `css/modulos/insumos.css` | Columnas propias y colores de los chips de veredicto |
+| `css/modulos/insumos.css` | Columnas propias, grupos y chips por categoría (`.cat-FER` … `.cat-SEM` fijan `--color-categoria`) y selectores de filtros |
 | `css/modulos/arboles.css` | Solo lo propio de la lista y la ficha de Árboles |
 | `css/modulos/huerta.css` | Bloques de camas, cultivos, etapas y lo cosechado |
 | `css/modulos/animales.css` | Tarjetas de los lotes, resumen de la ficha y botón "Ya no toca" |
@@ -254,8 +268,8 @@ Base IndexedDB `raiz`, versión `4` (`js/datos/base.js`):
 | `posturas` | `id` | Los huevos de un lote en un día; id `LOT-NN:AAAA-MM-DD` |
 | `alimentos` | `id` | Entradas de alimento (`tipo: "entrada"`) y conteos de lo que queda (`"conteo"`) |
 | `tareas` | `codigo` | Tareas escritas, de Huerta (`TAR-NN`) y de Animales (`TAN-NN`). `referencia` es `CUL-NN`, `CAM-NN` o `null` (toda la huerta), o `LOT-NN` o `"animales"` (todos los animales); `fecha: null` es terminada |
-| `fotos` | `id` | `{ id, blob, fecha }`, fotos subidas desde la app. Ids `insumo:INS-04`, `arbol:ARB-05`, `revision:<id>`, `cultivo:CUL-01`, `revisionCultivo:<id>`, `lote:LOT-01` y `revisionLote:<id>` |
-| `ajustes` | `clave` | `{ clave, valor }`: `diasPorVencer`, `semillaCargada`, `semillaArbolesCargada`, `ultimoRespaldo` |
+| `fotos` | `id` | `{ id, blob, fecha }`, fotos subidas desde la app. Ids `insumo:FIT-004`, `arbol:ARB-05`, `revision:<id>`, `cultivo:CUL-01`, `revisionCultivo:<id>`, `lote:LOT-01` y `revisionLote:<id>` |
+| `ajustes` | `clave` | `{ clave, valor }`: `diasPorVencer`, `semillaCargada`, `semillaArbolesCargada`, `ultimoRespaldo`, `ultimosCodigosInsumo` (`{ FER: 8, … }`, el mayor número usado por categoría) y `migracionInsumos` (fecha de la migración) |
 
 API genérica en `Raiz.datos`, para que todos los módulos la reutilicen:
 
@@ -267,10 +281,11 @@ await guardar(almacen, registro)     // put
 await eliminar(almacen, clave)
 await guardarVarios([{ almacen, registro }])  // una transacción: todo o nada
 await eliminarVarios([{ almacen, clave }])    // una transacción: todo o nada
+await cambiarVarios({ guardar: [{ almacen, registro }], eliminar: [{ almacen, clave }] }) // una transacción: borra y luego guarda
 await leerAjuste(clave, porDefecto)  // → valor
 await guardarAjuste(clave, valor)
 await reemplazarTodo({ insumos: [...], arboles: [...], … }) // una transacción; la usa importar
-alCambiar((almacenes) => …)          // después de cada guardar, eliminar, guardarVarios, eliminarVarios o reemplazarTodo
+alCambiar((almacenes) => …)          // después de cada guardar, eliminar, guardarVarios, eliminarVarios, cambiarVarios o reemplazarTodo
 alReemplazarTodo(() => …)            // solo después de reemplazarTodo
 ```
 
@@ -282,12 +297,15 @@ alReemplazarTodo(() => …)            // solo después de reemplazarTodo
 ## Modelo y convenciones
 
 - **Claves:** en español y camelCase. Un dato que falta es `null`, nunca `""` ni `undefined`. Los formularios convierten los vacíos en `null`.
-- **Insumo:** tiene los campos de `datos/insumos.json` más `fotoId`, `creado` y `actualizado`. El modelo completo está en `specs/01-base-e-insumos.md`.
-- **Código:** `INS-NN` (NN de 2 o más dígitos), único. Un insumo nuevo recibe el siguiente al mayor (`siguienteCodigo`). Se puede editar al crear y no después.
+- **Insumo:** tiene los campos de `datos/insumos.json` más `fotoId`, `creado` y `actualizado`. Desde SPEC 06 lleva `categoria` y `subtipo` (obligatorios), `tipo` es la forma del producto (`TIPOS_INSUMO` o `null`) y `elaboracionLote` reemplaza a `vencimientoTexto`; `registroIca` ya no existe (el número va en `registro`). El modelo completo está en `specs/01-base-e-insumos.md` y `specs/06-insumos-categorias.md`.
+- **Categorías:** `FER | FIT | ALI | VET | DES | SEM`, en ese orden, con nombre e ícono en `CATEGORIAS` y sus subtipos en `SUBTIPOS`. Cada una tiene su color (`--cat-fer` … `--cat-sem`).
+- **Sin estado:** el insumo no tiene campo de estado; el veredicto dice si se usa. Un registro que lo traiga de antes lo pierde al editarlo y guardarlo (`formulario.js`).
+- **Código:** prefijo de la categoría y 3 dígitos (`FIT-001`; pasa a 4 después de 999). Lo asigna la app al guardar: el siguiente al mayor entre los insumos y `ultimosCodigosInsumo`, así que un número borrado no se reutiliza. La categoría y el código no cambian al editar.
+- **Migración de códigos:** al arrancar, si queda algún `INS-NN`, `migrarInsumosSiHaceFalta` descarga `raiz-respaldo-antes-de-migrar-AAAA-MM-DD-HHMM.json` y aplica `planearMigracion` en una sola transacción (`cambiarVarios`): insumos, fotos y `codigoInsumo` de `aplicaciones` y `alimentos`. Si algo no está en `TABLA_MIGRACION` (o el nombre no coincide), no cambia nada y muestra un aviso fijo. Agregar un código viejo exige completar la tabla.
 - **Árbol:** el estado **no se guarda en el árbol**. Sale de su revisión más reciente (por `fecha` y luego `creado`), con `resumirArbol(arbol, revisiones, hoy)`. Igual que la banda, la próxima tarea y las alertas: se calculan, nunca se guardan. Aquí `hoy` es texto `"AAAA-MM-DD"`. El modelo completo está en `specs/03-arboles.md`.
 - **Código de árbol:** `ARB-NN`, el de la placa. No se reutiliza: los árboles se dan de baja (`baja: { fecha, motivo }`), no se borran.
 - **Revisiones:** `origen` es `app | inventario | alta`. Solo las de `app` se pueden eliminar, para que ningún árbol quede sin estado.
-- **Banda de Sáfertac:** poner o cambiar la banda en una revisión crea también una aplicación de `INS-01` con su `revisionId`. Al eliminar la revisión se borran juntas.
+- **Banda de Sáfertac:** poner o cambiar la banda en una revisión crea también una aplicación de `FIT-001` (`INSUMO_BANDA`) con su `revisionId`. Al eliminar la revisión se borran juntas.
 - **Cultivo:** su estado, próxima tarea, alertas y "No cosechar antes del…" también se calculan, con `resumirHuerta(datos, hoy)`. Los cultivos se terminan (`cierre: { fecha, motivo, nota }`) y las camas se dan de baja: no se borran. Los códigos `CAM-NN`, `CUL-NN` y `TAR-NN` los asigna la app. El modelo completo está en `specs/04-huerta.md`.
 - **Carencia:** `diasCarencia` lo escribe el usuario. La app **nunca** lo saca del texto de la etiqueta. Sin ese dato no da una fecha ni dice que ya se puede cosechar.
 - **Aplicación a una cama:** vale para los cultivos que estaban en ella ese día (`aplicacionesDeCultivo`).
@@ -299,17 +317,18 @@ alReemplazarTodo(() => …)            // solo después de reemplazarTodo
 - **Unidades:** `ml | L | g | kg | unidad | null`.
 - **Fechas:**
   - Se guardan en ISO y hora local, sin zona (`ahoraIso()` → `2026-12-14T10:00:00`).
-  - `vencimiento` acepta `AAAA-MM-DD` o `AAAA-MM`. Este último **vence el último día del mes**.
-  - En pantalla van en formato colombiano (`13/08/2028`, `08/2027`).
+  - `vencimiento` es siempre `AAAA-MM-DD` (campo `type="date"`). La migración convierte los `AAAA-MM` viejos en el último día del mes (`finDeMes`).
+  - En pantalla van en formato colombiano (`13/08/2028`).
 - **Dinero:** `Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 })`.
-- **Estado de vencimiento:** se calcula, nunca se guarda (`estadoVencimiento(insumo, dias, hoy)`, con `hoy` obligatorio). Devuelve `vencido | porVencer | vigente | sinFecha`. `vencimientoTexto` es el texto de la etiqueta: la ficha lo muestra y la lista usa `vencimiento`.
+- **Estado de vencimiento:** se calcula, nunca se guarda (`estadoVencimiento(insumo, dias, hoy)`, con `hoy` obligatorio). Devuelve `vencido | porVencer | vigente | sinFecha`.
 - **Foto, en este orden de prioridad:**
   1. `fotoId` (blob en IndexedDB; la URL se cachea en `js/datos/fotos.js`).
   2. `foto` (ruta relativa).
   3. Ícono de reemplazo (`frasco` en Insumos, `arbol` en Árboles, `brote` en Huerta, `gallina` o `huella` en Animales; va en `data-icono`). El listener global de `error` (fase de captura, en `foto.js`) reemplaza cualquier `img.foto-insumo` rota.
 - **Fotos subidas:** se reducen a un máximo de 1280 px por lado, en JPEG de calidad 0,8 (`reducirFoto`). Se escriben solo al guardar el formulario.
-- **Búsqueda:** `normalizar()` quita tildes y mayúsculas. Los campos buscados están en `CAMPOS_BUSQUEDA`.
-- **Semilla:** los insumos se siembran solo si no existe el ajuste `semillaCargada` y los árboles solo si no existe `semillaArbolesCargada`. Reescribe `fotos/INS-NN.jpg` como `fotos/insumos/INS-NN.jpg`.
+- **Búsqueda:** `normalizar()` quita tildes y mayúsculas. Busca en `CAMPOS_BUSQUEDA` y en las etiquetas de categoría, subtipo y tipo.
+- **Enlaces en la ficha:** en `dondeSeUsa`, los códigos `ARB-NN`, `CUL-NN`, `CAM-NN` y de insumos que existen se vuelven enlaces (`textoConEnlaces`, después de escapar el texto).
+- **Semilla:** los insumos se siembran solo si no existe el ajuste `semillaCargada` y los árboles solo si no existe `semillaArbolesCargada`. La semilla de insumos ya trae los códigos nuevos y sus rutas `fotos/insumos/FIT-001.jpg`; al sembrarla se guardan también `ultimosCodigosInsumo` y `migracionInsumos`.
 
 ## Rutas
 
@@ -319,9 +338,9 @@ Router por hash (`#/modulo/sub/accion`). Una ruta sin pantalla registrada rediri
 | --- | --- | --- |
 | `#/inicio`, `#/aplicaciones`, `#/cronograma`, `#/visitas` | "Próximamente" | `modulos/proximamente.js` |
 | `#/insumos` | Lista | `modulos/insumos/pantalla.js` |
-| `#/insumos/INS-04` | Ficha en el panel | |
+| `#/insumos/FIT-004` | Ficha en el panel | |
 | `#/insumos/nuevo` | Formulario nuevo | |
-| `#/insumos/INS-04/editar` | Formulario de edición | |
+| `#/insumos/FIT-004/editar` | Formulario de edición | |
 | `#/arboles` | Lista | `modulos/arboles/pantalla.js` |
 | `#/arboles/ARB-05` | Ficha en el panel | |
 | `#/arboles/nuevo`, `#/arboles/ARB-05/editar` | Formulario | |
@@ -370,7 +389,7 @@ Router por hash (`#/modulo/sub/accion`). Una ruta sin pantalla registrada rediri
 
 - **JSON:** se guarda como `raiz-respaldo-AAAA-MM-DD.json` con esta forma:
   ```js
-  { app: "raiz", version: 4, exportado, insumos, arboles, revisiones, aplicaciones,
+  { app: "raiz", version: 5, exportado, insumos, arboles, revisiones, aplicaciones,
     camas, cultivos, revisionesCultivo, cosechas, tareas,
     lotes, movimientos, revisionesLote, posturas, alimentos, fotos: [{ id, tipo, fecha, base64 }], ajustes }
   ```
@@ -379,6 +398,7 @@ Router por hash (`#/modulo/sub/accion`). Una ruta sin pantalla registrada rediri
   - Los respaldos de versión 1 se siguen importando: no traen árboles, así que los árboles, la huerta, su historial y sus fotos quedan como están.
   - Los de versión 2 también: no traen huerta, así que conservan la actual, sus fotos y las aplicaciones cuyo `arbolOCultivo` empieza por `CUL-` o `CAM-`.
   - Los de versión 3 no traen animales: conservan los lotes y sus almacenes, sus fotos (`lote:` y `revisionLote:`), las aplicaciones de `LOT-NN` y las tareas de Animales (`esTareaDeAnimales`). Los de versión 1 y 2 conservan también los animales.
+  - Los de versión 1 a 4 traen insumos `INS-NN`: `migrarRespaldo` les aplica la misma migración del arranque (insumos, fotos y códigos en aplicaciones y alimentos) antes de importar. Si alguno no está en la tabla, el respaldo se rechaza. Un respaldo de versión 5 valida categoría y subtipo de cada insumo.
   - Si el respaldo no trae `semillaCargada`, se agrega, para que el próximo arranque no vuelva a sembrar.
   - Cambiar el formato exige subir `RESPALDO_VERSION` (`respaldo-json.js`) y decidir qué hacer con los respaldos viejos.
 - **CSV:** `raiz-insumos-AAAA-MM-DD.csv`, `raiz-arboles-AAAA-MM-DD.csv`, `raiz-huerta-AAAA-MM-DD.csv` y `raiz-animales-AAAA-MM-DD.csv`, pensados para Excel en Colombia. El de animales trae una fila por lote, también los terminados.
@@ -394,6 +414,7 @@ Router por hash (`#/modulo/sub/accion`). Una ruta sin pantalla registrada rediri
   - Corredor propio en `pruebas/mini-pruebas.js`: `describir`, `probar`, `esperarQue(x).sea / seaIgualA / seaNulo / seaVerdadero / seaFalso / contenga / noContenga`.
   - Una prueba nueva va en `pruebas/<tema>.prueba.js` y se carga en `pruebas/index.html` después del código que prueba.
   - Las pruebas fijan "hoy" en 2026-12-14 (Insumos, respaldo), en 2026-12-15 (Árboles, Huerta) o en 2026-12-16 (Animales) y usan `INSUMOS_SEMILLA` y `ARBOLES_SEMILLA`, como los criterios de las specs.
+  - `pruebas/insumos-viejos.js` guarda la semilla anterior a SPEC 06 (`INSUMOS_VIEJOS`, con `INS-NN`) para probar la migración. La app no la carga.
 - **Pruebas automáticas:** Playwright y la extensión Claude in Chrome **no abren `file://`**. Para automatizar, levanta un servidor temporal y apágalo al terminar:
   ```
   python -m http.server 8765 --bind 127.0.0.1
@@ -403,7 +424,7 @@ Router por hash (`#/modulo/sub/accion`). Una ruta sin pantalla registrada rediri
   - En `http://` aparece un 404 de `favicon.ico` que con `file://` no existe.
   - El navegador cachea los `.js`: después de editar un archivo, recarga sin caché (o `fetch(url, { cache: "reload" })`) antes de volver a probar.
 - **Navegador preferido:** el usuario prefiere que las pruebas se hagan en **Chrome** (Claude in Chrome) en vez de Playwright.
-- **Datos de prueba:** IndexedDB es por origen. Borra lo que crees al probar (insumos, fotos y ajustes) y deja la base como estaba: 23 insumos, 14 árboles, 14 revisiones, 0 aplicaciones, la huerta y los animales vacíos, 0 fotos y `diasPorVencer = 30`.
+- **Datos de prueba:** IndexedDB es por origen. Borra lo que crees al probar (insumos, fotos y ajustes) y deja la base como estaba: 22 insumos, 14 árboles, 14 revisiones, 0 aplicaciones, la huerta y los animales vacíos, 0 fotos y `diasPorVencer = 30`.
 - **Descargas:** para revisar el JSON o el CSV sin bajar archivos, intercepta `HTMLAnchorElement.prototype.click` y lee el `href` (blob) del enlace con `download`. Reemplazar `Raiz.ui.descargar` no sirve: las pantallas toman la función al cargar. Al leer el CSV con `text()` el BOM desaparece; revisa los bytes si lo necesitas.
 - **Celular:** para verlo sin cambiar el tamaño de la ventana, usa un `<iframe>` de 390 px con la misma URL.
 - **Excel:** si está instalado, abre el CSV por COM con `Workbooks.Open(…, Local = true)`, que usa la configuración regional igual que el doble clic.
@@ -421,7 +442,8 @@ Router por hash (`#/modulo/sub/accion`). Una ruta sin pantalla registrada rediri
 | 02 | Arquitectura modular por componentes (`js/`, `css/`, espacio de nombres `Raiz`, pruebas en el navegador). Sin cambios visibles | Implementada |
 | 03 | Módulo Árboles: revisiones, tratamientos, alertas, bandas de Sáfertac y respaldo versión 2 | Implementada |
 | 04 | Módulo Huerta: camas, cultivos, carencia, cosechas, tareas y respaldo versión 3 | Implementada |
-| 05 | Módulo Animales: lotes, movimientos, salud, huevos, alimento y respaldo versión 4 | Aprobada |
+| 05 | Módulo Animales: lotes, movimientos, salud, huevos, alimento y respaldo versión 4 | Implementada |
+| 06 | Insumos por categoría: códigos `FER/FIT/ALI/VET/DES/SEM-NNN`, migración automática, subtipo, campos unificados, lista agrupada y respaldo versión 5 | Aprobada |
 | Próximas | Inicio con resumen, Aplicaciones (descuenta `cantidadEnBodega`), Cronograma, Visitas | — |
 
 En el contexto de la finca, la plaga principal es la arriera en los cítricos. El manejo es orgánico y lo químico se usa solo como último recurso. El detalle está en `datos/LEEME.md`.

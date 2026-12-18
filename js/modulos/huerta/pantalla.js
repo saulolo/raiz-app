@@ -13,6 +13,7 @@
   const { estado } = Raiz.huerta;
   const { pintarResultados } = Raiz.huerta.lista;
   const { barraFiltros, montarFiltros } = Raiz.huerta.filtros;
+  const franja = Raiz.huerta.resumen;
   const { htmlPendientes } = Raiz.huerta.pendientes;
   const { montarHechas, abrirTareas } = Raiz.huerta.tareas;
   const { abrirFormularioTarea } = Raiz.huerta.formularioTarea;
@@ -100,11 +101,16 @@
         <a class="boton boton-primario" href="#/huerta/nuevo">+ Nuevo cultivo</a>
       </header>
       ${huerta.camas.length || huerta.filas.length || huerta.tareasGenerales.length ? htmlPendientes(huerta) : ""}
+      ${franja.htmlResumen(huerta.filas)}
       ${barraFiltros(huerta.filas)}
       <div id="resultados-huerta"></div>`;
     montarHechas(contenido);
-    const pintar = () => pintarResultados(huerta);
+    const pintar = () => {
+      pintarResultados(huerta);
+      franja.marcar(contenido);
+    };
     montarFiltros(contenido, pintar);
+    franja.montar(contenido);
     pintar();
 
     const [codigo, accion] = partes;

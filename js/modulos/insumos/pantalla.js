@@ -8,17 +8,22 @@
   const { cerrarPanel, ponerInsigniaMenu, registrarAtajo } = Raiz.ui;
   const { navegar, leerRuta, tomarTurno, turnoVigente, registrar, alEnrutar } = Raiz.router;
   const { alCambiar } = Raiz.datos;
-  const { listarConEstado, contarAlertas } = Raiz.insumos.repositorio;
+  const { listarConEstado, contarAlertas, leerCodigosEnlazables } = Raiz.insumos.repositorio;
   const { estado } = Raiz.insumos;
   const { pintarResultados } = Raiz.insumos.lista;
   const { barraFiltros, montarFiltros } = Raiz.insumos.filtros;
+  const franja = Raiz.insumos.resumen;
   const { abrirFicha } = Raiz.insumos.ficha;
   const { abrirFormulario } = Raiz.insumos.formulario;
 
-  // Rutas: #/insumos (lista), #/insumos/INS-04 (ficha), #/insumos/nuevo y #/insumos/INS-04/editar (formulario)
+  // Rutas: #/insumos (lista), #/insumos/FIT-004 (ficha), #/insumos/nuevo y #/insumos/FIT-004/editar (formulario)
   async function renderizar(contenido, partes = []) {
     const turno = tomarTurno();
-    const { insumos, filas } = await listarConEstado();
+    const [codigo, accion] = partes;
+    // La ficha necesita los códigos que existen, para los enlaces de "Dónde se usa"
+    const [{ filas }, enlazables] = await Promise.all([
+      listarConEstado(), codigo && codigo !== "nuevo" && !accion ? leerCodigosEnlazables() : null
+    ]);
     if (!turnoVigente(turno)) return;
 
     contenido.innerHTML = `
@@ -27,14 +32,18 @@
         <p class="contador" id="contador-insumos" aria-live="polite"></p>
         <a class="boton boton-primario" href="#/insumos/nuevo">+ Nuevo insumo</a>
       </header>
+      ${franja.htmlResumen(filas)}
       ${barraFiltros()}
       <div id="resultados-insumos"></div>`;
 
-    const pintar = () => pintarResultados(filas);
+    const pintar = () => {
+      pintarResultados(filas);
+      franja.marcar(contenido);
+    };
     montarFiltros(contenido, pintar);
+    franja.montar(contenido, pintar);
     pintar();
 
-    const [codigo, accion] = partes;
     cerrarPanel();
     if (!codigo) {
       if (estado.enfocarBusqueda) $("#buscar-insumos", contenido).focus();
@@ -42,7 +51,7 @@
       return;
     }
     if (codigo === "nuevo") {
-      abrirFormulario(null, insumos);
+      abrirFormulario(null);
       return;
     }
     const fila = filas.find((f) => f.insumo.codigo === codigo);
@@ -50,8 +59,8 @@
       location.replace("#/insumos");
       return;
     }
-    if (accion === "editar") abrirFormulario(fila.insumo, insumos);
-    else abrirFicha(fila);
+    if (accion === "editar") abrirFormulario(fila.insumo);
+    else abrirFicha(fila, enlazables);
   }
 
   // Insignia con el número de insumos vencidos o por vencer en el ítem Insumos

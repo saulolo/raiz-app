@@ -47,7 +47,7 @@
   const DIAS_REVISAR_BANDA = 3;
   const DIAS_CAMBIAR_BANDA = 30;
 
-  const INSUMO_BANDA = "INS-01"; // Sáfertac
+  const INSUMO_BANDA = "FIT-001"; // Sáfertac
 
   // En orden de importancia: si dos tareas caen el mismo día, gana la primera
   const TAREAS = { cambiarBanda: "Cambiar banda", revisarArbol: "Revisar árbol", revisarBanda: "Revisar banda" };

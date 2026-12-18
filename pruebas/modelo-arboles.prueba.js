@@ -130,7 +130,7 @@
     probar("poner o cambiar la banda crea una aplicación de Sáfertac ligada a la revisión, sin dosis", () => {
       for (const banda of ["puesta", "cambiada"]) {
         const a = conBanda(banda);
-        esperarQue([a.codigoInsumo, a.arbolOCultivo, a.fecha, a.plagaOMotivo, a.revisionId]).seaIgualA(["INS-01", "ARB-05", HOY, "Arriera", "ARB-05:x"]);
+        esperarQue([a.codigoInsumo, a.arbolOCultivo, a.fecha, a.plagaOMotivo, a.revisionId]).seaIgualA(["FIT-001", "ARB-05", HOY, "Arriera", "ARB-05:x"]);
         esperarQue(a.dosisUsada).seaNulo();
       }
       esperarQue(INSUMOS_SEMILLA.find((i) => i.codigo === conBanda("puesta").codigoInsumo).nombre).sea("Sáfertac");
@@ -145,7 +145,7 @@
     probar("avisa si está en «No usar», vencido o ambos", () => {
       esperarQue(avisos("noUsar", null)).seaIgualA(["Este insumo está marcado como «No usar»."]);
       esperarQue(avisos("usar", "2026-01-31")).seaIgualA(["Este insumo está vencido."]);
-      esperarQue(avisos("noUsar", "2026-01").length).sea(2);
+      esperarQue(avisos("noUsar", "2026-01-31").length).sea(2);
     });
     probar("sin aviso si está vigente, vence hoy o no tiene fecha", () => {
       esperarQue([avisos("usar", "2028-08-13"), avisos("ultimoRecurso", HOY), avisos("usar", null)]).seaIgualA([[], [], []]);
@@ -194,11 +194,11 @@
   describir("Árboles: insumos aplicados", () => {
     probar("cuenta las veces y la última fecha, sin las labores", () => {
       const aplicaciones = [
-        { codigoInsumo: "INS-01", fecha: "2026-12-10" }, { codigoInsumo: null, labor: "Poda", fecha: "2026-12-12" },
-        { codigoInsumo: "INS-04", fecha: "2026-12-11" }, { codigoInsumo: "INS-01", fecha: "2026-11-10" }
+        { codigoInsumo: "FIT-001", fecha: "2026-12-10" }, { codigoInsumo: null, labor: "Poda", fecha: "2026-12-12" },
+        { codigoInsumo: "FIT-004", fecha: "2026-12-11" }, { codigoInsumo: "FIT-001", fecha: "2026-11-10" }
       ];
       esperarQue(insumosAplicados(aplicaciones)).seaIgualA([
-        { codigoInsumo: "INS-04", veces: 1, ultima: "2026-12-11" }, { codigoInsumo: "INS-01", veces: 2, ultima: "2026-12-10" }
+        { codigoInsumo: "FIT-004", veces: 1, ultima: "2026-12-11" }, { codigoInsumo: "FIT-001", veces: 2, ultima: "2026-12-10" }
       ]);
     });
   });
@@ -209,7 +209,7 @@
       Object.keys(validarArbol(datosArbol(cambios), { nuevo: true, codigoExiste: false, hoy: HOY, ...opciones }));
     const datosRevision = (cambios = {}) => ({ estado: "bueno", prioridad: "normal", plagas: [], otraPlaga: null, fecha: HOY, proximaRevision: null, ...cambios });
     const erroresRevision = (cambios) => Object.keys(validarRevision(datosRevision(cambios), { hoy: HOY }));
-    const datosAplicacion = (cambios = {}) => ({ fecha: HOY, codigoInsumo: "INS-04", labor: null, cantidadGastada: null, aguaLitros: null, unidad: null, ...cambios });
+    const datosAplicacion = (cambios = {}) => ({ fecha: HOY, codigoInsumo: "FIT-004", labor: null, cantidadGastada: null, aguaLitros: null, unidad: null, ...cambios });
     const erroresAplicacion = (cambios, tipo = "insumo") => Object.keys(validarAplicacion(datosAplicacion(cambios), { tipo, hoy: HOY }));
 
     probar("el código siguiente cuenta los dados de baja", () => {

@@ -11,13 +11,21 @@
   const { confirmar, descargar, RESPALDO } = Raiz.ui;
   const { navegar, tomarTurno, turnoVigente, registrar } = Raiz.router;
   const { VEREDICTOS, DIAS_POR_VENCER_DEFECTO } = Raiz.insumos.modelo;
-  const { validarRespaldo, traeArboles, traeHuerta, traeAnimales, esTareaDeAnimales, leerParaRespaldo, importarEnLaBase } = Raiz.respaldo.json;
+  const { validarRespaldo, traeArboles, traeHuerta, traeAnimales, traeCategorias, esTareaDeAnimales, leerParaRespaldo, importarEnLaBase } = Raiz.respaldo.json;
   const { armarCsv, armarCsvArboles, armarCsvHuerta, armarCsvAnimales } = Raiz.respaldo.csv;
 
   const contar = (n, singular, plural) => `${n} ${n === 1 ? singular : plural}`;
 
   // Qué cambia al importar, según la versión del respaldo
+  // Un respaldo de versión 1 a 4 trae los insumos con los códigos viejos (INS-01)
+  const avisoCodigos = (datos) => (traeCategorias(datos) ? ""
+    : "<p>Sus insumos pasarán a los códigos nuevos por categoría (por ejemplo, INS-01 → FIT-001), como al migrar.</p>");
+
   function avisoImportacion(datos) {
+    return avisoModulos(datos) + avisoCodigos(datos);
+  }
+
+  function avisoModulos(datos) {
     if (traeAnimales(datos)) return "<p>Todo lo que hay ahora en la app se cambiará por esto.</p>";
     if (traeHuerta(datos)) {
       return `<p>Los insumos, los árboles y la huerta con su historial, sus fotos y los ajustes se cambiarán por esto. Es un respaldo anterior al módulo Animales:

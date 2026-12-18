@@ -6,7 +6,7 @@
   const { $, escaparHtml } = Raiz.utilidades;
   const { formatearFecha } = Raiz.fechas;
   const { icono } = Raiz.iconos;
-  const { htmlFoto, chipVeredicto } = Raiz.componentes;
+  const { htmlFoto, chipVeredicto, htmlContador } = Raiz.componentes;
   const { ESTADOS } = Raiz.arboles.modelo;
   const { MOTIVOS_CIERRE, nombreCultivo, textoMedidas, pasaFiltros } = Raiz.huerta.modelo;
   const { estado } = Raiz.huerta;
@@ -14,6 +14,7 @@
   // Ficha de una cama o de un cultivo, por su código
   const hrefHuerta = (codigo) => `#/huerta/${encodeURIComponent(codigo)}`;
 
+  const CULTIVOS = ["cultivo", "cultivos"];
   const textoCultivos = (total) => `${total} ${total === 1 ? "cultivo" : "cultivos"}`;
 
   // "Lechuga · Crespa"
@@ -144,12 +145,12 @@
     const enTerminados = estado.filtros.estado === "terminados";
     const total = filas.filter((f) => Boolean(f.cultivo.cierre) === enTerminados).length;
     if (!hayFiltros()) {
-      contador.textContent = camas.length || total ? textoCultivos(total) : "";
+      contador.innerHTML = camas.length || total ? htmlContador(total, total, CULTIVOS) : "";
       resultados.innerHTML = htmlHuerta(huerta);
       return;
     }
     const visibles = filas.filter((fila) => pasaFiltros(fila, estado.filtros));
-    contador.textContent = `${visibles.length} de ${total}`;
+    contador.innerHTML = htmlContador(visibles.length, total, CULTIVOS);
     const vacio = total ? "Ningún cultivo coincide con la búsqueda o los filtros."
       : enTerminados ? "Todavía no ha terminado ningún cultivo." : "No hay cultivos activos.";
     resultados.innerHTML = visibles.length ? htmlFiltrada(huerta, visibles) : `<p class="vacio tarjeta">${vacio}</p>`;

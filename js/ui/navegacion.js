@@ -27,10 +27,9 @@
   function construirNavegacion() {
     $("#menu-modulos").innerHTML = MODULOS.map((m) => `
       <li>
-        <a class="menu-item" href="#/${m.ruta}" data-ruta="${m.ruta}">
+        <a class="menu-item" href="#/${m.ruta}" data-ruta="${m.ruta}" title="Tecla ${m.tecla}" aria-keyshortcuts="${m.tecla}">
           ${icono(m.icono)}
           <span>${m.nombre}</span>
-          <span class="tecla">${m.tecla}</span>
         </a>
       </li>`).join("");
 

@@ -1,9 +1,11 @@
 /* pruebas/respaldo.prueba.js
-   Partes puras del respaldo: validarRespaldo, armarRespaldo, prepararImportacion y las celdas y el archivo CSV. */
+   Partes puras del respaldo: validarRespaldo, armarRespaldo, prepararImportacion (con la migración de insumos de
+   SPEC 06 para las versiones 1 a 4) y las celdas y el archivo CSV. */
 (function () {
   "use strict";
   const { describir, probar, esperarQue } = MiniPruebas;
-  const { validarRespaldo, armarRespaldo, prepararImportacion } = Raiz.respaldo.json;
+  const { validarRespaldo, armarRespaldo, prepararImportacion, migrarRespaldo } = Raiz.respaldo.json;
+  const { planearMigracion } = Raiz.insumos.migracion;
   const {
     celdaCsv, armarCsv, armarCsvArboles, armarCsvHuerta, armarCsvAnimales, COLUMNAS_CSV, COLUMNAS_CSV_ARBOLES, COLUMNAS_CSV_HUERTA, COLUMNAS_CSV_ANIMALES
   } = Raiz.respaldo.csv;
@@ -55,6 +57,15 @@
   });
   const ANIMALES = ["lotes", "movimientos", "revisionesLote", "posturas", "alimentos"];
 
+  // Respaldo de versión 5: los insumos con categoría, subtipo y código por categoría
+  const respaldo5 = (cambios = {}) => respaldo4({
+    version: 5,
+    insumos: [{ codigo: "FIT-001", categoria: "FIT", subtipo: "insecticida", nombre: "Sáfertac" }],
+    fotos: [{ id: "insumo:FIT-001", tipo: "image/jpeg", fecha: "2026-12-01T08:00:00", base64: "AAAA" }],
+    ajustes: [...respaldo().ajustes, { clave: "ultimosCodigosInsumo", valor: { FER: 8, FIT: 12, DES: 5 } }],
+    ...cambios
+  });
+
   describir("Respaldo JSON", () => {
     describir("validarRespaldo", () => {
       probar("un respaldo bien formado es válido", () => {
@@ -68,13 +79,30 @@
         esperarQue(validarRespaldo(respaldo({ app: "otra" }))).sea("Este archivo no es un respaldo de Raíz.");
       });
       probar("rechaza otra versión del formato", () => {
-        esperarQue(validarRespaldo(respaldo({ version: 5 }))).contenga("versión 5");
+        esperarQue(validarRespaldo(respaldo({ version: 6 }))).contenga("versión 6");
       });
-      probar("acepta las versiones 1 (sin árboles), 2 (con árboles), 3 (con huerta) y 4 (con animales)", () => {
+      probar("acepta las versiones 1 (sin árboles), 2 (con árboles), 3 (con huerta), 4 (con animales) y 5 (insumos por categoría)", () => {
         esperarQue(validarRespaldo(respaldo())).seaNulo();
         esperarQue(validarRespaldo(respaldo2())).seaNulo();
         esperarQue(validarRespaldo(respaldo3())).seaNulo();
         esperarQue(validarRespaldo(respaldo4())).seaNulo();
+        esperarQue(validarRespaldo(respaldo5())).seaNulo();
+      });
+      probar("la versión 5 exige categoría y subtipo válidos y un código de su categoría", () => {
+        const insumo = respaldo5().insumos[0];
+        const con = (cambio) => validarRespaldo(respaldo5({ insumos: [{ ...insumo, ...cambio }] }));
+        const mensaje = (codigo) => `Hay insumos sin categoría o subtipo válidos en el respaldo: ${codigo}.`;
+        esperarQue(con({ categoria: null })).sea(mensaje("FIT-001"));
+        esperarQue(con({ subtipo: "organico" })).sea(mensaje("FIT-001"));
+        esperarQue(con({ estado: "perdido" })).seaNulo();
+        esperarQue(con({ codigo: "INS-01" })).sea(mensaje("INS-01"));
+        esperarQue(con({ codigo: "FER-001" })).sea(mensaje("FER-001"));
+      });
+      probar("las versiones 1 a 4 con un insumo fuera de la tabla de la migración no se importan y lo listan", () => {
+        const conDesconocido = respaldo4({ insumos: [...respaldo4().insumos, { codigo: "INS-25", nombre: "Caldo bordelés" }] });
+        esperarQue(validarRespaldo(conDesconocido))
+          .sea("Este respaldo tiene insumos que no están en la tabla de la migración a los códigos nuevos: INS-25 (Caldo bordelés): No está en la tabla.");
+        esperarQue(validarRespaldo(respaldo({ insumos: [{ codigo: "INS-05", nombre: "Otro" }] }))).contenga("INS-05 (Otro)");
       });
       probar("la versión 4 exige los animales completos y bien formados, y también revisa la huerta", () => {
         ANIMALES.forEach((a) => esperarQue(validarRespaldo(respaldo4({ [a]: undefined }))).sea("Al respaldo le faltan datos de los animales."));
@@ -123,10 +151,10 @@
         camas: [{ codigo: "CAM-02" }, { codigo: "CAM-01" }], cultivos: [{ codigo: "CUL-10" }, { codigo: "CUL-09" }],
         revisionesCultivo: [], cosechas: [], tareas: [{ codigo: "TAR-02" }, { codigo: "TAR-01" }],
         lotes: [{ codigo: "LOT-10" }, { codigo: "LOT-09" }], movimientos: [], revisionesLote: [], posturas: [], alimentos: [], fotos: [], ajustes: [] };
-      probar("tiene las claves del formato versión 4, en orden", () => {
+      probar("tiene las claves del formato versión 5, en orden", () => {
         esperarQue(Object.keys(armarRespaldo(entrada))).seaIgualA(["app", "version", "exportado", "insumos", "arboles", "revisiones", "aplicaciones", ...HUERTA, ...ANIMALES, "fotos", "ajustes"]);
         esperarQue(armarRespaldo(entrada).app).sea("raiz");
-        esperarQue(armarRespaldo(entrada).version).sea(4);
+        esperarQue(armarRespaldo(entrada).version).sea(5);
       });
       probar("ordena por número de código los insumos, los árboles, la huerta y los lotes", () => {
         esperarQue(armarRespaldo(entrada).insumos.map((i) => i.codigo)).seaIgualA(["INS-02", "INS-9", "INS-10"]);
@@ -138,15 +166,15 @@
         esperarQue(entrada.insumos.map((i) => i.codigo)).seaIgualA(["INS-10", "INS-9", "INS-02"]);
       });
       probar("lo que arma pasa su propia validación", () => {
-        esperarQue(validarRespaldo(armarRespaldo({ ...respaldo4(), exportado: "2026-12-15T10:00:00" }))).seaNulo();
+        esperarQue(validarRespaldo(armarRespaldo({ ...respaldo5(), exportado: "2026-12-15T10:00:00" }))).seaNulo();
       });
     });
 
     describir("prepararImportacion", () => {
       const AHORA = "2026-12-14T11:00:00";
       probar("si el respaldo no trae semillaCargada, la agrega (no se vuelve a sembrar)", () => {
-        const { ajustes } = prepararImportacion(respaldo({ ajustes: [{ clave: "diasPorVencer", valor: 30 }] }), AHORA);
-        esperarQue(ajustes).seaIgualA([{ clave: "diasPorVencer", valor: 30 }, { clave: "semillaCargada", valor: AHORA }]);
+        const { ajustes } = prepararImportacion(respaldo5({ ajustes: [{ clave: "diasPorVencer", valor: 30 }] }), AHORA);
+        esperarQue(ajustes).seaIgualA([{ clave: "diasPorVencer", valor: 30 }, { clave: "semillaCargada", valor: AHORA }, { clave: "semillaArbolesCargada", valor: AHORA }]);
       });
       probar("si la trae, la conserva", () => {
         const { ajustes } = prepararImportacion(respaldo(), AHORA);
@@ -197,6 +225,42 @@
         const listo = prepararImportacion(respaldo(), AHORA, ACTUAL);
         esperarQue([...HUERTA, ...ANIMALES, "aplicaciones"].filter((a) => a in listo)).seaIgualA([]);
         esperarQue(listo.fotosConservadas.map((f) => f.id)).seaIgualA(ACTUAL.fotos.slice(1).map((f) => f.id));
+      });
+      probar("la versión 5 se importa sin migrar", () => {
+        const listo = prepararImportacion(respaldo5(), AHORA, ACTUAL);
+        esperarQue(listo.insumos).seaIgualA(respaldo5().insumos);
+        esperarQue(listo.fotos.map((f) => f.id)).seaIgualA(["insumo:FIT-001"]);
+        esperarQue(listo.ajustes.some((a) => a.clave === "migracionInsumos")).seaFalso();
+      });
+      probar("las versiones 1 a 4 pasan por la migración: insumos, fotos, aplicaciones, alimento y ajustes", () => {
+        const viejo = respaldo4({
+          aplicaciones: [...respaldo4().aplicaciones, { id: "APL:3", arbolOCultivo: "ARB-01", codigoInsumo: "INS-01", fecha: "2026-12-16", creado: "2026-12-16T10:00:00" }],
+          alimentos: [{ ...respaldo4().alimentos[0], codigoInsumo: "INS-18" }]
+        });
+        const listo = prepararImportacion(viejo, AHORA, ACTUAL);
+        esperarQue(listo.insumos.map((i) => [i.codigo, i.categoria, i.subtipo, "estado" in i])).seaIgualA([["FIT-001", "FIT", "insecticida", false]]);
+        esperarQue(listo.fotos.map((f) => f.id)).seaIgualA(["insumo:FIT-001"]);
+        esperarQue(listo.aplicaciones.map((a) => a.codigoInsumo ?? null)).seaIgualA([null, null, "FIT-001"]);
+        esperarQue(listo.alimentos[0].codigoInsumo).sea("FER-002");
+        esperarQue(listo.ajustes.find((a) => a.clave === "ultimosCodigosInsumo").valor).seaIgualA({ FER: 8, FIT: 11, DES: 5 });
+        esperarQue(listo.ajustes.find((a) => a.clave === "migracionInsumos").valor).sea(AHORA);
+        esperarQue(validarRespaldo({ ...armarRespaldo({ ...viejo, ...listo, exportado: AHORA }) })).seaNulo();
+      });
+      probar("la versión 1 también migra sus insumos y sus fotos", () => {
+        const listo = prepararImportacion(respaldo(), AHORA, ACTUAL);
+        esperarQue([listo.insumos[0].codigo, listo.fotos[0].id]).seaIgualA(["FIT-001", "insumo:FIT-001"]);
+      });
+      probar("importar un respaldo de versión 4 deja los mismos insumos que la migración automática", () => {
+        const insumos = INSUMOS_VIEJOS.map((i) => ({ ...i, creado: "2026-12-14T16:46:00", actualizado: "2026-12-14T16:46:00" }));
+        const importados = prepararImportacion(respaldo4({ insumos, fotos: [] }), AHORA, ACTUAL).insumos;
+        const automaticos = planearMigracion({ insumos }, AHORA).guardar.filter((g) => g.almacen === "insumos").map((g) => g.registro);
+        esperarQue(importados).seaIgualA(automaticos);
+        esperarQue(importados.length).sea(23);
+      });
+      probar("migrarRespaldo no cambia el respaldo que recibe", () => {
+        const viejo = respaldo4();
+        migrarRespaldo(viejo, AHORA);
+        esperarQue(viejo).seaIgualA(respaldo4());
       });
       probar("la versión 1 no toca los árboles, su historial, sus fotos ni su marca", () => {
         const actual = {
@@ -399,17 +463,30 @@
         esperarQue(csv.charCodeAt(0)).sea(0xFEFF);
         esperarQue(csv.endsWith("\r\n")).seaVerdadero();
       });
-      probar("encabezado + 23 filas, separadas por \\r\\n", () => {
-        esperarQue(lineas.length).sea(1 + 23 + 1); // la última queda vacía por el \r\n final
+      probar("encabezado + 22 filas, separadas por \\r\\n", () => {
+        esperarQue(lineas.length).sea(1 + 22 + 1); // la última queda vacía por el \r\n final
         esperarQue(lineas[0].split(";")[0]).sea("Código");
         esperarQue(lineas[0].split(";").length).sea(COLUMNAS_CSV.length);
       });
+      probar("trae Categoría, Subtipo y Fecha de elaboración / lote, y ya no Registro ICA ni Vencimiento (etiqueta)", () => {
+        const titulos = lineas[0].split(";");
+        esperarQue(titulos.slice(0, 7)).seaIgualA(["Código", "Nombre", "Categoría", "Subtipo", "Presentación", "Tipo", "Veredicto"]);
+        esperarQue(titulos).noContenga("Estado");
+        esperarQue(titulos).contenga("Fecha de elaboración / lote");
+        esperarQue(titulos).noContenga("Registro ICA");
+        esperarQue(titulos).noContenga("Vencimiento (etiqueta)");
+      });
+      probar("categoría, subtipo y tipo salen con su etiqueta", () => {
+        esperarQue(lineas.find((l) => l.startsWith("DES-002;"))).contenga(";Desinfección y control en casa;Insecticida doméstico;Frasco empezado, tapa rota;Líquido;");
+        esperarQue(lineas.find((l) => l.startsWith("FER-001;")).split(";")[5]).sea("Polvo");
+        esperarQue(lineas.find((l) => l.startsWith("FER-001;"))).contenga(";Empacada 06/03/2025;");
+      });
       probar("los insumos van ordenados por código", () => {
-        esperarQue(lineas[1].startsWith("INS-01;")).seaVerdadero();
-        esperarQue(lineas[23].startsWith("INS-23;")).seaVerdadero();
+        esperarQue(lineas[1].startsWith("DES-001;")).seaVerdadero();
+        esperarQue(lineas[22].startsWith("FIT-011;")).seaVerdadero();
       });
       probar("el veredicto sale con su etiqueta, no con la clave", () => {
-        esperarQue(lineas.find((l) => l.startsWith("INS-04;"))).contenga(";Último recurso;");
+        esperarQue(lineas.find((l) => l.startsWith("FIT-004;"))).contenga(";Último recurso;");
         esperarQue(csv).noContenga(";ultimoRecurso;");
       });
     });

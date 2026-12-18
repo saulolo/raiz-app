@@ -165,13 +165,13 @@
       const datos = { ...conHuevos, aplicaciones: [dosis()] };
       esperarQue(contar(datos)).sea(1);
       esperarQue(pendientes(datos)[0].texto).sea("Próxima dosis de Newcastle");
-      const deInsumo = { ...conHuevos, aplicaciones: [dosis({ codigoInsumo: "INS-01", producto: null })] };
-      esperarQue(pendientes(deInsumo)[0].texto).sea(`Próxima dosis de ${INSUMOS_SEMILLA.find((i) => i.codigo === "INS-01").nombre}`);
+      const deInsumo = { ...conHuevos, aplicaciones: [dosis({ codigoInsumo: "FIT-001", producto: null })] };
+      esperarQue(pendientes(deInsumo)[0].texto).sea(`Próxima dosis de ${INSUMOS_SEMILLA.find((i) => i.codigo === "FIT-001").nombre}`);
     });
     probar("aplicar de nuevo el mismo producto quita el recordatorio; otro producto, no", () => {
       esperarQue(contar({ aplicaciones: [dosis({ producto: "Gumboró" }), aplicacion(HOY, { producto: "gumboro " })] })).sea(0);
       esperarQue(contar({ aplicaciones: [dosis(), aplicacion(HOY, { producto: "Viruela" })] })).sea(1);
-      esperarQue(contar({ aplicaciones: [dosis(), aplicacion(HOY, { producto: null, codigoInsumo: "INS-01" })] })).sea(1);
+      esperarQue(contar({ aplicaciones: [dosis(), aplicacion(HOY, { producto: null, codigoInsumo: "FIT-001" })] })).sea(1);
     });
     probar("un lote con dos alertas suma 1", () => {
       const datos = { aplicaciones: [dosis()], revisionesLote: [revision("2026-12-01", { proximaRevision: "2026-12-11" })] };
@@ -280,7 +280,7 @@
     probar("aplicación: insumo o nombre escrito, retiros enteros y próxima dosis posterior", () => {
       const datos = { clase: "vacuna", codigoInsumo: null, producto: "Newcastle", labor: null, fecha: HOY, cantidadGastada: null, unidad: null, diasRetiroCarne: null, proximaDosis: null };
       const validar = (cambios, tipo = "producto") => campos(V.validarAplicacion({ ...datos, ...cambios }, { tipo, hoy: HOY }));
-      esperarQue([validar(), validar({ codigoInsumo: "INS-01", producto: null }, "insumo"), validar({ diasRetiroHuevos: "0" })]).seaIgualA([[], [], []]);
+      esperarQue([validar(), validar({ codigoInsumo: "FIT-001", producto: null }, "insumo"), validar({ diasRetiroHuevos: "0" })]).seaIgualA([[], [], []]);
       esperarQue([validar({ producto: null }), validar({}, "insumo"), validar({ clase: null })]).seaIgualA([["producto"], ["codigoInsumo"], ["clase"]]);
       esperarQue([validar({ diasRetiroHuevos: "1.5", diasRetiroCarne: "-1" }), validar({ proximaDosis: HOY })])
         .seaIgualA([["diasRetiroCarne", "diasRetiroHuevos"], ["proximaDosis"]]);

@@ -11,30 +11,35 @@
   const { confirmar, descargar, RESPALDO } = Raiz.ui;
   const { navegar, tomarTurno, turnoVigente, registrar } = Raiz.router;
   const { VEREDICTOS, DIAS_POR_VENCER_DEFECTO } = Raiz.insumos.modelo;
-  const { validarRespaldo, traeArboles, traeHuerta, leerParaRespaldo, importarEnLaBase } = Raiz.respaldo.json;
-  const { armarCsv, armarCsvArboles, armarCsvHuerta } = Raiz.respaldo.csv;
+  const { validarRespaldo, traeArboles, traeHuerta, traeAnimales, esTareaDeAnimales, leerParaRespaldo, importarEnLaBase } = Raiz.respaldo.json;
+  const { armarCsv, armarCsvArboles, armarCsvHuerta, armarCsvAnimales } = Raiz.respaldo.csv;
 
   const contar = (n, singular, plural) => `${n} ${n === 1 ? singular : plural}`;
 
   // Qué cambia al importar, según la versión del respaldo
   function avisoImportacion(datos) {
-    if (traeHuerta(datos)) return "<p>Todo lo que hay ahora en la app se cambiará por esto.</p>";
-    if (traeArboles(datos)) {
-      return `<p>Los insumos, los árboles con su historial, sus fotos y los ajustes se cambiarán por esto. Es un respaldo anterior al módulo Huerta:
-        tu huerta, sus aplicaciones y sus fotos <strong>no cambian</strong>.</p>`;
+    if (traeAnimales(datos)) return "<p>Todo lo que hay ahora en la app se cambiará por esto.</p>";
+    if (traeHuerta(datos)) {
+      return `<p>Los insumos, los árboles y la huerta con su historial, sus fotos y los ajustes se cambiarán por esto. Es un respaldo anterior al módulo Animales:
+        tus animales, sus tareas, sus aplicaciones y sus fotos <strong>no cambian</strong>.</p>`;
     }
-    return `<p>Los insumos, sus fotos y los ajustes se cambiarán por esto. Es un respaldo anterior a los módulos Árboles y Huerta:
-      tus árboles, tu huerta, su historial y sus fotos <strong>no cambian</strong>.</p>`;
+    if (traeArboles(datos)) {
+      return `<p>Los insumos, los árboles con su historial, sus fotos y los ajustes se cambiarán por esto. Es un respaldo anterior a los módulos Huerta y Animales:
+        tu huerta, tus animales, sus tareas, sus aplicaciones y sus fotos <strong>no cambian</strong>.</p>`;
+    }
+    return `<p>Los insumos, sus fotos y los ajustes se cambiarán por esto. Es un respaldo anterior a los módulos Árboles, Huerta y Animales:
+      tus árboles, tu huerta, tus animales, su historial y sus fotos <strong>no cambian</strong>.</p>`;
   }
 
   async function renderizar(contenido) {
     const turno = tomarTurno();
-    const [dias, ultimo, insumos, arboles, cultivos, fotos] = await Promise.all([
+    const [dias, ultimo, insumos, arboles, cultivos, lotes, fotos] = await Promise.all([
       leerAjuste("diasPorVencer", DIAS_POR_VENCER_DEFECTO),
       leerAjuste("ultimoRespaldo"),
       listar("insumos"),
       listar("arboles"),
       listar("cultivos"),
+      listar("lotes"),
       listar("fotos")
     ]);
     if (!turnoVigente(turno)) return;
@@ -55,8 +60,8 @@
 
         <section class="tarjeta seccion-ajuste">
           <h2>Respaldo completo</h2>
-          <p>Guarda en un archivo JSON todos los insumos, los árboles y la huerta con su historial, las fotos subidas en la app y los ajustes.
-             Hoy hay ${contar(insumos.length, "insumo", "insumos")}, ${contar(arboles.length, "árbol", "árboles")}, ${contar(cultivos.length, "cultivo", "cultivos")} y ${contar(fotos.length, "foto subida", "fotos subidas")}.</p>
+          <p>Guarda en un archivo JSON todos los insumos, los árboles, la huerta y los animales con su historial, las fotos subidas en la app y los ajustes.
+             Hoy hay ${contar(insumos.length, "insumo", "insumos")}, ${contar(arboles.length, "árbol", "árboles")}, ${contar(cultivos.length, "cultivo", "cultivos")}, ${contar(lotes.length, "lote de animales", "lotes de animales")} y ${contar(fotos.length, "foto subida", "fotos subidas")}.</p>
           <p class="ayuda">Las fotos de la carpeta <code>fotos/</code> no van en el JSON: copia esa carpeta junto con el archivo.</p>
           <div class="fila-botones">
             <button type="button" class="boton boton-primario" id="exportar-json">${icono("descargar")}Exportar respaldo JSON</button>
@@ -76,6 +81,7 @@
             <button type="button" class="boton" id="exportar-csv">${icono("descargar")}Exportar insumos CSV</button>
             <button type="button" class="boton" id="exportar-csv-arboles">${icono("descargar")}Exportar árboles CSV</button>
             <button type="button" class="boton" id="exportar-csv-huerta">${icono("descargar")}Exportar huerta CSV</button>
+            <button type="button" class="boton" id="exportar-csv-animales">${icono("descargar")}Exportar animales CSV</button>
           </div>
         </section>
       </div>`;
@@ -101,6 +107,7 @@
     $("#exportar-csv").addEventListener("click", exportarCsv);
     $("#exportar-csv-arboles").addEventListener("click", exportarCsvArboles);
     $("#exportar-csv-huerta").addEventListener("click", exportarCsvHuerta);
+    $("#exportar-csv-animales").addEventListener("click", exportarCsvAnimales);
     const importar = $("#importar-json");
     importar.addEventListener("change", async () => {
       const archivo = importar.files[0];
@@ -144,6 +151,9 @@
     const dias = datos.ajustes.find((a) => a.clave === "diasPorVencer");
     const conArboles = traeArboles(datos);
     const conHuerta = traeHuerta(datos);
+    const conAnimales = traeAnimales(datos);
+    // Huerta y Animales comparten el almacén de tareas
+    const tareasAnimales = conAnimales ? datos.tareas.filter(esTareaDeAnimales).length : 0;
     const aceptado = await confirmar({
       titulo: "¿Importar este respaldo?",
       html: true,
@@ -158,7 +168,11 @@
           ${conHuerta ? `
           <li>Huerta: ${contar(datos.camas.length, "cama", "camas")}, ${contar(datos.cultivos.length, "cultivo", "cultivos")},
             ${contar(datos.revisionesCultivo.length, "revisión", "revisiones")}, ${contar(datos.cosechas.length, "cosecha", "cosechas")}
-            y ${contar(datos.tareas.length, "tarea", "tareas")}</li>` : ""}
+            y ${contar(datos.tareas.length - tareasAnimales, "tarea", "tareas")}</li>` : ""}
+          ${conAnimales ? `
+          <li>Animales: ${contar(datos.lotes.length, "lote", "lotes")}, ${contar(datos.movimientos.length, "entrada o salida", "entradas y salidas")},
+            ${contar(datos.revisionesLote.length, "revisión", "revisiones")}, ${contar(datos.posturas.length, "día de huevos", "días de huevos")},
+            ${contar(datos.alimentos.length, "registro de alimento", "registros de alimento")} y ${contar(tareasAnimales, "tarea", "tareas")}</li>` : ""}
           <li>${contar(datos.fotos.length, "foto", "fotos")}</li>
           <li>${datos.ajustes.length} ajustes${dias ? ` (días de anticipación: ${escaparHtml(dias.valor)})` : ""}</li>
         </ul>
@@ -184,7 +198,7 @@
         <p>Busca este archivo en tu carpeta de Descargas:</p>
         <p class="nombre-archivo">${escaparHtml(copia)}</p>
         <p>Si está, ya puedes reemplazar. Si te equivocas de respaldo, impórtalo para volver a como estabas.</p>`,
-      textoAceptar: conHuerta ? "Reemplazar todo" : "Reemplazar",
+      textoAceptar: conAnimales ? "Reemplazar todo" : "Reemplazar",
       peligro: true
     });
     if (!reemplazar) return;
@@ -198,7 +212,7 @@
     }
     await confirmar({
       titulo: "Respaldo importado",
-      mensaje: `Se cargaron ${contar(datos.insumos.length, "insumo", "insumos")}${conArboles ? `, ${contar(datos.arboles.length, "árbol", "árboles")}` : ""}${conHuerta ? `, ${contar(datos.cultivos.length, "cultivo", "cultivos")}` : ""} y ${contar(datos.fotos.length, "foto", "fotos")}.`,
+      mensaje: `Se cargaron ${contar(datos.insumos.length, "insumo", "insumos")}${conArboles ? `, ${contar(datos.arboles.length, "árbol", "árboles")}` : ""}${conHuerta ? `, ${contar(datos.cultivos.length, "cultivo", "cultivos")}` : ""}${conAnimales ? `, ${contar(datos.lotes.length, "lote de animales", "lotes de animales")}` : ""} y ${contar(datos.fotos.length, "foto", "fotos")}.`,
       textoAceptar: "Ver insumos",
       soloAceptar: true
     });
@@ -222,6 +236,13 @@
     const listas = await Promise.all(almacenes.map((a) => listar(a)));
     const datos = Object.fromEntries(almacenes.map((a, i) => [a, listas[i]]));
     descargarCsv(armarCsvHuerta(datos, hoyIso()), `raiz-huerta-${fechaArchivo()}.csv`);
+  }
+
+  async function exportarCsvAnimales() {
+    const almacenes = ["lotes", "movimientos", "revisionesLote", "posturas", "alimentos", "aplicaciones", "tareas", "insumos"];
+    const listas = await Promise.all(almacenes.map((a) => listar(a)));
+    const datos = Object.fromEntries(almacenes.map((a, i) => [a, listas[i]]));
+    descargarCsv(armarCsvAnimales(datos, hoyIso()), `raiz-animales-${fechaArchivo()}.csv`);
   }
 
   registrar(RESPALDO.ruta, { titulo: RESPALDO.nombre, icono: RESPALDO.icono, renderizar });

@@ -1,10 +1,13 @@
 /* js/modulos/respaldo/exportar-csv.js
-   PURO: contenido CSV de los insumos, de los árboles y de la huerta para Excel en Colombia (UTF-8 con BOM, ";", coma decimal, "\r\n").
-   Sin DOM, sin base de datos y sin la fecha del sistema. De los modelos de Árboles y de Huerta usa solo constantes y funciones puras. */
+   PURO: contenido CSV de los insumos, de los árboles, de la huerta y de los animales para Excel en Colombia (UTF-8 con BOM, ";",
+   coma decimal, "\r\n"). Sin DOM, sin base de datos y sin la fecha del sistema. De los modelos de los módulos usa solo constantes
+   y funciones puras. */
 (function (Raiz) {
   "use strict";
   const { ESPECIES, ESTADOS, PRIORIDADES, TAREAS, nombresPlagas, resumirArbol } = Raiz.arboles.modelo;
   const { UNIDADES_COSECHA, MOTIVOS_CIERRE, ETAPAS, nombreCultivo, nombresPlagas: nombresPlagasHuerta, resumirHuerta } = Raiz.huerta.modelo;
+  const { TIPOS_MOVIMIENTO, MOTIVOS_CIERRE_LOTE, nombreEspecie, nombresProblemas, totalesPorTipo, resumirAnimales } = Raiz.animales.modelo;
+  const { huevosUltimosDias, racionVigente } = Raiz.animales.produccion;
 
   const COLUMNAS_CSV = [
     ["codigo", "Código"], ["nombre", "Nombre"], ["presentacion", "Presentación"], ["tipo", "Tipo"],
@@ -113,9 +116,50 @@
       resumirHuerta(datos, hoy).filas.map((fila) => COLUMNAS_CSV_HUERTA.map(([, valor]) => valor(fila))));
   }
 
+  // Totales por tipo de movimiento: los de cada tipo, y los traslados separados en los que llegaron y los que salieron
+  const TOTALES_MOVIMIENTO = [
+    ...Object.entries(TIPOS_MOVIMIENTO).filter(([clave]) => clave !== "traslado").map(([clave, { nombre }]) => [clave, nombre]),
+    ["trasladoEntra", "Traslado desde otro lote"], ["trasladoSale", "Traslado a otro lote"]
+  ];
+
+  // Cada columna: [título, (fila, hoy) → valor]. La fila es un resultado de resumirAnimales
+  const COLUMNAS_CSV_ANIMALES = [
+    ["Código", ({ lote }) => lote.codigo],
+    ["Nombre", ({ lote }) => lote.nombre],
+    ["Especie", ({ lote }) => nombreEspecie(lote)],
+    ["Raza", ({ lote }) => lote.raza],
+    ["Lugar", ({ lote }) => lote.lugar],
+    ["Fecha de nacimiento", ({ lote }) => lote.fechaNacimiento],
+    ["Cantidad", ({ cantidad }) => cantidad],
+    ...TOTALES_MOVIMIENTO.map(([clave, nombre]) => [nombre, ({ lote, movimientos }) => totalesPorTipo(lote.codigo, movimientos)[clave] || 0]),
+    ["Estado", ({ actual }) => actual && ESTADOS[actual.estado]],
+    ["Prioridad", ({ actual }) => actual && PRIORIDADES[actual.prioridad]],
+    ["Problemas", ({ actual }) => actual && (nombresProblemas(actual).join(", ") || "Sin problemas")],
+    ["Animales afectados", ({ actual }) => actual && actual.afectados],
+    ["Última revisión", ({ actual }) => actual && actual.fecha],
+    ["Próxima tarea", ({ proximo }) => proximo && proximo.texto],
+    ["Fecha de la próxima tarea", ({ proximo }) => proximo && proximo.fecha],
+    ["Huevos (últimos 7 días)", ({ lote, posturas }, hoy) => (lote.anotarHuevos || posturas.length ? huevosUltimosDias(posturas, 7, hoy) : null)],
+    ["Huevos (últimos 30 días)", ({ lote, posturas }, hoy) => (lote.anotarHuevos || posturas.length ? huevosUltimosDias(posturas, 30, hoy) : null)],
+    ["Ración (kg al día)", ({ lote }, hoy) => { const racion = racionVigente(lote.raciones, hoy); return racion && racion.kgDia; }],
+    ["Fecha de cierre", ({ lote }) => lote.cierre && lote.cierre.fecha],
+    ["Motivo de cierre", ({ lote }) => lote.cierre && (MOTIVOS_CIERRE_LOTE[lote.cierre.motivo] || lote.cierre.motivo)],
+    ["Nota de cierre", ({ lote }) => lote.cierre && lote.cierre.nota],
+    ["Notas", ({ lote }) => lote.notas],
+    ["Creado", ({ lote }) => lote.creado],
+    ["Actualizado", ({ lote }) => lote.actualizado]
+  ];
+
+  // Una fila por lote, también los terminados, en orden de código. datos: los almacenes que recibe resumirAnimales. hoy: "AAAA-MM-DD"
+  function armarCsvAnimales(datos, hoy) {
+    return unirCsv(COLUMNAS_CSV_ANIMALES.map(([titulo]) => titulo),
+      resumirAnimales(datos, hoy).filas.map((fila) => COLUMNAS_CSV_ANIMALES.map(([, valor]) => valor(fila, hoy))));
+  }
+
   Raiz.respaldo = Raiz.respaldo || {};
   Raiz.respaldo.csv = {
-    COLUMNAS_CSV, COLUMNAS_CSV_ARBOLES, COLUMNAS_CSV_HUERTA, celdaCsv, armarCsv, armarCsvArboles, armarCsvHuerta
+    COLUMNAS_CSV, COLUMNAS_CSV_ARBOLES, COLUMNAS_CSV_HUERTA, COLUMNAS_CSV_ANIMALES, celdaCsv, armarCsv, armarCsvArboles, armarCsvHuerta,
+    armarCsvAnimales
   };
   // globalThis: el archivo no depende del navegador
 })(globalThis.Raiz = globalThis.Raiz || {});

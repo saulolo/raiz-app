@@ -4,7 +4,9 @@
   "use strict";
   const { describir, probar, esperarQue } = MiniPruebas;
   const { validarRespaldo, armarRespaldo, prepararImportacion } = Raiz.respaldo.json;
-  const { celdaCsv, armarCsv, armarCsvArboles, armarCsvHuerta, COLUMNAS_CSV, COLUMNAS_CSV_ARBOLES, COLUMNAS_CSV_HUERTA } = Raiz.respaldo.csv;
+  const {
+    celdaCsv, armarCsv, armarCsvArboles, armarCsvHuerta, armarCsvAnimales, COLUMNAS_CSV, COLUMNAS_CSV_ARBOLES, COLUMNAS_CSV_HUERTA, COLUMNAS_CSV_ANIMALES
+  } = Raiz.respaldo.csv;
   const { VEREDICTOS } = Raiz.insumos.modelo;
 
   // Respaldo mínimo válido, con la forma de los que exporta la app
@@ -39,6 +41,20 @@
   });
   const HUERTA = ["camas", "cultivos", "revisionesCultivo", "cosechas", "tareas"];
 
+  // Respaldo de versión 4: agrega los animales, con una tarea y una aplicación suyas en los almacenes compartidos
+  const respaldo4 = (cambios = {}) => respaldo3({
+    version: 4,
+    aplicaciones: [...respaldo2().aplicaciones, { id: "APL:2", arbolOCultivo: "LOT-01", producto: "Newcastle", fecha: "2026-12-16", creado: "2026-12-16T10:00:00" }],
+    tareas: [...respaldo3().tareas, { codigo: "TAN-01", texto: "Cambiar la cama", referencia: "animales", fecha: "2026-12-16", hechas: [] }],
+    lotes: [{ codigo: "LOT-01", nombre: "Gallinas", especie: "gallina", raciones: [] }],
+    movimientos: [{ id: "MOV:1", codigoLote: "LOT-01", loteDestino: null, fecha: "2026-12-16", tipo: "compra", cantidad: 60, creado: "2026-12-16T10:00:00" }],
+    revisionesLote: [{ id: "LOT-01:2026-12-16T10:00:00", codigoLote: "LOT-01", fecha: "2026-12-16", problemas: [], creado: "2026-12-16T10:00:00" }],
+    posturas: [{ id: "LOT-01:2026-12-16", codigoLote: "LOT-01", fecha: "2026-12-16", cantidad: 0, creado: "2026-12-16T10:00:00" }],
+    alimentos: [{ id: "ALI:1", codigoLote: "LOT-01", fecha: "2026-12-16", tipo: "entrada", kg: 40, creado: "2026-12-16T10:00:00" }],
+    ...cambios
+  });
+  const ANIMALES = ["lotes", "movimientos", "revisionesLote", "posturas", "alimentos"];
+
   describir("Respaldo JSON", () => {
     describir("validarRespaldo", () => {
       probar("un respaldo bien formado es válido", () => {
@@ -52,12 +68,23 @@
         esperarQue(validarRespaldo(respaldo({ app: "otra" }))).sea("Este archivo no es un respaldo de Raíz.");
       });
       probar("rechaza otra versión del formato", () => {
-        esperarQue(validarRespaldo(respaldo({ version: 4 }))).contenga("versión 4");
+        esperarQue(validarRespaldo(respaldo({ version: 5 }))).contenga("versión 5");
       });
-      probar("acepta las versiones 1 (sin árboles), 2 (con árboles) y 3 (con huerta)", () => {
+      probar("acepta las versiones 1 (sin árboles), 2 (con árboles), 3 (con huerta) y 4 (con animales)", () => {
         esperarQue(validarRespaldo(respaldo())).seaNulo();
         esperarQue(validarRespaldo(respaldo2())).seaNulo();
         esperarQue(validarRespaldo(respaldo3())).seaNulo();
+        esperarQue(validarRespaldo(respaldo4())).seaNulo();
+      });
+      probar("la versión 4 exige los animales completos y bien formados, y también revisa la huerta", () => {
+        ANIMALES.forEach((a) => esperarQue(validarRespaldo(respaldo4({ [a]: undefined }))).sea("Al respaldo le faltan datos de los animales."));
+        const danado = (almacen, cambio) => validarRespaldo(respaldo4({ [almacen]: [{ ...respaldo4()[almacen][0], ...cambio }] }));
+        esperarQue(danado("lotes", { raciones: null })).sea("Hay lotes de animales dañados en el respaldo.");
+        esperarQue(danado("movimientos", { cantidad: "60" })).sea("Hay entradas o salidas de animales dañadas en el respaldo.");
+        esperarQue(danado("revisionesLote", { problemas: null })).sea("Hay revisiones de animales dañadas en el respaldo.");
+        esperarQue(danado("posturas", { codigoLote: "" })).sea("Hay registros de huevos dañados en el respaldo.");
+        esperarQue(danado("alimentos", { kg: null })).sea("Hay registros de alimento dañados en el respaldo.");
+        esperarQue(validarRespaldo(respaldo4({ camas: [{}] }))).sea("Hay camas dañadas en el respaldo.");
       });
       probar("la versión 3 exige la huerta completa y bien formada", () => {
         HUERTA.forEach((a) => esperarQue(validarRespaldo(respaldo3({ [a]: undefined }))).sea("Al respaldo le faltan datos de la huerta."));
@@ -94,23 +121,24 @@
       const entrada = { exportado: "2026-12-14T10:00:00", insumos: [{ codigo: "INS-10" }, { codigo: "INS-9" }, { codigo: "INS-02" }],
         arboles: [{ codigo: "ARB-10" }, { codigo: "ARB-02" }], revisiones: [], aplicaciones: [],
         camas: [{ codigo: "CAM-02" }, { codigo: "CAM-01" }], cultivos: [{ codigo: "CUL-10" }, { codigo: "CUL-09" }],
-        revisionesCultivo: [], cosechas: [], tareas: [{ codigo: "TAR-02" }, { codigo: "TAR-01" }], fotos: [], ajustes: [] };
-      probar("tiene las claves del formato versión 3, en orden", () => {
-        esperarQue(Object.keys(armarRespaldo(entrada))).seaIgualA(["app", "version", "exportado", "insumos", "arboles", "revisiones", "aplicaciones", ...HUERTA, "fotos", "ajustes"]);
+        revisionesCultivo: [], cosechas: [], tareas: [{ codigo: "TAR-02" }, { codigo: "TAR-01" }],
+        lotes: [{ codigo: "LOT-10" }, { codigo: "LOT-09" }], movimientos: [], revisionesLote: [], posturas: [], alimentos: [], fotos: [], ajustes: [] };
+      probar("tiene las claves del formato versión 4, en orden", () => {
+        esperarQue(Object.keys(armarRespaldo(entrada))).seaIgualA(["app", "version", "exportado", "insumos", "arboles", "revisiones", "aplicaciones", ...HUERTA, ...ANIMALES, "fotos", "ajustes"]);
         esperarQue(armarRespaldo(entrada).app).sea("raiz");
-        esperarQue(armarRespaldo(entrada).version).sea(3);
+        esperarQue(armarRespaldo(entrada).version).sea(4);
       });
-      probar("ordena por número de código los insumos, los árboles y la huerta", () => {
+      probar("ordena por número de código los insumos, los árboles, la huerta y los lotes", () => {
         esperarQue(armarRespaldo(entrada).insumos.map((i) => i.codigo)).seaIgualA(["INS-02", "INS-9", "INS-10"]);
         esperarQue(armarRespaldo(entrada).arboles.map((a) => a.codigo)).seaIgualA(["ARB-02", "ARB-10"]);
-        esperarQue(["camas", "cultivos", "tareas"].map((a) => armarRespaldo(entrada)[a][0].codigo)).seaIgualA(["CAM-01", "CUL-09", "TAR-01"]);
+        esperarQue(["camas", "cultivos", "tareas", "lotes"].map((a) => armarRespaldo(entrada)[a][0].codigo)).seaIgualA(["CAM-01", "CUL-09", "TAR-01", "LOT-09"]);
       });
       probar("no cambia el arreglo que recibe", () => {
         armarRespaldo(entrada);
         esperarQue(entrada.insumos.map((i) => i.codigo)).seaIgualA(["INS-10", "INS-9", "INS-02"]);
       });
       probar("lo que arma pasa su propia validación", () => {
-        esperarQue(validarRespaldo(armarRespaldo({ ...respaldo3(), exportado: "2026-12-15T10:00:00" }))).seaNulo();
+        esperarQue(validarRespaldo(armarRespaldo({ ...respaldo4(), exportado: "2026-12-15T10:00:00" }))).seaNulo();
       });
     });
 
@@ -134,32 +162,40 @@
         esperarQue(ajustes[0]).seaIgualA({ clave: "diasPorVencer", valor: 15 });
       });
       probar("la versión 2 trae sus árboles y la marca para no volver a sembrarlos", () => {
-        const listo = prepararImportacion(respaldo2(), AHORA, { fotos: [{ id: "arbol:ARB-05" }], aplicaciones: [], ajustes: [] });
+        const listo = prepararImportacion(respaldo2(), AHORA, { fotos: [{ id: "arbol:ARB-05" }], aplicaciones: [], tareas: [], ajustes: [] });
         esperarQue([listo.arboles.length, listo.revisiones.length, listo.aplicaciones.length]).seaIgualA([1, 1, 1]);
         esperarQue(listo.fotosConservadas).seaIgualA([]);
         esperarQue(listo.ajustes.some((a) => a.clave === "semillaArbolesCargada")).seaVerdadero();
       });
-      // Lo que hay en la app antes de importar, con árboles y huerta
+      // Lo que hay en la app antes de importar, con árboles, huerta y animales
       const ACTUAL = {
-        fotos: ["insumo:INS-02", "arbol:ARB-05", "revision:ARB-05:x", "cultivo:CUL-01", "revisionCultivo:CUL-01:x"].map((id) => ({ id })),
-        aplicaciones: [{ id: "A", arbolOCultivo: "ARB-05" }, { id: "B", arbolOCultivo: "CUL-01" }, { id: "C", arbolOCultivo: "CAM-01" }, { id: "D", arbolOCultivo: null }],
+        fotos: ["insumo:INS-02", "arbol:ARB-05", "revision:ARB-05:x", "cultivo:CUL-01", "revisionCultivo:CUL-01:x", "lote:LOT-01", "revisionLote:LOT-01:x"].map((id) => ({ id })),
+        aplicaciones: [{ id: "A", arbolOCultivo: "ARB-05" }, { id: "B", arbolOCultivo: "CUL-01" }, { id: "C", arbolOCultivo: "CAM-01" }, { id: "D", arbolOCultivo: null }, { id: "E", arbolOCultivo: "LOT-01" }],
+        tareas: [null, "CUL-01", "CAM-01", "LOT-01", "animales"].map((referencia, i) => ({ codigo: `T-${i}`, referencia })),
         ajustes: []
       };
-      probar("la versión 3 reemplaza todo, también la huerta, sus aplicaciones y sus fotos", () => {
-        const listo = prepararImportacion(respaldo3(), AHORA, ACTUAL);
-        HUERTA.forEach((a) => esperarQue(listo[a]).seaIgualA(respaldo3()[a]));
-        esperarQue(listo.aplicaciones.map((a) => a.id)).seaIgualA(["APL:1"]);
+      probar("la versión 4 reemplaza todo, también los animales, sus tareas, sus aplicaciones y sus fotos", () => {
+        const listo = prepararImportacion(respaldo4(), AHORA, ACTUAL);
+        [...HUERTA, ...ANIMALES, "aplicaciones"].forEach((a) => esperarQue(listo[a]).seaIgualA(respaldo4()[a]));
         esperarQue(listo.fotosConservadas).seaIgualA([]);
       });
-      probar("la versión 2 cambia los árboles y deja intactas la huerta, sus aplicaciones y sus fotos", () => {
-        const listo = prepararImportacion(respaldo2(), AHORA, ACTUAL);
-        esperarQue(HUERTA.filter((a) => a in listo)).seaIgualA([]);
-        esperarQue(listo.aplicaciones.map((a) => a.id)).seaIgualA(["APL:1", "B", "C"]);
-        esperarQue(listo.fotosConservadas.map((f) => f.id)).seaIgualA(["cultivo:CUL-01", "revisionCultivo:CUL-01:x"]);
+      probar("la versión 3 cambia la huerta y deja intactos los animales, sus tareas, sus aplicaciones y sus fotos", () => {
+        const listo = prepararImportacion(respaldo3(), AHORA, ACTUAL);
+        HUERTA.filter((a) => a !== "tareas").forEach((a) => esperarQue(listo[a]).seaIgualA(respaldo3()[a]));
+        esperarQue(ANIMALES.filter((a) => a in listo)).seaIgualA([]);
+        esperarQue(listo.tareas.map((t) => t.codigo)).seaIgualA(["TAR-01", "T-3", "T-4"]);
+        esperarQue(listo.aplicaciones.map((a) => a.id)).seaIgualA(["APL:1", "E"]);
+        esperarQue(listo.fotosConservadas.map((f) => f.id)).seaIgualA(["lote:LOT-01", "revisionLote:LOT-01:x"]);
       });
-      probar("la versión 1 no toca la huerta, las aplicaciones ni las fotos de árboles y cultivos", () => {
+      probar("la versión 2 cambia los árboles y deja intactos la huerta y los animales, con sus aplicaciones y sus fotos", () => {
+        const listo = prepararImportacion(respaldo2(), AHORA, ACTUAL);
+        esperarQue([...HUERTA, ...ANIMALES].filter((a) => a in listo)).seaIgualA([]);
+        esperarQue(listo.aplicaciones.map((a) => a.id)).seaIgualA(["APL:1", "B", "C", "E"]);
+        esperarQue(listo.fotosConservadas.map((f) => f.id)).seaIgualA(["cultivo:CUL-01", "revisionCultivo:CUL-01:x", "lote:LOT-01", "revisionLote:LOT-01:x"]);
+      });
+      probar("la versión 1 no toca la huerta, los animales, las aplicaciones ni las fotos que no son de insumos", () => {
         const listo = prepararImportacion(respaldo(), AHORA, ACTUAL);
-        esperarQue([...HUERTA, "aplicaciones"].filter((a) => a in listo)).seaIgualA([]);
+        esperarQue([...HUERTA, ...ANIMALES, "aplicaciones"].filter((a) => a in listo)).seaIgualA([]);
         esperarQue(listo.fotosConservadas.map((f) => f.id)).seaIgualA(ACTUAL.fotos.slice(1).map((f) => f.id));
       });
       probar("la versión 1 no toca los árboles, su historial, sus fotos ni su marca", () => {
@@ -281,6 +317,77 @@
       });
       probar("sin cultivos queda solo el encabezado", () => {
         const vacia = armarCsvHuerta({ camas: [], cultivos: [], revisionesCultivo: [], aplicaciones: [], cosechas: [], tareas: [] }, HOY);
+        esperarQue(vacia.split("\r\n").length).sea(2);
+      });
+    });
+
+    describir("armarCsvAnimales", () => {
+      const HOY = "2026-12-15";
+      const lote = (codigo, cambios = {}) => ({
+        codigo, nombre: `Lote ${codigo}`, especie: "gallina", otraEspecie: null, raza: null, lugar: null, fechaNacimiento: null, anotarHuevos: true,
+        raciones: [], notas: null, fotoId: null, cierre: null, creado: "2026-12-01T10:00:00", actualizado: "2026-12-01T10:00:00", ...cambios
+      });
+      const mov = (id, codigoLote, tipo, cantidad, cambios = {}) => ({
+        id, codigoLote, loteDestino: null, fecha: "2026-12-01", tipo, cantidad, causa: null, valorCop: null, nota: null, inicial: false,
+        creado: `2026-12-01T10:00:0${id}`, ...cambios
+      });
+      const postura = (fecha, cantidad) => ({ id: `LOT-01:${fecha}`, codigoLote: "LOT-01", fecha, cantidad, rotos: null, nota: null, creado: `${fecha}T08:00:00` });
+      const datos = {
+        lotes: [
+          lote("LOT-02", { especie: "conejo", anotarHuevos: false, cierre: { fecha: "2026-12-10", motivo: "acabado", nota: "Vendidos; todos" } }),
+          lote("LOT-01", { raciones: [{ desde: "2026-12-01", kgDia: 5 }, { desde: "2026-12-14", kgDia: 6.5 }] }),
+          lote("LOT-03", { especie: "otra", otraEspecie: "Codornices" })
+        ],
+        movimientos: [
+          mov(1, "LOT-01", "compra", 60, { inicial: true }), mov(2, "LOT-01", "muerte", 2), mov(3, "LOT-01", "traslado", 5, { loteDestino: "LOT-03" }),
+          mov(4, "LOT-02", "yaEstaban", 3, { inicial: true }), mov(5, "LOT-02", "venta", 3, { fecha: "2026-12-10" }), mov(6, "LOT-03", "yaEstaban", 10, { inicial: true })
+        ],
+        revisionesLote: [{ id: "R1", codigoLote: "LOT-01", fecha: HOY, estado: "regular", prioridad: "alta", problemas: ["respiratorio"], otroProblema: null,
+          afectados: 3, nota: null, fotoId: null, proximaRevision: "2026-12-18", origen: "app", creado: `${HOY}T08:00:00` }],
+        posturas: [postura("2026-12-15", 40), postura("2026-12-09", 50), postura("2026-12-01", 30), postura("2026-11-10", 99)],
+        alimentos: [],
+        aplicaciones: [],
+        tareas: [],
+        insumos: []
+      };
+      const csv = armarCsvAnimales(datos, HOY);
+      const lineas = csv.slice(1).split("\r\n");
+      const { filas } = Raiz.animales.modelo.resumirAnimales(datos, HOY);
+      const valores = (codigo) => {
+        const fila = filas.find((f) => f.lote.codigo === codigo);
+        return Object.fromEntries(COLUMNAS_CSV_ANIMALES.map(([titulo, valor]) => [titulo, valor(fila, HOY)]));
+      };
+      probar("BOM, encabezado y una fila por lote, en orden de código y con los terminados", () => {
+        esperarQue(csv.charCodeAt(0)).sea(0xFEFF);
+        esperarQue(lineas[0].split(";").length).sea(COLUMNAS_CSV_ANIMALES.length);
+        esperarQue(lineas.slice(1, -1).map((l) => l.slice(0, 6))).seaIgualA(["LOT-01", "LOT-02", "LOT-03"]);
+      });
+      probar("trae la cantidad y los totales por tipo, con los traslados separados", () => {
+        const v = valores("LOT-01");
+        esperarQue([v["Cantidad"], v["Compra"], v["Muerte"], v["Traslado a otro lote"], v["Venta"]]).seaIgualA([53, 60, 2, 5, 0]);
+        esperarQue(valores("LOT-03")["Traslado desde otro lote"]).sea(5);
+      });
+      probar("trae el estado, los problemas y la próxima tarea", () => {
+        const v = valores("LOT-01");
+        esperarQue([v["Estado"], v["Prioridad"], v["Problemas"], v["Animales afectados"], v["Próxima tarea"], v["Fecha de la próxima tarea"]])
+          .seaIgualA(["Regular", "Alta", "Respiratorio", 3, "Revisar", "2026-12-18"]);
+      });
+      probar("huevos de 7 y 30 días y la ración de hoy, con coma decimal", () => {
+        const v = valores("LOT-01");
+        esperarQue([v["Huevos (últimos 7 días)"], v["Huevos (últimos 30 días)"], v["Ración (kg al día)"]]).seaIgualA([90, 120, 6.5]);
+        esperarQue(lineas[1]).contenga(";6,5;");
+      });
+      probar("un lote terminado sale con su cierre, y uno que no anota huevos, sin huevos", () => {
+        const v = valores("LOT-02");
+        esperarQue([v["Especie"], v["Cantidad"], v["Motivo de cierre"], v["Huevos (últimos 7 días)"], v["Próxima tarea"]])
+          .seaIgualA(["Conejo", 0, "Se acabó el lote", null, null]);
+        esperarQue(lineas[2]).contenga('"Vendidos; todos"');
+      });
+      probar("la especie escrita sale con su nombre", () => {
+        esperarQue(valores("LOT-03")["Especie"]).sea("Codornices");
+      });
+      probar("sin lotes queda solo el encabezado", () => {
+        const vacia = armarCsvAnimales({ lotes: [], movimientos: [], revisionesLote: [], posturas: [], alimentos: [], aplicaciones: [], tareas: [], insumos: [] }, HOY);
         esperarQue(vacia.split("\r\n").length).sea(2);
       });
     });

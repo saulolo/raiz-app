@@ -35,10 +35,10 @@
       </ul>`;
   }
 
-  // nombres: los de las plagas de la última revisión
-  function plagasActivas(nombres) {
+  // nombres: los de las plagas (o los problemas) de la última revisión
+  function plagasActivas(nombres, etiqueta = "Plagas activas") {
     if (!nombres.length) return "";
-    return `<p class="plagas-activas">Plagas activas: ${nombres.map((p) => `<span class="plaga">${escaparHtml(p)}</span>`).join("")}</p>`;
+    return `<p class="plagas-activas">${etiqueta}: ${nombres.map((p) => `<span class="plaga">${escaparHtml(p)}</span>`).join("")}</p>`;
   }
 
   /* ---------- Historiales ---------- */

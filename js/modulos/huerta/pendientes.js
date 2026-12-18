@@ -4,7 +4,8 @@
 (function (Raiz) {
   "use strict";
   const { escaparHtml } = Raiz.utilidades;
-  const { formatearFecha, hoyIso } = Raiz.fechas;
+  const { hoyIso } = Raiz.fechas;
+  const { insigniaFecha, botonHecha } = Raiz.componentes;
   const { pendientes } = Raiz.huerta.modelo;
   const { hrefHuerta, tituloCultivo } = Raiz.huerta.lista;
 
@@ -22,15 +23,6 @@
     if (fila) return `${enlace(fila.cultivo.codigo, tituloCultivo(fila.cultivo))} · ${cama ? escaparHtml(cama.nombre) : "Semillero"}`;
     return cama ? enlace(cama.codigo, cama.nombre) : "Toda la huerta";
   }
-
-  function insigniaFecha({ tipo, fecha, cuando }) {
-    if (tipo === "urgente") return `<span class="insignia insignia-urgente">Urgente</span>`;
-    const texto = { atrasada: `Atrasado · ${formatearFecha(fecha)}`, hoy: "Hoy", futura: formatearFecha(fecha) }[cuando];
-    return `<span class="insignia insignia-tarea-${cuando}">${texto}</span>`;
-  }
-
-  const botonHecha = ({ codigo, texto }) =>
-    `<button type="button" class="boton" data-hecha="${escaparHtml(codigo)}" aria-label="Hecha: ${escaparHtml(texto)}">Hecha</button>`;
 
   function boton({ tipo, fila, tarea }) {
     if (tipo === "tarea") return botonHecha(tarea);
@@ -63,5 +55,5 @@
       </section>`;
   }
 
-  Raiz.huerta.pendientes = { aQueCorresponde, insigniaFecha, botonHecha, htmlPendientes };
+  Raiz.huerta.pendientes = { aQueCorresponde, htmlPendientes };
 })(window.Raiz = window.Raiz || {});

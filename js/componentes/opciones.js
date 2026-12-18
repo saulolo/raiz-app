@@ -22,20 +22,26 @@
       </div>`;
   }
 
-  // "Sin plaga" + una casilla por plaga + el texto de "Otra". catalogo: { clave: "Etiqueta" } del módulo, con "otra"
-  function campoPlagas(etiqueta, catalogo, { plagas, otraPlaga }) {
+  // Nombres y textos del campo de plagas. Un módulo puede pasar otros a las tres funciones (Animales: problemas).
+  // campo y campoOtra: claves de los datos. claveOtra: la opción del catálogo que pide escribir cuál
+  const CAMPO_PLAGAS = { campo: "plagas", campoOtra: "otraPlaga", claveOtra: "otra", textoNinguna: "Sin plaga", textoOtra: "¿Cuál otra?" };
+
+  // "Sin plaga" + una casilla por plaga + el texto de "Otra". catalogo: { clave: "Etiqueta" } del módulo, con la clave de "Otra".
+  // actual: { plagas, otraPlaga }, con los nombres de la configuración
+  function campoPlagas(etiqueta, catalogo, actual, { campo, campoOtra, claveOtra, textoNinguna, textoOtra } = CAMPO_PLAGAS) {
+    const elegidas = actual[campo];
     return `
-      ${grupoOpciones("plagas", etiqueta, { ninguna: "Sin plaga", ...catalogo }, plagas.length ? plagas : ["ninguna"], { varias: true })}
-      <div id="zona-otra-plaga" class="campo-ancho" ${plagas.includes("otra") ? "" : "hidden"}>
-        ${campoTexto("otraPlaga", "¿Cuál otra?", otraPlaga, { atributos: `autocomplete="off"` })}
+      ${grupoOpciones(campo, etiqueta, { ninguna: textoNinguna, ...catalogo }, elegidas.length ? elegidas : ["ninguna"], { varias: true })}
+      <div id="zona-otra-plaga" class="campo-ancho" ${elegidas.includes(claveOtra) ? "" : "hidden"}>
+        ${campoTexto(campoOtra, textoOtra, actual[campoOtra], { atributos: `autocomplete="off"` })}
       </div>`;
   }
 
   // "Sin plaga" y las demás se excluyen; "Otra" muestra su campo de texto
-  function montarPlagas(formulario) {
-    const casillas = $$('input[name="plagas"]', formulario);
+  function montarPlagas(formulario, { campo, claveOtra } = CAMPO_PLAGAS) {
+    const casillas = $$(`input[name="${campo}"]`, formulario);
     const ninguna = casillas.find((c) => c.value === "ninguna");
-    const otra = casillas.find((c) => c.value === "otra");
+    const otra = casillas.find((c) => c.value === claveOtra);
     casillas.forEach((casilla) => casilla.addEventListener("change", () => {
       if (casilla === ninguna) casillas.forEach((c) => { c.checked = c === ninguna; });
       else ninguna.checked = !casillas.some((c) => c !== ninguna && c.checked);
@@ -44,9 +50,9 @@
   }
 
   // → { plagas: ["arriera"], otraPlaga } ([] = sin plaga). datos: lo que devolvió leerFormulario
-  function leerPlagas(formulario, datos) {
-    const plagas = $$('input[name="plagas"]:checked', formulario).map((c) => c.value).filter((clave) => clave !== "ninguna");
-    return { plagas, otraPlaga: plagas.includes("otra") ? datos.otraPlaga : null };
+  function leerPlagas(formulario, datos, { campo, campoOtra, claveOtra } = CAMPO_PLAGAS) {
+    const elegidas = $$(`input[name="${campo}"]:checked`, formulario).map((c) => c.value).filter((clave) => clave !== "ninguna");
+    return { [campo]: elegidas, [campoOtra]: elegidas.includes(claveOtra) ? datos[campoOtra] : null };
   }
 
   Object.assign(Raiz.componentes, { grupoOpciones, campoPlagas, montarPlagas, leerPlagas });

@@ -89,7 +89,7 @@
   function camasDeBaja(resumenes) {
     if (!resumenes.length) return "";
     return `
-      <details class="camas-baja">
+      <details class="bloque-cerrado">
         <summary>Camas dadas de baja (${resumenes.length})</summary>
         <ul>
           ${resumenes.map(({ cama }) => `
@@ -103,12 +103,12 @@
   }
 
   const huertaVacia = () => `
-    <section class="tarjeta huerta-vacia">
+    <section class="tarjeta modulo-vacio">
       ${icono("brote")}
       <h2>Empieza por una cama</h2>
       <p>Una cama o era es cada espacio donde siembras. Primero la creas y después anotas allí lo que vas sembrando.</p>
       <a class="boton boton-primario" href="#/huerta/cama-nueva">Crear la primera cama</a>
-      <p class="huerta-vacia-otra">¿Tienes plántulas en semillero? <a href="#/huerta/nuevo">Empieza con un cultivo</a>.</p>
+      <p class="modulo-vacio-otra">¿Tienes plántulas en semillero? <a href="#/huerta/nuevo">Empieza con un cultivo</a>.</p>
     </section>`;
 
   // huerta: lo que devuelve leerHuerta

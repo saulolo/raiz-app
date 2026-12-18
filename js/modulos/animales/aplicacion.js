@@ -1,0 +1,125 @@
+/* js/modulos/animales/aplicacion.js
+   Registrar en el panel una vacuna, un medicamento u otro producto aplicado a un lote, de Insumos o con nombre escrito.
+   Los días de retiro y la dosis los escribe el usuario: la app no los calcula. Nada se descuenta de la bodega. */
+(function (Raiz) {
+  "use strict";
+  const { $, escaparHtml } = Raiz.utilidades;
+  const { ahoraIso, hoyIso, formatearFecha } = Raiz.fechas;
+  const { icono } = Raiz.iconos;
+  const { abrirPanel, confirmar } = Raiz.ui;
+  const { navegar } = Raiz.router;
+  const { mostrarErrores, camposAplicacion, montarCamposAplicacion, leerAplicacion } = Raiz.componentes;
+  const { VEREDICTOS, UNIDADES } = Raiz.insumos.modelo;
+  const { advertenciasInsumo } = Raiz.arboles.modelo;
+  const { CLASES_APLICACION, nombreProducto } = Raiz.animales.modelo;
+  const { validarAplicacion } = Raiz.animales.validaciones;
+  const { guardarAplicacion } = Raiz.animales.repositorio;
+  const { hrefLote } = Raiz.animales.lista;
+
+  // previa: { clase, codigoInsumo, producto } de un recordatorio de dosis, o null
+  function formularioAplicacion({ lote }, insumos, previa, hoy) {
+    const hrefCerrar = hrefLote(lote.codigo);
+    return `
+      <header class="panel-encabezado">
+        <a class="boton-icono" href="${hrefCerrar}" aria-label="Cerrar sin guardar">${icono("cerrar")}</a>
+        <h2 id="panel-titulo" class="panel-titulo">Aplicar a ${escaparHtml(lote.codigo)} · ${escaparHtml(lote.nombre)}</h2>
+      </header>
+      <form id="formulario-aplicacion" class="formulario formulario-rapido" novalidate>
+        <p class="error-general" id="error-general" role="alert" hidden></p>
+        ${camposAplicacion({
+          insumos, veredictos: VEREDICTOS, unidades: UNIDADES, hoy,
+          animales: { clases: CLASES_APLICACION, conHuevos: lote.anotarHuevos, previa }
+        })}
+        <div class="formulario-acciones">
+          <a class="boton" href="${hrefCerrar}">Cancelar</a>
+          <button type="submit" class="boton boton-primario">Guardar</button>
+        </div>
+      </form>`;
+  }
+
+  async function guardarFormulario(formulario, lote) {
+    const { tipo, datos: leidos, errores: ilegibles } = leerAplicacion(formulario);
+    const datos = { ...leidos, clase: leidos.clase || null, diasRetiroHuevos: lote.anotarHuevos ? leidos.diasRetiroHuevos : null };
+    const errores = { ...validarAplicacion(datos, { tipo: tipo || null, hoy: hoyIso() }), ...ilegibles };
+    if (!tipo) errores.tipo = "Elige una opción.";
+    mostrarErrores(formulario, errores);
+    if (Object.keys(errores).length) return;
+
+    const ahora = ahoraIso();
+    const numero = (valor) => (valor === null || valor === undefined ? null : Number(valor));
+    await guardarAplicacion({
+      id: `APL:${ahora}:${lote.codigo}`,
+      arbolOCultivo: lote.codigo,
+      clase: datos.clase,
+      codigoInsumo: datos.codigoInsumo,
+      producto: datos.producto,
+      labor: null,
+      fecha: datos.fecha,
+      plagaOMotivo: datos.plagaOMotivo,
+      dosisUsada: datos.dosisUsada,
+      cantidadGastada: numero(datos.cantidadGastada),
+      unidad: datos.unidad,
+      aguaLitros: null,
+      quienAplico: datos.quienAplico,
+      observaciones: datos.observaciones,
+      revisionId: null,
+      diasRetiroHuevos: numero(datos.diasRetiroHuevos),
+      diasRetiroCarne: numero(datos.diasRetiroCarne),
+      proximaDosis: datos.proximaDosis,
+      creado: ahora
+    });
+    navegar(hrefLote(lote.codigo));
+  }
+
+  // fila: un lote activo. insumos: en el orden en que se muestran. pendiente: la aplicación de un recordatorio de dosis, o null:
+  // con ella vienen puestos la clase y el producto, y la dosis y los retiros quedan vacíos
+  function abrirAplicacion(fila, insumos, pendiente = null) {
+    const { lote } = fila;
+    const hoy = hoyIso();
+    const previa = pendiente && { clase: pendiente.clase, codigoInsumo: pendiente.codigoInsumo, producto: pendiente.producto };
+    abrirPanel(formularioAplicacion(fila, insumos, previa, hoy), `Aplicar a ${lote.nombre} · Raíz`, hrefLote(lote.codigo));
+    const formulario = $("#formulario-aplicacion");
+    montarCamposAplicacion(formulario, {
+      insumos, veredictos: VEREDICTOS, advertir: (insumo) => advertenciasInsumo(insumo, hoy), conCarencia: true
+    });
+
+    const guardar = $('button[type="submit"]', formulario);
+    formulario.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (guardar.disabled) return; // un doble toque no guarda dos veces
+      guardar.disabled = true;
+      try {
+        await guardarFormulario(formulario, lote);
+      } catch (error) {
+        console.error("Raíz: no se pudo guardar la aplicación.", error);
+        const general = $("#error-general", formulario);
+        general.textContent = "No se pudo guardar. Intenta de nuevo.";
+        general.hidden = false;
+      } finally {
+        guardar.disabled = false;
+      }
+    });
+  }
+
+  /* ---------- "Ya no toca" ---------- */
+
+  // Vacía la próxima dosis de una aplicación, con confirmación. insumos: Map código → insumo
+  async function quitarProximaDosis(codigo, aplicacion, insumos) {
+    const aceptado = await confirmar({
+      titulo: "¿Ya no toca esta dosis?",
+      mensaje: `Se quita la próxima dosis de ${nombreProducto(aplicacion, insumos)} del ${formatearFecha(aplicacion.proximaDosis)} y deja de recordarse. La aplicación queda en el historial.`,
+      textoAceptar: "Ya no toca"
+    });
+    if (!aceptado) return;
+    try {
+      await guardarAplicacion({ ...aplicacion, proximaDosis: null });
+    } catch (error) {
+      console.error("Raíz: no se pudo quitar la próxima dosis.", error);
+      await confirmar({ titulo: "No se pudo guardar", mensaje: "Intenta de nuevo.", textoAceptar: "Entendido", soloAceptar: true });
+      return;
+    }
+    navegar(hrefLote(codigo));
+  }
+
+  Raiz.animales.aplicacion = { abrirAplicacion, quitarProximaDosis };
+})(window.Raiz = window.Raiz || {});

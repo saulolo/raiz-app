@@ -284,7 +284,7 @@
   Raiz.huerta.modelo = {
     ESPECIES_HUERTA, PLAGAS_HUERTA, LABORES_HUERTA, UNIDADES_COSECHA, MOTIVOS_CIERRE, ETAPAS, RECORDATORIOS, DIAS_REVISION_HUERTA, DIAS_PROXIMOS,
     nombreCultivo, nombresPlagas, siguienteCodigo, proximaRevisionSugerida, textoMedidas, etapaCultivo, aplicacionesDeCultivo, esperaCosecha,
-    textoCantidad, totalCosechado, resumenCosechas, marcarHecha, ordenarTareas, agruparTareas, resumirCultivo, tieneAlerta, resumirHuerta, pendientes, contarAlertas, pasaFiltros
+    textoCantidad, totalCosechado, resumenCosechas, cuandoEs, textoAlerta, marcarHecha, ordenarTareas, agruparTareas, resumirCultivo, tieneAlerta, resumirHuerta, pendientes, contarAlertas, pasaFiltros
   };
   // globalThis: el archivo no depende del navegador
 })(globalThis.Raiz = globalThis.Raiz || {});

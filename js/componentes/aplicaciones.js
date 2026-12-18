@@ -1,6 +1,6 @@
 /* js/componentes/aplicaciones.js
-   Aplicaciones de insumos y labores: historial, insumos aplicados y los campos para registrar una.
-   La dosis de la etiqueta solo se muestra, nunca se llena. Las listas (veredictos, labores…) llegan del módulo. */
+   Aplicaciones de insumos, labores y otros productos: historial, insumos aplicados y los campos para registrar una.
+   La dosis de la etiqueta solo se muestra, nunca se llena. Las listas (veredictos, labores, clases…) llegan del módulo. */
 (function (Raiz) {
   "use strict";
   const { $, $$, escaparHtml } = Raiz.utilidades;
@@ -16,13 +16,13 @@
     return `<a href="#/insumos/${encodeURIComponent(codigo)}">${escaparHtml(insumo.nombre)} <span class="historial-codigo">${escaparHtml(codigo)}</span></a>`;
   }
 
-  // "14 (hasta el 29/12/2026)": ese día ya se puede cosechar. Las de Árboles no llevan días de espera
-  const textoEspera = ({ fecha, diasCarencia }) =>
-    (diasCarencia ? `${diasCarencia} (hasta el ${formatearFecha(sumarDias(fecha, diasCarencia))})` : diasCarencia);
+  // "14 (hasta el 29/12/2026)": ese día ya se puede cosechar o consumir. Sin días (o si el módulo no los lleva), el mismo valor
+  const textoEspera = (fecha, dias) => (dias ? `${dias} (hasta el ${formatearFecha(sumarDias(fecha, dias))})` : dias);
 
   // aplicaciones: de la más reciente a la más antigua. insumos: Map código → insumo.
-  // etiqueta(aplicacion) → texto corto junto a la fecha, o "". eliminable(aplicacion) → si lleva el botón "Eliminar"
-  function historialAplicaciones(aplicaciones, insumos, { vacio, queEs, etiqueta = () => "", eliminable = () => true }) {
+  // etiqueta(aplicacion) → texto corto junto a la fecha, o "". eliminable(aplicacion) → si lleva el botón "Eliminar".
+  // acciones(aplicacion) → HTML de los botones propios del módulo, o ""
+  function historialAplicaciones(aplicaciones, insumos, { vacio, queEs, etiqueta = () => "", eliminable = () => true, acciones = () => "" }) {
     if (!aplicaciones.length) return textoVacio(vacio);
     const conUnidad = (a) => (a.cantidadGastada === null ? null : `${a.cantidadGastada.toLocaleString("es-CO")} ${a.unidad || ""}`.trim());
     return `
@@ -31,17 +31,21 @@
           <li data-aplicacion="${escaparHtml(a.id)}">
             <div class="historial-encabezado">
               <strong>${formatearFecha(a.fecha)}</strong>
-              ${a.codigoInsumo ? enlaceInsumo(a.codigoInsumo, insumos) : `<span>${escaparHtml(a.labor)}</span>`}
+              ${a.codigoInsumo ? enlaceInsumo(a.codigoInsumo, insumos) : `<span>${escaparHtml(a.producto || a.labor)}</span>`}
               ${etiqueta(a) ? `<span class="historial-origen">${escaparHtml(etiqueta(a))}</span>` : ""}
               ${eliminable(a) ? botonEliminar("data-eliminar-aplicacion", a.id, `${queEs} del ${formatearFecha(a.fecha)}`) : ""}
             </div>
             ${lineaHistorial("Motivo", a.plagaOMotivo)}
             ${lineaHistorial("Dosis usada", a.dosisUsada)}
-            ${lineaHistorial("Días de espera para cosechar", textoEspera(a))}
+            ${lineaHistorial("Días de espera para cosechar", textoEspera(a.fecha, a.diasCarencia))}
+            ${lineaHistorial("Días sin consumir huevos", textoEspera(a.fecha, a.diasRetiroHuevos))}
+            ${lineaHistorial("Días sin consumir carne", textoEspera(a.fecha, a.diasRetiroCarne))}
+            ${lineaHistorial("Próxima dosis", a.proximaDosis ? formatearFecha(a.proximaDosis) : null)}
             ${lineaHistorial("Cantidad gastada", conUnidad(a))}
             ${lineaHistorial("Agua", a.aguaLitros === null ? null : `${a.aguaLitros.toLocaleString("es-CO")} L`)}
             ${lineaHistorial("Aplicó", a.quienAplico)}
             ${a.observaciones ? `<p class="historial-nota">${escaparHtml(a.observaciones)}</p>` : ""}
+            ${acciones(a)}
           </li>`).join("")}
       </ol>`;
   }
@@ -62,8 +66,8 @@
   /* ---------- Para el formulario ---------- */
 
   // [[valor, texto]] → <option>, con una primera opción vacía
-  const opcionesLista = (vacia, pares) => [["", vacia], ...pares]
-    .map(([valor, texto]) => `<option value="${escaparHtml(valor)}">${escaparHtml(texto)}</option>`).join("");
+  const opcionesLista = (vacia, pares, elegida = null) => [["", vacia], ...pares]
+    .map(([valor, texto]) => `<option value="${escaparHtml(valor)}" ${valor === elegida ? "selected" : ""}>${escaparHtml(texto)}</option>`).join("");
 
   const campoNumero = (nombre, etiqueta) => campoEnvoltura(nombre, etiqueta,
     `<input id="campo-${nombre}" name="${nombre}" type="number" min="0" step="any" inputmode="decimal">`);
@@ -82,49 +86,80 @@
       </div>`;
   }
 
-  // Insumo o labor, fecha y cantidades. insumos: en el orden en que se muestran. hoy: "AAAA-MM-DD".
-  // conInsumo: HTML de los campos del módulo que solo salen con un insumo
-  function camposAplicacion({ insumos, veredictos, unidades, labores, hoy, conInsumo = "" }) {
-    const deInsumos = insumos.map((i) => [i.codigo, `${i.nombre} · ${i.codigo} (${veredictos[i.veredicto]})`]);
-    return `
-        ${grupoOpciones("tipo", "¿Qué se hizo?", { insumo: "Con insumo", labor: "Labor" }, ["insumo"])}
-        <div id="zona-insumo">
-          ${campoEnvoltura("codigoInsumo", "Insumo",
-            `<select id="campo-codigoInsumo" name="codigoInsumo">${opcionesLista("Elige un insumo…", deInsumos)}</select>`)}
-          <div id="detalle-insumo" aria-live="polite"></div>
-          ${conInsumo}
-        </div>
+  // La labor, o el nombre escrito de un producto que no está en Insumos
+  const zonaLabor = (labores) => `
         <div id="zona-labor" hidden>
           ${campoEnvoltura("labor", "Labor",
             `<select id="campo-labor" name="labor">${opcionesLista("Elige una labor…", labores.map((l) => [l, l]))}</select>`)}
+        </div>`;
+  const zonaProducto = (producto) => `
+        <div id="zona-producto" ${producto ? "" : "hidden"}>
+          ${campoTexto("producto", "Nombre del producto", producto, { atributos: `autocomplete="off"` })}
+        </div>`;
+
+  // Días de retiro y próxima dosis: siempre vacíos. conHuevos: si a estos animales se les anotan los huevos
+  function camposSalud({ conHuevos }) {
+    const campoDias = (nombre, etiqueta) => campoEnvoltura(nombre, etiqueta,
+      `<input id="campo-${nombre}" name="${nombre}" type="number" min="0" step="1" inputmode="numeric">`,
+      { ayuda: "Escribe los de la etiqueta o los que dio el veterinario. La app no los calcula." });
+    return `
+        <fieldset>
+          ${conHuevos ? campoDias("diasRetiroHuevos", "Días sin consumir huevos") : ""}
+          ${campoDias("diasRetiroCarne", "Días sin consumir carne")}
+          ${campoEnvoltura("proximaDosis", "Próxima dosis", `<input id="campo-proximaDosis" name="proximaDosis" type="date">`, { ayuda: "Opcional." })}
+        </fieldset>`;
+  }
+
+  // Insumo o labor, fecha y cantidades. insumos: en el orden en que se muestran. hoy: "AAAA-MM-DD".
+  // conInsumo: HTML de los campos del módulo que solo salen con un insumo.
+  // animales: { clases: { clave: "Etiqueta" }, conHuevos, previa: { clase, codigoInsumo, producto } | null }. Con él se elige la clase y
+  // entre un insumo y otro producto, en vez de una labor; salen los retiros y la próxima dosis, y no sale el agua
+  function camposAplicacion({ insumos, veredictos, unidades, labores = [], hoy, conInsumo = "", animales = null }) {
+    const deInsumos = insumos.map((i) => [i.codigo, `${i.nombre} · ${i.codigo} (${veredictos[i.veredicto]})`]);
+    const previa = (animales && animales.previa) || { clase: null, codigoInsumo: null, producto: null };
+    return `
+        ${animales ? `
+        ${grupoOpciones("clase", "Clase", animales.clases, [previa.clase])}
+        ${grupoOpciones("tipo", "¿Qué se aplicó?", { insumo: "De Insumos", producto: "Otro producto" }, [previa.producto ? "producto" : "insumo"])}`
+        : grupoOpciones("tipo", "¿Qué se hizo?", { insumo: "Con insumo", labor: "Labor" }, ["insumo"])}
+        <div id="zona-insumo" ${previa.producto ? "hidden" : ""}>
+          ${campoEnvoltura("codigoInsumo", "Insumo",
+            `<select id="campo-codigoInsumo" name="codigoInsumo">${opcionesLista("Elige un insumo…", deInsumos, previa.codigoInsumo)}</select>`)}
+          <div id="detalle-insumo" aria-live="polite"></div>
+          ${conInsumo}
         </div>
+        ${animales ? zonaProducto(previa.producto) : zonaLabor(labores)}
         <fieldset>
           ${campoEnvoltura("fecha", "Fecha", `<input id="campo-fecha" name="fecha" type="date" max="${hoy}" value="${hoy}">`)}
-          ${campoTexto("plagaOMotivo", "Plaga o motivo", null)}
+          ${campoTexto("plagaOMotivo", animales ? "Motivo" : "Plaga o motivo", null)}
           ${campoTexto("dosisUsada", "Dosis usada", null, { ancho: true, ayuda: "Escribe la que usaste. La app no la calcula." })}
           ${campoNumero("cantidadGastada", "Cantidad gastada")}
           ${campoEnvoltura("unidad", "Unidad",
             `<select id="campo-unidad" name="unidad">${opcionesLista("Sin unidad", unidades.map((u) => [u, u]))}</select>`)}
-          ${campoNumero("aguaLitros", "Agua (litros)")}
+          ${animales ? "" : campoNumero("aguaLitros", "Agua (litros)")}
           ${campoTexto("quienAplico", "Quién aplicó", null)}
           ${campoTexto("observaciones", "Observaciones", null, { largo: true })}
         </fieldset>
+        ${animales ? camposSalud(animales) : ""}
         <p class="ayuda">Esto no descuenta de la bodega.</p>`;
   }
 
-  // Muestra los campos de insumo o de labor y la etiqueta del insumo elegido. advertir(insumo) → textos.
+  // Muestra los campos de insumo, de labor o de otro producto, y la etiqueta del insumo elegido. advertir(insumo) → textos.
   // conCarencia: mostrar también la carencia de la etiqueta
   function montarCamposAplicacion(formulario, { insumos, veredictos, advertir, conCarencia = false }) {
     $$('input[name="tipo"]', formulario).forEach((opcion) => opcion.addEventListener("change", () => {
-      const esInsumo = opcion.value === "insumo";
-      $("#zona-insumo", formulario).hidden = !esInsumo;
-      $("#zona-labor", formulario).hidden = esInsumo;
+      ["insumo", "labor", "producto"].forEach((tipo) => {
+        const zona = $(`#zona-${tipo}`, formulario);
+        if (zona) zona.hidden = tipo !== opcion.value;
+      });
     }));
     const lista = $("#campo-codigoInsumo", formulario);
-    lista.addEventListener("change", () => {
+    const pintarEtiqueta = () => {
       const insumo = insumos.find((i) => i.codigo === lista.value);
       $("#detalle-insumo", formulario).innerHTML = insumo ? etiquetaInsumo(insumo, veredictos, advertir(insumo), conCarencia) : "";
-    });
+    };
+    lista.addEventListener("change", pintarEtiqueta);
+    pintarEtiqueta(); // puede venir un insumo ya elegido
   }
 
   // → { tipo, datos, errores }. Lo elegido en la otra opción queda oculto y no se guarda.
@@ -134,7 +169,9 @@
     const datos = {
       ...leidos,
       codigoInsumo: tipo === "insumo" ? leidos.codigoInsumo : null,
-      labor: tipo === "labor" ? leidos.labor : null
+      labor: tipo === "labor" ? leidos.labor : null,
+      // Solo en los módulos que aceptan otro producto
+      ...("producto" in leidos ? { producto: tipo === "producto" ? leidos.producto : null } : {})
     };
     const errores = {};
     $$('input[type="number"], input[type="date"]', formulario).forEach((control) => {
@@ -145,5 +182,5 @@
     return { tipo, datos, errores };
   }
 
-  Object.assign(Raiz.componentes, { historialAplicaciones, listaInsumosAplicados, camposAplicacion, montarCamposAplicacion, leerAplicacion });
+  Object.assign(Raiz.componentes, { enlaceInsumo, historialAplicaciones, listaInsumosAplicados, camposAplicacion, montarCamposAplicacion, leerAplicacion });
 })(window.Raiz = window.Raiz || {});

@@ -1,6 +1,6 @@
 # SPEC 05 — Módulo Animales
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** SPEC 01, SPEC 02 y SPEC 03 (implementadas) y SPEC 04 (aprobada, en implementación)
 > **Fecha:** 2026-12-16
 > **Objetivo:** Llevar los animales de la finca por lotes en Raíz, con sus movimientos, salud, huevos, alimento y tareas, para saber cada día cuántos hay y qué toca hacer.
@@ -410,79 +410,79 @@ Los que dependen de la fecha usan **hoy = 2026-12-16**.
 
 **Arranque y datos**
 
-- [ ] Abrir `index.html` con doble clic, sin internet, no muestra errores en la consola.
-- [ ] Al pasar a la versión 4, los insumos, los árboles, la huerta y las fotos que había siguen iguales.
-- [ ] `#/animales` sin datos muestra "Crear el primer lote", y el menú no muestra contador.
+- [x] Abrir `index.html` con doble clic, sin internet, no muestra errores en la consola.
+- [x] Al pasar a la versión 4, los insumos, los árboles, la huerta y las fotos que había siguen iguales.
+- [x] `#/animales` sin datos muestra "Crear el primer lote", y el menú no muestra contador.
 
 **Lotes y movimientos**
 
-- [ ] El primer lote recibe LOT-01. Con 60 gallinas, la tarjeta dice 60.
-- [ ] Un conejo se registra como lote de 1, y el encabezado dice "60 gallinas · 1 conejo".
-- [ ] Elegir "Otra" sin escribir el nombre de la especie muestra un error y no guarda.
-- [ ] Registrar 2 muertes deja 58, y eliminarlas devuelve 60.
-- [ ] Vender 70 de un lote de 60 muestra un error y no guarda.
-- [ ] Eliminar una compra cuyos animales ya salieron muestra un aviso y no cambia nada.
-- [ ] Trasladar 5 gallinas de LOT-01 a otro lote resta 5 en uno y suma 5 en el otro, con un solo registro visible en los dos.
-- [ ] El traslado no ofrece lotes de otra especie ni terminados.
-- [ ] Una salida que deja el lote en cero ofrece terminarlo, y al aceptar pasa a "Lotes terminados".
-- [ ] Terminar un lote con animales y motivo "Se acabó el lote" muestra un aviso y no lo termina.
-- [ ] "Reabrir" devuelve el lote con todo su historial.
+- [x] El primer lote recibe LOT-01. Con 60 gallinas, la tarjeta dice 60.
+- [x] Un conejo se registra como lote de 1, y el encabezado dice "60 gallinas · 1 conejo".
+- [x] Elegir "Otra" sin escribir el nombre de la especie muestra un error y no guarda.
+- [x] Registrar 2 muertes deja 58, y eliminarlas devuelve 60.
+- [x] Vender 70 de un lote de 60 muestra un error y no guarda.
+- [x] Eliminar una compra cuyos animales ya salieron muestra un aviso y no cambia nada.
+- [x] Trasladar 5 gallinas de LOT-01 a otro lote resta 5 en uno y suma 5 en el otro, con un solo registro visible en los dos.
+- [x] El traslado no ofrece lotes de otra especie ni terminados.
+- [x] Una salida que deja el lote en cero ofrece terminarlo, y al aceptar pasa a "Lotes terminados".
+- [x] Terminar un lote con animales y motivo "Se acabó el lote" muestra un aviso y no lo termina.
+- [x] "Reabrir" devuelve el lote con todo su historial.
 
 **Huevos**
 
-- [ ] 45 huevos con 60 gallinas muestran 75 % de postura.
-- [ ] Anotar otra vez el mismo día trae los datos anteriores y los corrige, sin crear otro registro.
-- [ ] Con 40 y 50 huevos en los únicos dos días anotados de la semana, el promedio de 7 días es 45.
-- [ ] Registrar hoy 2 muertes no cambia el porcentaje de postura de ayer.
-- [ ] Anotar más rotos que recogidos muestra un error y no guarda.
-- [ ] El conejo no tiene botón ni bloque de huevos.
+- [x] 45 huevos con 60 gallinas muestran 75 % de postura.
+- [x] Anotar otra vez el mismo día trae los datos anteriores y los corrige, sin crear otro registro.
+- [x] Con 40 y 50 huevos en los únicos dos días anotados de la semana, el promedio de 7 días es 45.
+- [x] Registrar hoy 2 muertes no cambia el porcentaje de postura de ayer.
+- [x] Anotar más rotos que recogidos muestra un error y no guarda.
+- [x] El conejo no tiene botón ni bloque de huevos.
 
 **Salud**
 
-- [ ] Un lote nuevo con prioridad normal queda con próxima revisión el 23/12/2026.
-- [ ] Revisarlo hoy con prioridad alta la deja en 19/12/2026, y con urgente, en 17/12/2026.
-- [ ] Una revisión con "Respiratorio", 3 afectados y foto muestra los tres datos en la ficha después de recargar.
-- [ ] Una vacuna con nombre escrito se guarda sin crear nada en Insumos.
-- [ ] Elegir un insumo muestra su dosis y deja vacíos la dosis usada y los días de retiro.
-- [ ] Con 10 días de retiro de huevos aplicados hoy, la ficha dice "No consumir huevos hasta el 26/12/2026".
-- [ ] Anotar huevos antes de esa fecha muestra una advertencia y permite guardar.
-- [ ] Registrar una venta durante el retiro de carne muestra una advertencia y permite guardar.
-- [ ] Trasladar gallinas en retiro a otro lote muestra el mismo retiro en el lote que las recibe.
-- [ ] Guardar una aplicación no cambia `cantidadEnBodega` del insumo.
+- [x] Un lote nuevo con prioridad normal queda con próxima revisión el 23/12/2026.
+- [x] Revisarlo hoy con prioridad alta la deja en 19/12/2026, y con urgente, en 17/12/2026.
+- [x] Una revisión con "Respiratorio", 3 afectados y foto muestra los tres datos en la ficha después de recargar.
+- [x] Una vacuna con nombre escrito se guarda sin crear nada en Insumos.
+- [x] Elegir un insumo muestra su dosis y deja vacíos la dosis usada y los días de retiro.
+- [x] Con 10 días de retiro de huevos aplicados hoy, la ficha dice "No consumir huevos hasta el 26/12/2026".
+- [x] Anotar huevos antes de esa fecha muestra una advertencia y permite guardar.
+- [x] Registrar una venta durante el retiro de carne muestra una advertencia y permite guardar.
+- [x] Trasladar gallinas en retiro a otro lote muestra el mismo retiro en el lote que las recibe.
+- [x] Guardar una aplicación no cambia `cantidadEnBodega` del insumo.
 
 **Recordatorios**
 
-- [ ] Un lote de gallinas sin huevos anotados hoy sale en "Lo que toca hacer" con el botón "Anotar" y no suma al contador.
-- [ ] Una próxima dosis para hoy suma 1 al contador, y "Aplicar" abre el formulario con el producto puesto.
-- [ ] Aplicar de nuevo ese producto quita el recordatorio anterior.
-- [ ] Un lote con dos alertas suma 1, no 2.
-- [ ] Una tarea de Animales no aparece en Huerta, ni una de Huerta en Animales.
-- [ ] Una tarea cada 7 días marcada "Hecha" hoy queda para el 23/12/2026.
-- [ ] Las alertas y tareas de un lote terminado no salen en los pendientes ni en el contador.
+- [x] Un lote de gallinas sin huevos anotados hoy sale en "Lo que toca hacer" con el botón "Anotar" y no suma al contador.
+- [x] Una próxima dosis para hoy suma 1 al contador, y "Aplicar" abre el formulario con el producto puesto.
+- [x] Aplicar de nuevo ese producto quita el recordatorio anterior.
+- [x] Un lote con dos alertas suma 1, no 2.
+- [x] Una tarea de Animales no aparece en Huerta, ni una de Huerta en Animales.
+- [x] Una tarea cada 7 días marcada "Hecha" hoy queda para el 23/12/2026.
+- [x] Las alertas y tareas de un lote terminado no salen en los pendientes ni en el contador.
 
 **Alimento**
 
-- [ ] Con ración de 6 kg y una entrada de 40 kg hoy, la ficha dice que quedan 34 kg y que alcanza hasta el 21/12/2026.
-- [ ] Con 60 gallinas, esa ración muestra 100 g por animal.
-- [ ] Anotar hoy "Quedan 24 kg" cambia la fecha al 20/12/2026.
-- [ ] Cambiar hoy la ración no modifica el gasto de los días anteriores.
-- [ ] Una entrada registrada después de que el alimento se acabó empieza desde cero, no desde un saldo negativo.
-- [ ] Sin ración, la ficha no muestra fecha de agotamiento.
-- [ ] Registrar alimento de Insumos no cambia `cantidadEnBodega`.
+- [x] Con ración de 6 kg y una entrada de 40 kg hoy, la ficha dice que quedan 34 kg y que alcanza hasta el 21/12/2026.
+- [x] Con 60 gallinas, esa ración muestra 100 g por animal.
+- [x] Anotar hoy "Quedan 24 kg" cambia la fecha al 20/12/2026.
+- [x] Cambiar hoy la ración no modifica el gasto de los días anteriores.
+- [x] Una entrada registrada después de que el alimento se acabó empieza desde cero, no desde un saldo negativo.
+- [x] Sin ración, la ficha no muestra fecha de agotamiento.
+- [x] Registrar alimento de Insumos no cambia `cantidadEnBodega`.
 
 **Respaldo**
 
-- [ ] Exportar, borrar los datos del sitio e importar restaura lotes, movimientos, revisiones, huevos, alimento, tareas, aplicaciones y fotos idénticos.
-- [ ] Importar un respaldo de versión 3 cambia insumos, árboles y huerta, y deja intactos los animales con sus tareas, aplicaciones y fotos.
-- [ ] Importar un respaldo de versión 1 o 2 no cambia los animales ni la huerta.
-- [ ] El CSV de animales abre en Excel (Colombia) con columnas y tildes correctas, e incluye los lotes terminados.
+- [x] Exportar, borrar los datos del sitio e importar restaura lotes, movimientos, revisiones, huevos, alimento, tareas, aplicaciones y fotos idénticos.
+- [x] Importar un respaldo de versión 3 cambia insumos, árboles y huerta, y deja intactos los animales con sus tareas, aplicaciones y fotos.
+- [x] Importar un respaldo de versión 1 o 2 no cambia los animales ni la huerta.
+- [x] El CSV de animales abre en Excel (Colombia) con columnas y tildes correctas, e incluye los lotes terminados.
 
 **Sin regresiones**
 
-- [ ] Insumos, Árboles y Huerta se ven y se comportan igual que antes.
-- [ ] `N` crea un lote cuando se está en Animales.
-- [ ] En 390 px de ancho, la pantalla, la ficha y los formularios se usan sin desplazamiento horizontal.
-- [ ] `pruebas/index.html` pasa completo y ningún archivo de `js/` supera las 300 líneas.
+- [x] Insumos, Árboles y Huerta se ven y se comportan igual que antes.
+- [x] `N` crea un lote cuando se está en Animales.
+- [x] En 390 px de ancho, la pantalla, la ficha y los formularios se usan sin desplazamiento horizontal.
+- [x] `pruebas/index.html` pasa completo y ningún archivo de `js/` supera las 300 líneas.
 
 ## Decisiones
 

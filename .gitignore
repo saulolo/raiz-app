@@ -9,6 +9,7 @@ raiz-respaldo-*.json
 raiz-insumos-*.csv
 raiz-arboles-*.csv
 raiz-huerta-*.csv
+raiz-animales-*.csv
 
 # --- Fotos de la finca (solo en local) ---
 # Las fotos de insumos y árboles se quedan en el equipo, no en el repositorio.

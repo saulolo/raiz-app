@@ -1,15 +1,16 @@
 /* js/datos/base.js
-   Base IndexedDB "raiz" v3 (los almacenes están en ALMACENES) con API genérica. Si IndexedDB no abre, usa memoria. */
+   Base IndexedDB "raiz" v4 (los almacenes están en ALMACENES) con API genérica. Si IndexedDB no abre, usa memoria. */
 (function (Raiz) {
   "use strict";
 
   const BASE_NOMBRE = "raiz";
-  const BASE_VERSION = 3;
+  const BASE_VERSION = 4;
   // almacén: keyPath
   const ALMACENES = {
     insumos: "codigo", fotos: "id", ajustes: "clave",                                                  // v1 (SPEC 01)
     arboles: "codigo", revisiones: "id", aplicaciones: "id",                                           // v2 (SPEC 03)
-    camas: "codigo", cultivos: "codigo", revisionesCultivo: "id", cosechas: "id", tareas: "codigo"     // v3 (SPEC 04)
+    camas: "codigo", cultivos: "codigo", revisionesCultivo: "id", cosechas: "id", tareas: "codigo",    // v3 (SPEC 04)
+    lotes: "codigo", movimientos: "id", revisionesLote: "id", posturas: "id", alimentos: "id"          // v4 (SPEC 05)
   };
 
   let baseDatos = null;      // IDBDatabase cuando IndexedDB funciona

@@ -1,8 +1,8 @@
 # Raíz
 
-App para llevar la finca: insumos, árboles, huerta, gallinas, aplicaciones, cronograma y visitas. Funciona en el computador o el celular, **sin internet y sin instalar nada**.
+App para llevar la finca: insumos, árboles, huerta, animales, aplicaciones, cronograma y visitas. Funciona en el computador o el celular, **sin internet y sin instalar nada**.
 
-> Estado actual: los módulos **Insumos**, **Árboles** y **Huerta** y la pantalla **Respaldo y ajustes** están completos. Los demás módulos dicen "Próximamente" y llegarán en próximas versiones.
+> Estado actual: los módulos **Insumos**, **Árboles**, **Huerta** y **Animales** y la pantalla **Respaldo y ajustes** están completos. Los demás módulos dicen "Próximamente" y llegarán en próximas versiones.
 
 ## Cómo abrirla
 
@@ -10,7 +10,7 @@ App para llevar la finca: insumos, árboles, huerta, gallinas, aplicaciones, cro
 2. Haz **doble clic en `index.html`**.
 3. Se abre en el navegador. Usa **Chrome o Edge**.
 
-La primera vez, la app carga sola los 23 insumos (INS-01 a INS-23) y los 14 frutales de la finca (ARB-01 a ARB-14). Si ya la usabas con tus insumos, los árboles se agregan sin cambiar nada de lo tuyo. La huerta empieza vacía: la llenas tú. A partir de ahí, todo lo que cambies queda guardado en ese navegador.
+La primera vez, la app carga sola los 23 insumos (INS-01 a INS-23) y los 14 frutales de la finca (ARB-01 a ARB-14). Si ya la usabas con tus insumos, los árboles se agregan sin cambiar nada de lo tuyo. La huerta y los animales empiezan vacíos: los llenas tú. A partir de ahí, todo lo que cambies queda guardado en ese navegador.
 
 > Consejo: guarda la página en favoritos para abrirla rápido.
 
@@ -28,7 +28,7 @@ La primera vez, la app carga sola los 23 insumos (INS-01 a INS-23) y los 14 frut
 | 2 | Insumos | Lista |
 | 3 | Árboles | Lista |
 | 4 | Huerta | Lista |
-| 5 | Animales | Próximamente |
+| 5 | Animales | Lista |
 | 6 | Aplicaciones | Próximamente |
 | 7 | Cronograma | Próximamente |
 | 8 | Visitas | Próximamente |
@@ -187,13 +187,77 @@ Con **+ Tarea** escribes lo que no quieres olvidar, para toda la huerta, una cam
 
 En la ficha de la cama, **Dar de baja**. Primero hay que terminar sus cultivos. La cama queda al final de la pantalla y se puede **Reactivar**.
 
+## Animales
+
+Los animales se llevan por **lotes**: un grupo de la misma especie que manejas junto, como las gallinas del galpón. Un animal solo también es un lote.
+
+### Empezar
+
+1. Toca **Crear el primer lote**, o usa **+ Nuevo lote** o la tecla `N`.
+2. Escribe el nombre, la especie y cuántos animales hay y cómo llegaron (compra, nacimiento, ya estaban…). Si la especie no está en la lista, elige **Otra** y escribe cuál.
+3. Marca **Anotar huevos** si quieres llevar la postura. Viene marcado en las aves y se puede cambiar: las pollitas todavía no ponen.
+
+La app asigna sola los códigos (`LOT-01`, `TAN-01`…). La cantidad no se escribe a mano: sale de las entradas y salidas.
+
+### Lo que toca hacer
+
+Arriba sale lo atrasado, lo de hoy y lo de los próximos 7 días, cada cosa con su botón: **Anotar**, **Aplicar**, **Revisar** o **Hecha**. Un lote urgente sin nada para hoy sale de primero.
+
+El número ámbar junto a **Animales** en el menú cuenta los lotes con alguna alerta (urgente, revisión, próxima dosis o tarea que ya toca) y las tareas de todos los animales que ya tocan. Los huevos sin anotar salen en la lista, pero **no suman** al número.
+
+### Entradas, salidas y traslados
+
+En la ficha del lote, **Entrada o salida**. Elige qué pasó y el tipo: compra, nacimiento, muerte, venta, consumo en casa…
+
+- **Traslado:** pasa animales a otro lote activo de la misma especie. Si el lote que los recibe no existe, créalo antes.
+- No deja sacar más animales de los que había ese día.
+- Si la salida deja el lote en cero, viene marcado **Terminar el lote**.
+- Eliminar un registro que dejaría días con animales de menos no se permite: hay que eliminar antes las salidas que vienen después.
+
+### Huevos
+
+**Anotar huevos**, la cantidad y **Guardar**. Los rotos van incluidos en la cantidad. Si ese día ya estaba anotado, el formulario trae los datos y los corrige.
+
+La ficha muestra los de hoy, el **porcentaje de postura** (huevos del día entre los animales de ese día), el **promedio de 7 días** (de los días anotados) y el total del mes.
+
+### Revisar
+
+Funciona como en Árboles. En vez de plagas se marcan **problemas** (respiratorio, diarrea, picaje…) y cuántos animales están afectados. La app no diagnostica. La próxima revisión se propone según la prioridad: **urgente** al día siguiente, **alta** a los 3 días y **normal** a los 7.
+
+### Vacunas y tratamientos
+
+En la ficha, **Aplicar**. Elige la clase (vacuna, desparasitante, medicamento…) y un insumo o el nombre del producto.
+
+- La dosis usada la escribes tú. La app solo muestra la de la etiqueta.
+- **Días sin consumir huevos** y **días sin consumir carne:** escribe los de la etiqueta o los que dio el veterinario. La app no los calcula. Mientras duren, la ficha dice **"No consumir huevos hasta el…"** y avisa al anotar huevos o al vender, consumir o regalar animales. Si trasladas animales, el retiro va con ellos.
+- **Próxima dosis:** ese día sale el recordatorio. Se quita al aplicar de nuevo el mismo producto, o con **Ya no toca** en el historial.
+- Esto **no descuenta** de la bodega.
+
+### Alimento
+
+En la ficha, **Alimento**, con tres opciones:
+
+- **Entró alimento:** los kilos que llegaron.
+- **Quedan X kg:** lo que queda al terminar ese día, para corregir la cuenta.
+- **Cambiar la ración:** los kilos al día para todo el lote. Los días anteriores siguen con la ración que tenían.
+
+Con eso la app estima lo que queda y **hasta cuándo alcanza**. Es un estimado: descuenta la ración de cada día, no lo que se comen de verdad. No descuenta de la bodega ni avisa cuando se acaba; si quieres un recordatorio, crea una tarea.
+
+### Tareas
+
+Con **+ Tarea** escribes lo que no quieres olvidar, para todos los animales o para un lote. Funcionan igual que en la huerta, y cada módulo tiene las suyas.
+
+### Terminar un lote
+
+En la ficha, **Terminar lote**. Si todavía tiene animales, primero registra la salida (o elige **Registrado por error**). El lote sale de la pantalla principal y de los recordatorios, conserva su historial y queda en **Lotes terminados**, al final. Se puede **Reabrir**.
+
 ## Atajos de teclado
 
 | Tecla | Qué hace |
 | --- | --- |
 | `1` … `8` | Cambia de módulo |
 | `/` | Va a la búsqueda: de árboles si estás en Árboles, de la huerta si estás en Huerta, de insumos en las demás pantallas |
-| `N` | Nuevo árbol si estás en Árboles, nuevo cultivo si estás en Huerta, nuevo insumo en las demás pantallas |
+| `N` | Nuevo árbol si estás en Árboles, nuevo cultivo si estás en Huerta, nuevo lote si estás en Animales, nuevo insumo en las demás pantallas |
 | `Esc` | Cierra la ficha, el formulario o la ventana abierta |
 
 Mientras escribes en un campo, los atajos no funcionan (salvo `Esc`). Así, escribir "2" en la búsqueda no te saca de la pantalla.
@@ -215,7 +279,7 @@ Dentro del **navegador** de ese equipo, no en un archivo ni en internet. Por eso
 2. Toca **Exportar respaldo JSON**. Se descarga `raiz-respaldo-AAAA-MM-DD.json`.
 3. Guarda ese archivo **junto con la carpeta `fotos/`** (por ejemplo en una memoria USB o en la nube).
 
-El respaldo trae todos los insumos, los árboles con sus revisiones y tratamientos, la huerta completa, las fotos que subiste desde la app y los ajustes. Las fotos de la carpeta `fotos/` no van dentro del archivo: por eso hay que copiar la carpeta también.
+El respaldo trae todos los insumos, los árboles con sus revisiones y tratamientos, la huerta y los animales completos, las fotos que subiste desde la app y los ajustes. Las fotos de la carpeta `fotos/` no van dentro del archivo: por eso hay que copiar la carpeta también.
 
 ### Restaurar un respaldo
 
@@ -230,8 +294,9 @@ El respaldo trae todos los insumos, los árboles con sus revisiones y tratamient
 
 Los respaldos viejos también sirven, y no tocan lo que todavía no existía cuando los hiciste:
 
-- **De antes del módulo Huerta:** cambian los insumos, los árboles y los ajustes, y dejan tu huerta como está.
-- **De antes del módulo Árboles:** cambian los insumos y los ajustes, y dejan tus árboles y tu huerta como están.
+- **De antes del módulo Animales:** cambian los insumos, los árboles, la huerta y los ajustes, y dejan tus animales como están.
+- **De antes del módulo Huerta:** cambian los insumos, los árboles y los ajustes, y dejan tu huerta y tus animales como están.
+- **De antes del módulo Árboles:** cambian los insumos y los ajustes, y dejan tus árboles, tu huerta y tus animales como están.
 
 La app **no combina** respaldos. Si la usas en dos equipos, al importar queda solo lo del archivo.
 
@@ -242,6 +307,7 @@ Para volver al estado inicial, importa un respaldo de esa época.
 - **Exportar insumos CSV** descarga `raiz-insumos-AAAA-MM-DD.csv`.
 - **Exportar árboles CSV** descarga `raiz-arboles-AAAA-MM-DD.csv`, con cómo está cada árbol hoy, también los dados de baja. El historial completo va en el respaldo JSON.
 - **Exportar huerta CSV** descarga `raiz-huerta-AAAA-MM-DD.csv`, con una fila por cultivo, también los terminados, y lo cosechado en total.
+- **Exportar animales CSV** descarga `raiz-animales-AAAA-MM-DD.csv`, con una fila por lote, también los terminados: cantidad, entradas y salidas por tipo, estado, huevos de 7 y 30 días y ración. El detalle de cada día va en el respaldo JSON.
 
 Ábrelos con doble clic en Excel. No incluyen fotos. Sirven para consultar o imprimir; los cambios en Excel no vuelven a la app.
 
@@ -257,7 +323,9 @@ Define cuántos días antes del vencimiento un insumo sale "por vencer". Va de 1
 | El aviso dice "Cierra las otras pestañas de Raíz y recarga" | Hay otra pestaña abierta con la versión anterior. Ciérrala y recarga esta. |
 | No aparecen mis insumos o mis árboles | ¿Es el mismo navegador y el mismo equipo de siempre? Si no, importa tu último respaldo. |
 | No aparece un cultivo que ya terminó | Está en el filtro **Terminados** y en **Antes hubo** de su cama. |
-| Una ficha muestra un frasco o un arbolito en vez de la foto | Falta el archivo en `fotos/insumos/` o `fotos/arboles/` con ese código, o la carpeta no se copió junto con la app. |
+| No aparece un lote que ya terminó | Está en **Lotes terminados**, al final de Animales. |
+| No me deja eliminar una entrada de animales | Sin ella, algún día quedarían animales de menos. Elimina antes las salidas o traslados que vienen después. |
+| Una ficha muestra un frasco, un arbolito o un ícono de animal en vez de la foto | Falta el archivo en `fotos/insumos/` o `fotos/arboles/` con ese código, o la carpeta no se copió junto con la app. |
 | Cambié un archivo de `datos/` y la app no muestra el cambio | Esos archivos solo se usan la primera vez. Haz el cambio desde la app (Editar). |
 
 ## Carpetas

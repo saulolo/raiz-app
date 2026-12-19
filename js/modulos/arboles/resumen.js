@@ -1,11 +1,11 @@
 /* js/modulos/arboles/resumen.js
    Franja de resumen de Árboles: cuántos árboles activos están bueno, regular o malo (según su última revisión) y cuántos tienen
-   alerta. Cada tarjeta filtra la lista al tocarla, con los mismos controles de la barra de filtros. */
+   alerta, y una barra con los árboles de cada especie. Cada tarjeta y cada especie filtra la lista, con los mismos controles de los filtros. */
 (function (Raiz) {
   "use strict";
   const { $ } = Raiz.utilidades;
-  const { htmlTarjetasResumen, montarResumen, marcarResumen, vieneDelModulo } = Raiz.componentes;
-  const { ESTADOS } = Raiz.arboles.modelo;
+  const { htmlTarjetasResumen, htmlBarraResumen, montarResumen, marcarResumen, vieneDelModulo } = Raiz.componentes;
+  const { ESTADOS, contarPorEspecie } = Raiz.arboles.modelo;
   const { estado } = Raiz.arboles;
 
   const TONOS = { bueno: "bien", regular: "aviso", malo: "alerta" };
@@ -25,6 +25,8 @@
           { clave: "alerta", etiqueta: "Con alerta", valor: conAlerta, tono: conAlerta ? "alerta" : "bien",
             ayuda: "Urgentes, o con una tarea atrasada o para hoy" }
         ])}
+        ${htmlBarraResumen(contarPorEspecie(filas).map(({ especie, etiqueta, total }) =>
+          ({ clave: especie, etiqueta, valor: total, clase: `esp-${especie}` })), "Árboles por especie")}
       </section>`;
   }
 
@@ -34,13 +36,20 @@
       animar: !vieneDelModulo("arboles"),
       alTarjeta(clave) {
         if (clave === "alerta") return $("#solo-alerta-arboles", contenedor).click();
-        $(`[data-estado="${estado.filtros.estado === clave ? "todos" : clave}"]`, contenedor).click();
-      }
+        const selector = $("#filtro-estado", contenedor);
+        selector.value = estado.filtros.estado === clave ? "todos" : clave;
+        selector.dispatchEvent(new Event("change"));
+      },
+      alTramo: (especie) => $(`[data-especie="${estado.filtros.especie === especie ? "todas" : especie}"]`, contenedor).click()
     });
   }
 
-  const marcar = (contenedor) => marcarResumen(contenedor,
-    (clave) => (clave === "alerta" ? estado.filtros.soloAlerta : estado.filtros.estado === clave));
+  function marcar(contenedor) {
+    const { estado: elegido, especie, soloAlerta } = estado.filtros;
+    // Una especie que solo tiene árboles dados de baja no está en la barra
+    const enBarra = $(`[data-tramo="${especie}"]`, contenedor) ? especie : null;
+    marcarResumen(contenedor, (clave) => (clave === "alerta" ? soloAlerta : elegido === clave), enBarra);
+  }
 
   Raiz.arboles.resumen = { htmlResumen, montar, marcar };
 })(window.Raiz = window.Raiz || {});

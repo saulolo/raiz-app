@@ -4,7 +4,7 @@
   "use strict";
   const { describir, probar, esperarQue } = MiniPruebas;
   const {
-    ESPECIES, PLAGAS, ordenarRecientes, proximaRevisionSugerida, nombresPlagas, estadoBanda, aplicacionDeBanda, advertenciasInsumo, resumirArbol, tieneAlerta, textoTarea,
+    ESPECIES, PLAGAS, ordenarRecientes, nombresPlagas, estadoBanda, aplicacionDeBanda, cambiosDeBanda, advertenciasInsumo, resumirArbol, tieneAlerta,
     insumosAplicados, siguienteCodigo, validarArbol, validarRevision, validarAplicacion, validarBaja, pasaFiltros
   } = Raiz.arboles.modelo;
 
@@ -20,6 +20,7 @@
     nota: null, proximaRevision: null, creado: `${fecha}T08:00:00`, ...cambios
   });
   const resumen = (revisiones, cambiosArbol) => resumirArbol(arbol(cambiosArbol), revisiones, HOY);
+  const R = Raiz.arboles.rutina;
   const tipos = (fila) => fila.alertas.map((a) => a.tipo);
 
   // Los 14 árboles de la semilla, tal como quedan al sembrarlos
@@ -35,11 +36,30 @@
       esperarQue(numeros({})).seaIgualA([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
       esperarQue(ARBOLES_SEMILLA.every((a) => ESPECIES[a.especie] && a.plagasActivas.every((p) => PLAGAS[p]))).seaVerdadero();
     });
+    probar("las especies van en el orden pedido y conservan las claves de antes (SPEC 07)", () => {
+      esperarQue(Object.values(ESPECIES).join(", ")).sea("Aguacate, Arándano, Breva, Chirimoya, Ciruelo, Curuba, Durazno, Feijoa, Fresa, Granadilla, Guayabo, Gulupa, Limón, Lulo, Macadamia, Mandarina, Manzano, Mora, Naranjo, Níspero, Papayo, Papayuela, Pero, Pitahaya, Plátano, Tomate de árbol, Uchuva, Otra");
+      esperarQue(["limon", "naranjo", "mandarina", "guayabo", "aguacate", "lulo", "tomateDeArbol", "papayo", "platano", "otra"].every((clave) => ESPECIES[clave])).seaVerdadero();
+    });
     probar("cada árbol empieza con una revisión del inventario, del 2026-12-03 y sin banda", () => {
       esperarQue(FILAS_SEMILLA.every((f) => f.actual.fecha === "2026-12-03" && f.actual.origen === "inventario" && f.banda === null)).seaVerdadero();
     });
     probar("el árbol no guarda estado, prioridad ni plagas", () => {
       esperarQue(["estado", "prioridad", "plagasActivas", "proximaRevision", "numero"].filter((k) => k in FILAS_SEMILLA[0].arbol)).seaIgualA([]);
+    });
+    probar("cada árbol se siembra con su nombre científico, y el buscador lo encuentra (SPEC 07)", () => {
+      esperarQue(FILAS_SEMILLA.every((f) => /^[A-Z][a-z]+ (× )?[a-z]+$/.test(f.arbol.nombreCientifico))).seaVerdadero();
+      esperarQue(numeros({ texto: "persea" })).seaIgualA([8, 14]);
+    });
+    probar("el nombre científico se completa solo en los árboles del inventario que no tienen el campo (SPEC 07)", () => {
+      const viejo = (codigo, especie, extra = {}) => ({ codigo, especie, nombre: "Editado", ...extra });
+      const completos = Raiz.datos.completarNombresCientificos([
+        viejo("ARB-08", "aguacate"),
+        viejo("ARB-14", "aguacate", { nombreCientifico: null }),            // lo dejó vacío
+        viejo("ARB-13", "papayo", { nombreCientifico: "Otro nombre" }),     // lo editó
+        viejo("ARB-05", "limon"),                                           // ya es de otra especie
+        viejo("ARB-15", "aguacate")                                         // no es del inventario
+      ], ARBOLES_SEMILLA);
+      esperarQue(completos).seaIgualA([viejo("ARB-08", "aguacate", { nombreCientifico: "Persea americana" })]);
     });
     probar("los nombres van sin paréntesis y el dato pasa a notas", () => {
       esperarQue(ARBOLES_SEMILLA.some((a) => a.nombre.includes("("))).seaFalso();
@@ -57,8 +77,8 @@
       esperarQue(numeros({ texto: "arriera" })).seaIgualA([3, 5, 7, 12]);
       esperarQue(numeros({ texto: "gallinera" })).seaIgualA([10, 11]);
     });
-    probar("solo con alerta: 8 árboles el 15/12/2026, con 5, 7 y 12 urgentes", () => {
-      esperarQue(numeros({ soloAlerta: true })).seaIgualA([2, 3, 4, 5, 7, 8, 12, 14]);
+    probar("solo con alerta: los 14 el 15/12/2026, porque se revisan cada semana; 5, 7 y 12 son urgentes (SPEC 07)", () => {
+      esperarQue(numeros({ soloAlerta: true })).seaIgualA([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
       esperarQue(FILAS_SEMILLA.filter((f) => f.alertas.some((a) => a.tipo === "urgente")).map((f) => f.arbol.codigo)).seaIgualA(["ARB-05", "ARB-07", "ARB-12"]);
     });
   });
@@ -90,11 +110,6 @@
       esperarQue(fila.tarea).seaNulo();
       esperarQue(tieneAlerta(fila)).seaFalso();
     });
-    probar("próxima revisión sugerida: urgente 4, alta 7 y normal 14 días", () => {
-      esperarQue(proximaRevisionSugerida(HOY, "urgente")).sea("2026-12-19");
-      esperarQue(proximaRevisionSugerida(HOY, "alta")).sea("2026-12-22");
-      esperarQue(proximaRevisionSugerida(HOY, "normal")).sea("2026-12-29");
-    });
     probar("nombresPlagas usa el texto escrito cuando la plaga es otra", () => {
       esperarQue(nombresPlagas({ plagas: ["arriera", "otra"], otraPlaga: "Cochinilla" })).seaIgualA(["Arriera", "Cochinilla"]);
     });
@@ -117,11 +132,151 @@
       esperarQue(estadoBanda(lista)).seaIgualA({ puesta: "2026-12-01", revisada: "2026-12-01" });
       esperarQue(estadoBanda([...lista, revision("2026-12-05", { banda: "quitada" })])).seaNulo();
     });
-    probar("una banda puesta hoy se revisa el 18/12/2026 y se cambia el 14/01/2027", () => {
+    probar("una banda puesta el martes 15/12/2026 se cambia el lunes 11/01/2027, y se revisa el 28/12/2026 (SPEC 07)", () => {
       const fila = resumen([revision(HOY, { banda: "puesta", proximaRevision: "2026-12-19" })]);
-      esperarQue(textoTarea(fila.tarea)).sea("Revisar banda · 18/12/2026");
-      const tareas = Raiz.arboles.modelo.tareasArbol(fila.actual, fila.banda, HOY);
-      esperarQue(tareas.find((t) => t.tipo === "cambiarBanda").fecha).sea("2027-01-14");
+      esperarQue(R.textoTarea(fila.tarea)).sea("Revisar árbol · 19/12/2026");
+      esperarQue(fila.tareas.find((t) => t.tipo === "cambiarBanda").fecha).sea("2027-01-11");
+      esperarQue(fila.tareas.find((t) => t.tipo === "revisarBanda").fecha).sea("2026-12-28");
+    });
+  });
+
+  describir("Árboles: rutina semanal (SPEC 07)", () => {
+    const bueno = { estado: "bueno", prioridad: "normal" };
+    const aplicacion = (fecha, cambios = {}) => ({ fecha, codigoInsumo: null, labor: null, revisionId: null, ...cambios });
+    const conPlaga = (cambios = {}) => revision("2026-12-14", { plagas: ["arriera"], ...cambios });
+    const resumirCon = (revisiones, aplicaciones, cambios) => resumirArbol(arbol(cambios), revisiones, HOY, aplicaciones);
+
+    probar("la revisión general es siempre el lunes siguiente", () => {
+      for (const fecha of ["2026-12-14", "2026-12-15", "2026-12-18", "2026-12-20"]) esperarQue(R.proximaRevisionSugerida(fecha)).sea("2026-12-21");
+    });
+    probar("ritmo de las plagas: malo o urgente 3 o 4 días, regular o con plagas 8, bueno 15", () => {
+      const cada = (cambios) => R.ritmoDePlagas(revision(HOY, cambios)).texto;
+      esperarQue([cada({ estado: "malo" }), cada({ prioridad: "urgente" }), cada({ estado: "regular" }), cada({ plagas: ["pulgon"] }), cada({}), R.ritmoDePlagas(null).texto])
+        .seaIgualA(["Cada 3 o 4 días", "Cada 3 o 4 días", "Cada 8 días", "Cada 8 días", "Cada 15 días", "Cada 15 días"]);
+    });
+    probar("ritmo de la banda: con hormigas, malo o urgente 3 o 4 días, regular 8, bueno 15", () => {
+      const cada = (cambios) => R.ritmoDeBanda(revision(HOY, cambios)).texto;
+      esperarQue([cada({ plagas: ["arriera"] }), cada({ plagas: ["otrasHormigas"] }), cada({ estado: "malo" }), cada({ estado: "regular" }), cada({ plagas: ["pulgon"] }), cada({})])
+        .seaIgualA(["Cada 3 o 4 días", "Cada 3 o 4 días", "Cada 3 o 4 días", "Cada 8 días", "Cada 15 días", "Cada 15 días"]);
+    });
+    probar("próxima fecha de cada ritmo", () => {
+      const proxima = (fecha, cambios) => R.ritmoDePlagas(revision(HOY, cambios)).proxima(fecha);
+      esperarQue([proxima("2026-12-14", { estado: "malo" }), proxima("2026-12-18", { estado: "malo" })]).seaIgualA(["2026-12-18", "2026-12-21"]);
+      esperarQue([proxima("2026-12-14", { estado: "regular" }), proxima("2026-12-16", { estado: "regular" })]).seaIgualA(["2026-12-21", "2026-12-21"]);
+      esperarQue([proxima("2026-12-14", {}), proxima("2026-12-16", {}), proxima("2026-12-18", {})]).seaIgualA(["2026-12-28", "2026-12-28", "2027-01-04"]);
+    });
+    probar("una fecha que puso la app antes de la rutina pasa a la nueva; la que eligió la persona se respeta", () => {
+      const vieja = { ...bueno, fecha: "2026-12-14", proximaRevision: "2026-12-28" };
+      esperarQue(R.proximaRevisionDe(vieja)).sea("2026-12-21");
+      esperarQue(R.proximaRevisionDe({ ...vieja, proximaRevision: "2026-12-18", proximaElegida: false })).sea("2026-12-21");
+      esperarQue(R.proximaRevisionDe({ ...vieja, proximaElegida: true })).sea("2026-12-28");
+      esperarQue(R.proximaRevisionDe({ ...vieja, proximaRevision: "2026-12-30" })).sea("2026-12-30");
+      esperarQue(R.proximaRevisionDe({ ...vieja, proximaRevision: null })).seaNulo();
+    });
+    probar("lunesCercano, también al cambiar de año", () => {
+      esperarQue(["2026-12-28", "2026-12-31", "2027-01-01", "2027-01-03"].map(R.lunesCercano)).seaIgualA(["2026-12-28", "2026-12-28", "2027-01-04", "2027-01-04"]);
+      esperarQue(R.fechaConDia("2026-12-21")).sea("lunes 21/12/2026");
+    });
+    probar("fertilización: al mes de la última con un insumo FER o la labor Abono", () => {
+      const lista = [aplicacion("2026-11-16", { codigoInsumo: "FER-002" }), aplicacion("2026-11-09", { labor: "Abono" }), aplicacion("2026-12-14", { codigoInsumo: "FIT-003" })];
+      esperarQue(R.fertilizacionDe({}, lista)).seaIgualA({ ultima: "2026-11-16", proxima: "2026-12-14" });
+      esperarQue(tipos(resumirCon([], lista))).seaIgualA(["fertilizar"]);
+    });
+    probar("sin fertilización registrada, el mes corre desde que se agregó el árbol", () => {
+      esperarQue(R.fertilizacionDe({ creado: "2026-12-14T10:00:00" }, [])).seaIgualA({ ultima: null, proxima: "2027-01-11" });
+    });
+    probar("plagas: cuenta un fitosanitario o el control manual, no el fertilizante ni la banda", () => {
+      const ultima = (...aplicaciones) => resumirCon([conPlaga()], aplicaciones).manejo.ultima;
+      esperarQue(ultima(aplicacion("2026-12-12", { codigoInsumo: "FIT-003" }), aplicacion("2026-12-13", { labor: "Control manual" }))).sea("2026-12-13");
+      esperarQue(ultima(aplicacion("2026-12-12", { codigoInsumo: "FER-001" }), aplicacion("2026-12-13", { codigoInsumo: "FIT-001", revisionId: "x" }))).seaNulo();
+    });
+    probar("sin manejo registrado, el plazo corre desde que se agregó el árbol", () => {
+      const proxima = (cambios) => resumirCon([conPlaga({ plagas: [], ...cambios })], [], { creado: "2026-12-11T10:00:00" }).manejo.proxima;
+      esperarQue([proxima({ estado: "malo" }), proxima({ estado: "regular" }), proxima({})]).seaIgualA(["2026-12-14", "2026-12-14", "2026-12-28"]);
+    });
+    probar("el control químico solo se menciona en árboles malos o urgentes", () => {
+      const quimico = (cambios) => resumirCon([conPlaga(cambios)], []).manejo.quimico;
+      esperarQue([quimico({ estado: "bueno" }), quimico({ estado: "regular", prioridad: "alta" }), quimico({ estado: "malo" }), quimico({ prioridad: "urgente" })]).seaIgualA([false, false, true, true]);
+    });
+    probar("loQueSigue: primero lo que ya toca y, si no, la tarea siguiente", () => {
+      const tarea = (tipo, fecha, cuando) => ({ tipo, fecha, cuando });
+      const primera = tarea("revisarArbol", "2026-12-14", "atrasada");
+      const futura = tarea("revisarBanda", "2026-12-28", "futura");
+      esperarQue(R.loQueSigue({ tareas: [primera, tarea("manejarPlagas", HOY, "hoy"), futura] })).sea("También toca: manejar plagas");
+      esperarQue(R.loQueSigue({ tareas: [primera, futura] })).sea("Después: revisar banda, 28/12/2026");
+      esperarQue(R.loQueSigue({ tareas: [primera] })).sea("");
+    });
+  });
+
+  describir("Árboles: cuántos hay de cada especie (SPEC 07)", () => {
+    const { contarPorEspecie } = Raiz.arboles.modelo;
+    const fila = (especie, baja = null) => ({ arbol: arbol({ especie, baja }) });
+    probar("en el orden de la lista, sin las que no hay ni los dados de baja", () => {
+      const filas = [fila("limon"), fila("aguacate"), fila("limon"), fila("lulo", { fecha: HOY, motivo: "Murió" })];
+      esperarQue(contarPorEspecie(filas)).seaIgualA([{ especie: "aguacate", etiqueta: "Aguacate", total: 1 }, { especie: "limon", etiqueta: "Limón", total: 2 }]);
+    });
+    probar("suman los 14 del inventario", () => {
+      const filas = ARBOLES_SEMILLA.map((a) => ({ arbol: a }));
+      esperarQue(contarPorEspecie(filas).reduce((n, e) => n + e.total, 0)).sea(14);
+    });
+  });
+
+  describir("Árboles: lo hecho en un día (SPEC 07)", () => {
+    const { actividadDe, agruparPorDia, borrablesDeDia, planearDia } = Raiz.arboles.dia;
+    const AHORA = "2026-12-15T10:00:00";
+    const app = (id, fecha, cambios = {}) => ({ id, fecha, arbolOCultivo: "ARB-05", codigoInsumo: null, labor: null, plagaOMotivo: null, observaciones: null, revisionId: null, creado: `${fecha}T09:00:00`, ...cambios });
+    const deApp = (fecha, cambios = {}) => revision(fecha, { origen: "app", fotoId: null, ...cambios });
+    const datos = (cambios = {}) => ({ estado: "bueno", prioridad: "normal", plagas: [], otraPlaga: null, banda: null, nota: null, proximaRevision: "2026-12-21", ...cambios });
+    const planFoto = (id, fotoId) => ({ fotoId, guardar: [], eliminar: [] });
+    function planear(revisiones, aplicaciones, dia, leido) {
+      const fila = { arbol: arbol({ codigo: "ARB-05" }), revisiones: ordenarRecientes(revisiones) };
+      return planearDia(fila, dia, { fecha: HOY, revision: null, tratamientos: [], ...leido }, { aplicaciones, ahora: AHORA, planFoto });
+    }
+    const resumenPlan = ({ guardar, eliminar }) => [guardar.map((g) => `${g.almacen}:${g.registro.id}`), eliminar.map((e) => `${e.almacen}:${e.clave}`)];
+
+    probar("cada tratamiento va a su actividad", () => {
+      const casos = [{ codigoInsumo: "FIT-003" }, { labor: "Control manual" }, { codigoInsumo: "FER-001" }, { labor: "Abono" }, { labor: "Poda" }, { codigoInsumo: "DES-001" }];
+      esperarQue(casos.map(actividadDe)).seaIgualA(["plagas", "plagas", "fertilizar", "fertilizar", "labor", "labor"]);
+    });
+    probar("junta por día y la banda va con su revisión, sin repetirse", () => {
+      const r = deApp("2026-12-14", { banda: "puesta" });
+      const dias = agruparPorDia([revision("2026-12-03"), r], [app("a", "2026-12-14", { codigoInsumo: "FIT-001", revisionId: r.id }), app("b", "2026-12-14", { labor: "Control manual" }), app("c", "2026-12-10", { labor: "Poda" })]);
+      esperarQue(dias.map((d) => [d.fecha, Boolean(d.revision), d.deBanda.length, d.tratamientos.length])).seaIgualA([["2026-12-14", true, 1, 1], ["2026-12-10", false, 0, 1], ["2026-12-03", true, 0, 0]]);
+    });
+    probar("dos revisiones del mismo día: vale la última y la otra no se pierde", () => {
+      const [dia] = agruparPorDia([deApp(HOY, { id: "1", creado: `${HOY}T08:00:00` }), deApp(HOY, { id: "2", creado: `${HOY}T09:00:00` })], []);
+      esperarQue([dia.revision.id, dia.otras.map((r) => r.id)]).seaIgualA(["2", ["1"]]);
+    });
+    probar("la revisión del inventario no se borra con el día", () => {
+      const [dia] = agruparPorDia([revision("2026-12-03", { origen: "inventario" })], [app("a", "2026-12-03", { labor: "Poda" })]);
+      const { revisiones, aplicaciones } = borrablesDeDia(dia);
+      esperarQue([revisiones.length, aplicaciones.length]).seaIgualA([0, 1]);
+    });
+    probar("registrar crea la revisión, el Sáfertac de la banda y los tratamientos, cada uno con su código", () => {
+      const plan = planear([], [], null, { revision: datos({ banda: "puesta" }), tratamientos: [
+        { clave: "plagas", original: null, marcado: true, datos: { labor: "Control manual" } }, { clave: "fertilizar", original: null, marcado: true, datos: { labor: "Abono" } }, { clave: "labor", original: null, marcado: false }] });
+      esperarQue(plan.guardar.map((g) => g.almacen)).seaIgualA(["revisiones", "aplicaciones", "aplicaciones", "aplicaciones"]);
+      esperarQue(new Set(plan.guardar.map((g) => g.registro.id)).size).sea(4);
+      esperarQue([plan.guardar[0].registro.proximaElegida, plan.guardar[1].registro.codigoInsumo, plan.eliminar.length]).seaIgualA([false, "FIT-001", 0]);
+    });
+    probar("registrar otra vez el mismo día completa esa revisión, sin perder la nota ni la banda puesta", () => {
+      const r = deApp(HOY, { id: "r", banda: "puesta", nota: "uno" });
+      const ligada = app("a", HOY, { codigoInsumo: "FIT-001", revisionId: "r", observaciones: "Banda puesta" });
+      const plan = planear([r], [ligada], null, { revision: datos({ estado: "regular", banda: "bien" }) });
+      esperarQue(resumenPlan(plan)).seaIgualA([["revisiones:r", "aplicaciones:a"], []]);
+      const { estado, nota, banda } = plan.guardar[0].registro;
+      esperarQue([estado, nota, banda]).seaIgualA(["regular", "uno", "puesta"]);
+    });
+    probar("corregir un día: lo desmarcado se borra y la fecha nueva vale para todo", () => {
+      const r = deApp("2026-12-14", { id: "r", banda: "puesta", fotoId: "revision:r" });
+      const aplicaciones = [app("a", "2026-12-14", { codigoInsumo: "FIT-001", revisionId: "r", observaciones: "Banda puesta" }), app("b", "2026-12-14", { labor: "Abono" }), app("c", "2026-12-14", { labor: "Poda" })];
+      const [dia] = agruparPorDia([r], aplicaciones);
+      const tratamiento = (original, marcado) => ({ clave: actividadDe(original), original, marcado, datos: { labor: original.labor } });
+      const movido = planear([r], aplicaciones, dia, { revision: datos({ banda: "puesta" }), tratamientos: [tratamiento(aplicaciones[1], true), tratamiento(aplicaciones[2], false)] });
+      esperarQue(resumenPlan(movido)).seaIgualA([["revisiones:r", "aplicaciones:a", "aplicaciones:b"], ["aplicaciones:c"]]);
+      esperarQue(movido.guardar.every((g) => g.registro.fecha === HOY)).seaVerdadero();
+      const sinRevision = planear([r], aplicaciones, dia, { tratamientos: [tratamiento(aplicaciones[1], true), tratamiento(aplicaciones[2], true)] });
+      esperarQue(resumenPlan(sinRevision)[1]).seaIgualA(["revisiones:r", "aplicaciones:a", "fotos:revision:r"]);
     });
   });
 
@@ -134,6 +289,19 @@
         esperarQue(a.dosisUsada).seaNulo();
       }
       esperarQue(INSUMOS_SEMILLA.find((i) => i.codigo === conBanda("puesta").codigoInsumo).nombre).sea("Sáfertac");
+    });
+    probar("al editar la revisión, su tratamiento la sigue (SPEC 07)", () => {
+      const r = (banda, fecha = HOY) => ({ id: "ARB-05:x", codigoArbol: "ARB-05", fecha, banda, creado: "2026-12-15T10:00:00" });
+      const ligada = { ...conBanda("puesta"), dosisUsada: "20 cm" };
+      const { guardar, eliminar } = cambiosDeBanda(r("puesta"), r("cambiada", "2026-12-10"), [ligada]);
+      esperarQue(guardar).seaIgualA([{ ...ligada, fecha: "2026-12-10", observaciones: "Banda cambiada" }]);
+      esperarQue(eliminar).seaIgualA([]);
+      const corregida = { ...ligada, fecha: "2026-12-12", observaciones: "Con brocha" };
+      esperarQue(cambiosDeBanda(r("puesta"), r("cambiada", "2026-12-10"), [corregida]).guardar).seaIgualA([corregida]);
+      esperarQue(cambiosDeBanda(r("puesta"), r(null), [ligada])).seaIgualA({ guardar: [], eliminar: [ligada] });
+      esperarQue(cambiosDeBanda(r(null), r("puesta"), [])).seaIgualA({ guardar: [conBanda("puesta")], eliminar: [] });
+      // El tratamiento ya se había borrado a mano: corregir otra cosa no lo revive
+      esperarQue(cambiosDeBanda(r("puesta"), r("puesta"), [])).seaIgualA({ guardar: [], eliminar: [] });
     });
     probar("revisarla, quitarla o no tocarla no crea nada", () => {
       esperarQue(["bien", "quitada", null].map(conBanda)).seaIgualA([null, null, null]);
@@ -170,19 +338,15 @@
       esperarQue(resumen([revision("2026-12-03", { prioridad: "urgente", proximaRevision: "2026-12-10" })]).alertas.map((a) => a.grave)).seaIgualA([true, true]);
       esperarQue(resumen([revision("2026-12-03", { proximaRevision: HOY })]).alertas.map((a) => a.grave)).seaIgualA([false]);
     });
-    probar("la banda alerta a los 3 días sin mirarla, no a los 2", () => {
-      esperarQue(tipos(resumen([revision("2026-12-12", { banda: "puesta" })]))).seaIgualA(["revisarBanda"]);
-      esperarQue(tipos(resumen([revision("2026-12-13", { banda: "puesta" })]))).seaIgualA([]);
-    });
-    probar("a los 30 días pide cambiarla y ya no pide revisarla", () => {
+    probar("pide cambiar la banda el lunes más cercano a los 30 días, y entonces ya no pide revisarla", () => {
       esperarQue(tipos(resumen([revision("2026-11-15", { banda: "puesta" })]))).seaIgualA(["cambiarBanda"]);
-      esperarQue(tipos(resumen([revision("2026-11-16", { banda: "puesta" })]))).seaIgualA(["revisarBanda"]);
+      esperarQue(tipos(resumen([revision("2026-11-19", { banda: "puesta" })]))).seaIgualA(["revisarBanda"]);
     });
-    probar("en un empate gana cambiar banda y luego revisar árbol", () => {
-      const cambiar = resumen([revision("2026-11-15", { banda: "puesta", proximaRevision: HOY })]);
+    probar("en un empate gana cambiar banda, luego revisar árbol y luego fertilizar", () => {
+      const cambiar = resumen([revision("2026-11-15", { banda: "puesta", proximaRevision: "2026-12-14" })]);
       esperarQue(cambiar.tarea.tipo).sea("cambiarBanda");
-      const revisar = resumen([revision("2026-12-12", { banda: "puesta", proximaRevision: HOY })]);
-      esperarQue(revisar.tarea.tipo).sea("revisarArbol");
+      const revisar = resumirArbol(arbol(), [revision("2026-12-01", { proximaRevision: "2026-12-14" })], HOY, [{ fecha: "2026-11-16", labor: "Abono", codigoInsumo: null }]);
+      esperarQue(revisar.tareas.map((t) => t.tipo)).seaIgualA(["revisarArbol", "fertilizar"]);
     });
     probar("un árbol dado de baja no tiene alertas ni tarea", () => {
       const fila = resumen([revision("2026-12-03", { prioridad: "urgente", proximaRevision: "2026-12-07" })], { baja: { fecha: HOY, motivo: "Se secó" } });

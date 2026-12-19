@@ -7,7 +7,7 @@
   const { formatearFecha } = Raiz.fechas;
   const { confirmar } = Raiz.ui;
   const { navegar } = Raiz.router;
-  const { htmlFoto, lineaHistorial, botonEliminar, textoVacio, historialAplicaciones, enlaceInsumo } = Raiz.componentes;
+  const { htmlFoto, lineaHistorial, botonEliminar, enlaceEditar, botonesHistorial, textoVacio, historialAplicaciones, enlaceInsumo } = Raiz.componentes;
   const { TIPOS_MOVIMIENTO, CLASES_APLICACION, nombresProblemas, totalesPorTipo, nombreProducto } = Raiz.animales.modelo;
   const { porcentajePostura } = Raiz.animales.produccion;
   const { eliminarRevision, eliminarAplicacion, eliminarPostura, eliminarAlimento } = Raiz.animales.repositorio;
@@ -42,9 +42,12 @@
     return { texto: `Traslado ${entra ? "desde" : "a"} <a href="${hrefLote(otro)}">${escaparHtml(lotes.has(otro) ? lotes.get(otro).nombre : otro)}</a>`, entra };
   }
 
-  // El inicial no se elimina (el lote quedaría sin origen), ni un traslado con el otro lote terminado
+  // El inicial no se elimina (el lote quedaría sin origen), ni un traslado con el otro lote terminado. Editar sigue la misma regla
   const movimientoEliminable = (m, lotes) => !m.inicial
     && (m.tipo !== "traslado" || [m.codigoLote, m.loteDestino].every((c) => lotes.has(c) && !lotes.get(c).cierre));
+
+  // El inicial se corrige en el formulario del lote, que es donde se escribió
+  const hrefEditarMovimiento = (m, codigo) => (m.inicial ? `${hrefLote(codigo)}/editar` : `${hrefLote(codigo)}/mover/${encodeURIComponent(m.id)}`);
 
   function historialMovimientos(codigo, movimientos, lotes, { soloLectura = false } = {}) {
     if (!movimientos.length) return textoVacio("Todavía no hay entradas ni salidas.");
@@ -60,7 +63,9 @@
               <span>${texto}</span>
               <strong>${entra ? "+" : "−"}${textoNumero(m.cantidad)}</strong>
               ${m.inicial ? `<span class="historial-origen">Inicio del lote</span>` : ""}
-              ${!soloLectura && movimientoEliminable(m, lotes) ? botonEliminar("data-eliminar-movimiento", m.id, `el registro del ${formatearFecha(m.fecha)}`) : ""}
+              ${soloLectura ? "" : botonesHistorial(
+                m.inicial || movimientoEliminable(m, lotes) ? enlaceEditar(hrefEditarMovimiento(m, codigo), `el registro del ${formatearFecha(m.fecha)}`) : "",
+                movimientoEliminable(m, lotes) ? botonEliminar("data-eliminar-movimiento", m.id, `el registro del ${formatearFecha(m.fecha)}`) : "")}
             </div>
             ${lineaHistorial("Causa", m.causa)}
             ${lineaHistorial("Valor", enPesos(m.valorCop))}
@@ -79,7 +84,9 @@
         <div class="historial-encabezado">
           <strong>${formatearFecha(p.fecha)}</strong>
           <span>${contar(p.cantidad, "huevo", "huevos")}${p.rotos ? ` (${contar(p.rotos, "roto", "rotos")})` : ""}${porcentaje === null ? "" : ` · ${porcentaje} %`}</span>
-          ${soloLectura ? "" : botonEliminar("data-eliminar-postura", p.id, `los huevos del ${formatearFecha(p.fecha)}`)}
+          ${soloLectura ? "" : botonesHistorial(
+            enlaceEditar(`${hrefLote(p.codigoLote)}/huevos/${encodeURIComponent(p.id)}`, `los huevos del ${formatearFecha(p.fecha)}`),
+            botonEliminar("data-eliminar-postura", p.id, `los huevos del ${formatearFecha(p.fecha)}`))}
         </div>
         ${nota(p.nota)}
       </li>`;
@@ -112,7 +119,9 @@
               <strong>${formatearFecha(a.fecha)}</strong>
               <span>${a.tipo === "conteo" ? "Quedaban" : "Entraron"} ${textoNumero(a.kg)} kg</span>
               ${a.tipo === "conteo" ? "" : a.codigoInsumo ? enlaceInsumo(a.codigoInsumo, insumos) : `<span>${escaparHtml(a.producto)}</span>`}
-              ${soloLectura ? "" : botonEliminar("data-eliminar-alimento", a.id, `el registro de alimento del ${formatearFecha(a.fecha)}`)}
+              ${soloLectura ? "" : botonesHistorial(
+                enlaceEditar(`${hrefLote(a.codigoLote)}/alimento/${encodeURIComponent(a.id)}`, `el registro de alimento del ${formatearFecha(a.fecha)}`),
+                botonEliminar("data-eliminar-alimento", a.id, `el registro de alimento del ${formatearFecha(a.fecha)}`))}
             </div>
             ${lineaHistorial("Valor", enPesos(a.valorCop))}
             ${nota(a.nota)}
@@ -126,6 +135,7 @@
   const historialSalud = (aplicaciones, insumos, { soloLectura = false, pendientes = new Set() } = {}) => historialAplicaciones(aplicaciones, insumos, {
     vacio: "Todavía no hay vacunas ni tratamientos.",
     queEs: "la aplicación",
+    hrefEditar: (a) => `${hrefLote(a.arbolOCultivo)}/aplicacion/${encodeURIComponent(a.id)}`,
     etiqueta: (a) => CLASES_APLICACION[a.clase] || "",
     eliminable: () => !soloLectura,
     acciones: (a) => (!soloLectura && pendientes.has(a.id)
@@ -143,7 +153,9 @@
               <strong>${formatearFecha(r.fecha)}</strong>
               ${etiquetasEstado({ actual: r })}
               ${r.origen === "alta" ? `<span class="historial-origen">Inicio del lote</span>` : ""}
-              ${r.origen === "app" && !soloLectura ? botonEliminar("data-eliminar-revision", r.id, `la revisión del ${formatearFecha(r.fecha)}`) : ""}
+              ${soloLectura ? "" : botonesHistorial(
+                enlaceEditar(`${hrefLote(lote.codigo)}/revisar/${encodeURIComponent(r.id)}`, `la revisión del ${formatearFecha(r.fecha)}`),
+                r.origen === "app" ? botonEliminar("data-eliminar-revision", r.id, `la revisión del ${formatearFecha(r.fecha)}`) : "")}
             </div>
             ${lineaHistorial("Problemas", nombresProblemas(r).join(", ") || "Sin problemas")}
             ${lineaHistorial("Animales afectados", r.afectados)}
@@ -188,6 +200,6 @@
   }
 
   Raiz.animales.historial = {
-    textoNumero, historialMovimientos, historialPosturas, historialAlimentos, historialSalud, historialRevisiones, confirmarEliminar, montarEliminar
+    textoNumero, movimientoEliminable, historialMovimientos, historialPosturas, historialAlimentos, historialSalud, historialRevisiones, confirmarEliminar, montarEliminar
   };
 })(window.Raiz = window.Raiz || {});

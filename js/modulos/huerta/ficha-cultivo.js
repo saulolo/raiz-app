@@ -38,7 +38,7 @@
       ...(etapa === "semillero" ? [dato("Trasplante esperado", fechaODato(cultivo.trasplanteEsperado))] : []),
       ...(cultivo.fechaTrasplante ? [dato("Trasplante", formatearFecha(cultivo.fechaTrasplante))] : []),
       dato("Próxima cosecha", fechaODato(cultivo.proximaCosecha)),
-      dato("Notas", cultivo.notas, { ancho: true })
+      dato("Notas", cultivo.notas, { texto: true })
     ]);
   }
 

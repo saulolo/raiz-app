@@ -23,8 +23,17 @@
     urls.delete(id);
   }
 
+  // Lo que hay que escribir para cambiar la foto de un registro que ya existe. cambio: null | { blob } | { quitar: true }.
+  // → { fotoId, guardar, eliminar }: las listas van a cambiarVarios, junto con el registro
+  function planearCambioDeFoto(id, fotoIdActual, cambio, fecha) {
+    if (!cambio) return { fotoId: fotoIdActual, guardar: [], eliminar: [] };
+    if (fotoIdActual) olvidarUrlFoto(fotoIdActual);
+    if (cambio.blob) return { fotoId: id, guardar: [{ almacen: "fotos", registro: { id, blob: cambio.blob, fecha } }], eliminar: [] };
+    return { fotoId: null, guardar: [], eliminar: fotoIdActual ? [{ almacen: "fotos", clave: fotoIdActual }] : [] };
+  }
+
   // Al importar un respaldo las fotos pueden cambiar con el mismo id: se descartan todas las URLs
   alReemplazarTodo(() => Array.from(urls.keys()).forEach(olvidarUrlFoto));
 
-  Object.assign(Raiz.datos, { urlFotoGuardada, olvidarUrlFoto });
+  Object.assign(Raiz.datos, { urlFotoGuardada, olvidarUrlFoto, planearCambioDeFoto });
 })(window.Raiz = window.Raiz || {});

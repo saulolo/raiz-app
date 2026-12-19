@@ -77,6 +77,64 @@
   background: var(--hoja-claro);
 }
 
+/* ---------- Foto ampliada ---------- */
+/* Encima del panel (40) y debajo del modal (60). Tamaño y posición los pone foto-ampliada.js */
+.foto-flotante {
+  position: fixed;
+  z-index: 50;
+  border-radius: var(--radio);
+  background: var(--superficie);
+  box-shadow: 0 2px 6px rgba(46, 42, 36, .18), 0 12px 36px rgba(46, 42, 36, .28);
+  overflow: hidden;
+  user-select: none;
+  animation: entrar-foto .12s ease-out;
+}
+.foto-flotante.solo-ver { pointer-events: none; }
+.foto-flotante img { display: block; width: 100%; height: 100%; }
+.foto-flotante:not(.con-zoom) img { cursor: zoom-in; }
+/* Pantalla completa: encima de todo, también del aviso fijo (100) */
+.visor-foto {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(20, 17, 13, .94);
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  animation: entrar-foto .15s ease-out;
+}
+.visor-foto img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.visor-foto:not(.con-zoom) img { cursor: zoom-in; }
+.con-zoom > img { cursor: grab; }
+.arrastrando.con-zoom > img { cursor: grabbing; }
+.foto-grande.foto-insumo, .miniatura.foto-insumo { cursor: zoom-in; }
+.visor-foto-cerrar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(20, 17, 13, .7);
+  color: var(--superficie);
+  cursor: pointer;
+}
+.visor-foto-cerrar:focus-visible { outline: 2px solid var(--superficie); outline-offset: 2px; }
+body.con-visor { overflow: hidden; }
+@keyframes entrar-foto { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .foto-flotante, .visor-foto { animation: none; }
+}
+
 /* ---------- Interruptor ("Solo con alerta") ---------- */
 .interruptor {
   display: inline-flex;
@@ -158,6 +216,8 @@
   padding: 0;
   border: 0;
 }
+/* Un grupo oculto no se muestra aunque sea una cuadrícula */
+.formulario [hidden] { display: none; }
 .formulario legend {
   grid-column: 1 / -1;
   margin-bottom: 10px;
@@ -378,6 +438,34 @@ body.con-aviso .tabla-lista th { top: var(--alto-aviso, 44px); }
   .chip-filtro { flex: none; }
 }
 
+/* Chips con ícono y color (categorías de Insumos, especies de Árboles) en su propia fila, y debajo los selectores */
+.chip-filtro-categoria { display: inline-flex; align-items: center; gap: 5px; }
+.chip-filtro-categoria .icono { width: 15px; height: 15px; color: var(--color-categoria, currentColor); }
+.chip-filtro-categoria[aria-pressed="true"] { background: var(--color-categoria, var(--texto)); }
+.chip-filtro-categoria[aria-pressed="true"] .icono { color: #fff; }
+
+.filtros-selectores { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.filtro-select { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
+.filtro-select[hidden] { display: none; }
+.filtro-select select {
+  padding: 7px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+}
+.filtro-select select:focus { outline: 2px solid var(--hoja); outline-offset: 1px; border-color: var(--hoja); }
+
+@media (max-width: 768px) {
+  /* Son el filtro principal: en el celular se acomodan en varias filas, sin desplazamiento */
+  .chips-categoria { flex-wrap: wrap; overflow-x: visible; }
+  .filtros-selectores { width: 100%; }
+  .filtro-select { flex: 1 1 140px; }
+  .filtro-select select { flex: 1; min-width: 0; }
+}
+
 /* ---------- Ficha de detalle ---------- */
 .ficha { padding: 18px 20px 28px; }
 
@@ -399,9 +487,7 @@ body.con-aviso .tabla-lista th { top: var(--alto-aviso, 44px); }
 .ficha-etiquetas { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
 .grupo-ficha {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--borde);
+  margin-top: 26px;
 }
 .grupo-ficha h3 {
   margin: 0 0 10px;
@@ -419,6 +505,22 @@ body.con-aviso .tabla-lista th { top: var(--alto-aviso, 44px); }
 .dato-ancho { grid-column: 1 / -1; }
 .dato dt { font-size: 12px; color: var(--texto-suave); margin-bottom: 2px; }
 .dato dd { margin: 0; white-space: pre-line; }
+/* Un renglón por dato: la etiqueta a la izquierda y el valor a la derecha */
+.grupo-ficha .datos-ficha { display: block; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--crema); }
+.datos-ficha .dato { display: grid; grid-template-columns: minmax(0, 36%) minmax(0, 1fr); gap: 4px 14px; align-items: baseline; padding: 10px 14px; }
+.datos-ficha .dato + .dato { border-top: 1px solid var(--borde); }
+.datos-ficha dt { margin: 0; font-size: 13px; }
+.datos-ficha dd { font-weight: 600; overflow-wrap: anywhere; }
+.datos-ficha .sin-dato { font-weight: 400; }
+/* Un párrafo: la etiqueta arriba y el texto a todo el ancho */
+.datos-ficha .dato-texto { grid-template-columns: minmax(0, 1fr); padding: 12px 14px; }
+.dato-texto dt { color: var(--tierra); font-weight: 600; }
+.datos-ficha .dato-texto dd { font-weight: 400; line-height: 1.6; }
+/* Pocos datos cortos: un recuadro por dato */
+.grupo-ficha .datos-destacados { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.datos-destacados .dato { padding: 10px 14px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--crema); }
+.datos-destacados dd { font-size: 16px; font-weight: 600; }
+.datos-destacados .sin-dato { font-size: 14px; font-weight: 400; }
 .sin-dato { color: var(--texto-suave); font-style: italic; }
 
 .ficha-pie { margin: 22px 0 0; font-size: 12px; color: var(--texto-suave); }
@@ -551,15 +653,16 @@ button.tarjeta-resumen:disabled { cursor: default; opacity: .75; }
 
 .historial,
 .insumos-aplicados { margin: 0; padding: 0; list-style: none; }
-.historial li { padding: 12px 0; border-bottom: 1px solid var(--borde); }
-.historial li:first-child { padding-top: 0; }
-.historial li:last-child { padding-bottom: 0; border-bottom: 0; }
+.historial { display: grid; gap: 10px; }
+.historial > li { min-width: 0; padding: 12px 14px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--crema); }
 .historial p { margin: 6px 0 0; }
 .historial-encabezado { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .historial-origen,
 .historial-etiqueta,
 .historial-codigo { color: var(--texto-suave); font-size: 13px; font-weight: 400; }
-.historial-nota { white-space: pre-line; }
+.historial .historial-nota { margin-top: 10px; padding-left: 10px; border-left: 3px solid var(--borde); white-space: pre-line; }
+.grupo-ficha .historial-datos { grid-template-columns: 1fr 1fr; gap: 8px 18px; margin-top: 10px; }
+.grupo-ficha .historial-datos:empty { display: none; }
 .historial a,
 .insumos-aplicados a { color: var(--hoja); font-weight: 600; }
 .foto-historial {
@@ -573,7 +676,8 @@ button.tarjeta-resumen:disabled { cursor: default; opacity: .75; }
   border-radius: var(--radio);
 }
 .foto-historial.foto-vacia { display: flex; }
-.insumos-aplicados li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 6px 0; }
+.insumos-aplicados li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 10px 14px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--crema); }
+.insumos-aplicados li + li { margin-top: 8px; }
 .ficha-botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 
 /* ---------- Formularios con botones grandes ---------- */
@@ -630,21 +734,38 @@ button.tarjeta-resumen:disabled { cursor: default; opacity: .75; }
   font-weight: 600;
 }
 .etiqueta-insumo { margin-top: 12px; padding: 14px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--crema); }
-.etiqueta-insumo .grupo-ficha { margin: 12px 0 0; padding: 0; border: 0; }
+.etiqueta-insumo .grupo-ficha { margin: 12px 0 0; }
+.etiqueta-insumo .datos-ficha { background: var(--superficie); }
 .formulario-rapido fieldset { margin: 0; }
 .formulario-rapido > .ayuda { margin: 0; font-size: 13px; }
-.historial-eliminar {
-  margin-left: auto;
-  padding: 4px 8px;
-  border: 0;
-  background: none;
-  color: var(--terracota);
+
+/* Editar y Eliminar: botones pequeños a la derecha del registro */
+.historial-botones { display: inline-flex; gap: 6px; margin-left: auto; }
+.historial-eliminar,
+.historial a.historial-editar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
   font: inherit;
   font-size: 13px;
-  text-decoration: underline;
+  font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
 }
-.historial-eliminar:focus-visible { outline: 2px solid var(--terracota); border-radius: 6px; }
+.historial a.historial-editar { color: var(--hoja); }
+.historial-eliminar { margin-left: auto; color: var(--terracota); }
+.historial-botones .historial-eliminar { margin-left: 0; }
+.historial a.historial-editar:hover { border-color: var(--hoja); background: var(--hoja-claro); }
+.historial-eliminar:hover { border-color: var(--terracota); background: var(--terracota-claro); }
+.historial-editar:focus-visible { outline: 2px solid var(--hoja); outline-offset: 1px; }
+.historial-eliminar:focus-visible { outline: 2px solid var(--terracota); outline-offset: 1px; }
+.historial-editar .icono,
+.historial-eliminar .icono { width: 16px; height: 16px; }
 
 /* ---------- Crear y editar ---------- */
 .nota-estado { margin: 0 0 18px; font-size: 13px; }
@@ -668,11 +789,20 @@ button.tarjeta-resumen:disabled { cursor: default; opacity: .75; }
 .sin-pendientes { margin: 8px 0 0; color: var(--texto-suave); }
 
 /* ---------- Tareas ---------- */
-.ficha > .grupo-ficha:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.ficha > .grupo-ficha:first-child { margin-top: 0; }
 .tareas strong { overflow-wrap: anywhere; }
 .tarea-acciones { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; }
 .tarea-acciones .historial-eliminar { margin-left: 0; }
 .enlace-tarea { margin: 12px 0 0; }
+
+@media (max-width: 480px) {
+  /* Solo el ícono, para que quepan junto a la fecha: el nombre sigue en aria-label */
+  .historial-encabezado .historial-editar span,
+  .historial-encabezado .historial-eliminar span { display: none; }
+  .historial .historial-encabezado .historial-editar,
+  .historial .historial-encabezado .historial-eliminar { justify-content: center; width: 40px; min-height: 40px; padding: 0; }
+  .historial-encabezado .icono { width: 18px; height: 18px; }
+}
 
 @media (max-width: 768px) {
   /* El texto ocupa el primer renglón; la fecha y el botón, el segundo */

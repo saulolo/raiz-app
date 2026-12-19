@@ -69,8 +69,10 @@
     return errores;
   }
 
-  // datos.sentido: "entrada" | "salida" | "traslado". destinos: códigos a los que se puede trasladar. movimientos: todos
-  function validarMovimiento(datos, { codigo, hoy, movimientos, destinos = [] }) {
+  // datos.sentido: "entrada" | "salida" | "traslado". destinos: códigos a los que se puede trasladar. movimientos: todos.
+  // original: el movimiento que se corrige, o null. Los días se cuentan como si no estuviera
+  function validarMovimiento(datos, { codigo, hoy, movimientos: todos, destinos = [], original = null }) {
+    const movimientos = original ? todos.filter((m) => m.id !== original.id) : todos;
     const { sentido } = datos;
     const tipo = TIPOS_MOVIMIENTO[datos.tipo];
     const errores = soloErrores({
@@ -87,6 +89,12 @@
         const salieronDespues = disponibles < cantidadEn(codigo, movimientos, datos.fecha);
         errores.cantidad = `${disponibles === 1 ? "Solo hay 1 disponible" : `Solo hay ${disponibles} disponibles`} en esa fecha${salieronDespues ? ", por lo que salió después" : ""}.`;
       }
+    }
+    // Una entrada (o un traslado, en el lote que recibe) corregida no puede dejar sin animales las salidas que ya se registraron
+    if (original && !errores.tipo && !errores.fecha && !errores.cantidad) {
+      const corregido = { ...original, tipo: datos.tipo, fecha: datos.fecha, cantidad: Number(datos.cantidad) };
+      const negativo = saldoNegativo([...movimientos, corregido], [original.codigoLote, original.loteDestino].filter(Boolean));
+      if (negativo) errores.cantidad = `Con esa cantidad y esa fecha faltarían animales en ${negativo.codigo} el ${formatearFecha(negativo.fecha)}, por las salidas ya registradas.`;
     }
     return errores;
   }

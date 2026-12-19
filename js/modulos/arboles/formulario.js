@@ -3,7 +3,7 @@
 (function (Raiz) {
   "use strict";
   const { $, escaparHtml } = Raiz.utilidades;
-  const { ahoraIso, hoyIso } = Raiz.fechas;
+  const { ahoraIso, hoyIso, formatearFecha } = Raiz.fechas;
   const { icono } = Raiz.iconos;
   const { abrirPanel } = Raiz.ui;
   const { navegar } = Raiz.router;
@@ -11,7 +11,8 @@
     campoTexto, campoEnvoltura, leerFormulario, mostrarErrores, htmlZonaFoto, montarZonaFoto,
     montarPlagas, leerPlagas
   } = Raiz.componentes;
-  const { ESPECIES, proximaRevisionSugerida, siguienteCodigo, validarArbol, validarRevision } = Raiz.arboles.modelo;
+  const { ESPECIES, siguienteCodigo, validarArbol, validarRevision } = Raiz.arboles.modelo;
+  const { proximaRevisionSugerida } = Raiz.arboles.rutina;
   const { urlFoto: urlFotoDe, existeCodigo, guardarArbol } = Raiz.arboles.repositorio;
   const { hrefArbol } = Raiz.arboles.lista;
   const { campoEstado, campoPrioridad, campoPlagas } = Raiz.arboles.campos;
@@ -33,6 +34,13 @@
     if (arbol.baja) return "";
     return `<p class="ayuda nota-estado">El estado, la prioridad y las plagas se cambian con una revisión: <a href="${hrefArbol(arbol.codigo)}/revisar">Revisar este árbol</a>.</p>`;
   }
+
+  // Antes se podía guardar solo el mes ("2024-05"), que el calendario no sabe mostrar
+  const soloMes = (fecha) => /^\d{4}-\d{2}$/.test(fecha || "");
+
+  const campoFechaSiembra = (fecha) => campoEnvoltura("fechaSiembra", "Fecha de siembra",
+    `<input id="campo-fechaSiembra" name="fechaSiembra" type="date" max="${hoyIso()}" value="${soloMes(fecha) ? "" : escaparHtml(fecha ?? "")}">`,
+    { ayuda: soloMes(fecha) ? `Guardada como ${formatearFecha(fecha)}. Se conserva si no eliges un día.` : "Si no sabes el día, elige uno aproximado." });
 
   function formularioArbol(arbol, codigoPropuesto, urlFoto) {
     const nuevo = !arbol;
@@ -62,9 +70,10 @@
           })}
           ${campoTexto("nombre", "Nombre *", v.nombre, { atributos: `required autocomplete="off"` })}
           ${campoEnvoltura("especie", "Especie *", `<select id="campo-especie" name="especie">${opcionesEspecie}</select>`)}
-          ${campoTexto("variedad", "Variedad", v.variedad)}
+          ${campoTexto("nombreCientifico", "Nombre científico", v.nombreCientifico, { ayuda: "Por ejemplo: Persea americana" })}
+          ${campoTexto("variedad", "Variedad", v.variedad, { ancho: true })}
           ${campoTexto("ubicacion", "Ubicación", v.ubicacion, { ancho: true })}
-          ${campoTexto("fechaSiembra", "Fecha de siembra", v.fechaSiembra, { ayuda: "AAAA-MM-DD, o AAAA-MM si no sabes el día", atributos: `placeholder="2024-05" inputmode="numeric"` })}
+          ${campoFechaSiembra(v.fechaSiembra)}
           ${campoEnvoltura("alturaCm", "Altura (cm)",
             `<input id="campo-alturaCm" name="alturaCm" type="number" min="1" step="1" inputmode="numeric" value="${v.alturaCm ?? ""}">`)}
         </fieldset>
@@ -74,7 +83,7 @@
         <fieldset>
           <legend>Diagnóstico y manejo</legend>
           ${campoTexto("diagnostico", "Diagnóstico", v.diagnostico, { largo: true })}
-          ${campoTexto("tratamiento", "Manejo recomendado", v.tratamiento, { largo: true, ayuda: "Lo que conviene hacer. Lo ya hecho se anota con «Registrar tratamiento»." })}
+          ${campoTexto("tratamiento", "Manejo recomendado", v.tratamiento, { largo: true, ayuda: "Lo que conviene hacer. Lo ya hecho se anota con «Registrar»." })}
           ${campoTexto("notas", "Notas", v.notas, { largo: true })}
         </fieldset>
 
@@ -95,7 +104,8 @@
       ...leerPlagas(formulario, leidos),
       banda: null,
       nota: null,
-      proximaRevision: prioridad && proximaRevisionSugerida(hoy, prioridad)
+      proximaRevision: prioridad && proximaRevisionSugerida(hoy),
+      proximaElegida: false
     };
   }
 
@@ -108,9 +118,10 @@
       codigo,
       nombre: leidos.nombre,
       especie: leidos.especie,
+      nombreCientifico: leidos.nombreCientifico,
       variedad: leidos.variedad,
       ubicacion: leidos.ubicacion,
-      fechaSiembra: leidos.fechaSiembra,
+      fechaSiembra: leidos.fechaSiembra || (original && soloMes(original.fechaSiembra) ? original.fechaSiembra : null),
       alturaCm: leidos.alturaCm,
       diagnostico: leidos.diagnostico,
       tratamiento: leidos.tratamiento,
@@ -123,6 +134,7 @@
       ...(primera ? validarRevision(primera, { hoy }) : {})
     };
     if ($("#campo-alturaCm", formulario).validity.badInput) errores.alturaCm = "Escribe solo números, sin puntos ni letras.";
+    if ($("#campo-fechaSiembra", formulario).validity.badInput) errores.fechaSiembra = "Fecha incompleta o que no existe.";
     mostrarErrores(formulario, errores);
     if (Object.keys(errores).length) return;
 

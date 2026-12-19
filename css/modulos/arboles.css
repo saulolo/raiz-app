@@ -2,6 +2,14 @@
    Solo lo propio de Árboles. La lista, los filtros y la ficha están en css/componentes.css. */
 
 /* ---------- Lista ---------- */
+/* La fila tiene tres renglones: la foto crece hasta llenarla sin hacerla más alta */
+.tabla-arboles .col-foto { width: 88px; }
+.tabla-arboles td.col-foto { padding-block: 6px; }
+.tabla-arboles .miniatura { width: 64px; height: 64px; }
+.tabla-arboles .foto-vacia .icono { width: 30px; height: 30px; }
+/* Variedad, debajo del nombre: en cursiva y verde para distinguirla de la ubicación */
+.tabla-arboles .variedad { display: block; color: var(--hoja); font-size: 13px; font-weight: 400; font-style: italic; }
+.tarjeta-lista-detalle.variedad { color: var(--hoja); font-style: italic; }
 .tabla-arboles .ubicacion { display: block; color: var(--texto-suave); font-size: 13px; font-weight: 400; }
 .tabla-arboles .col-fecha { white-space: nowrap; font-variant-numeric: tabular-nums; }
 
@@ -9,6 +17,91 @@
   .tarjeta-lista-detalle.ultima-revision { margin: 8px 0 0; }
 }
 
-/* ---------- Botón "Revisar" de la tarjeta (pantallas pequeñas) ---------- */
+/* ---------- Botón "Registrar" de la tarjeta (pantallas pequeñas) ---------- */
 .tarjeta-accion { padding: 0 12px 12px; }
 .tarjeta-accion .boton { display: flex; justify-content: center; align-items: center; min-height: 44px; }
+
+/* ---------- Especies: color propio (--esp-*) en la barra de resumen y los filtros ---------- */
+.esp-aguacate { --color-categoria: var(--esp-aguacate); }
+.esp-arandano { --color-categoria: var(--esp-arandano); }
+.esp-breva { --color-categoria: var(--esp-breva); }
+.esp-chirimoya { --color-categoria: var(--esp-chirimoya); }
+.esp-ciruelo { --color-categoria: var(--esp-ciruelo); }
+.esp-curuba { --color-categoria: var(--esp-curuba); }
+.esp-durazno { --color-categoria: var(--esp-durazno); }
+.esp-feijoa { --color-categoria: var(--esp-feijoa); }
+.esp-fresa { --color-categoria: var(--esp-fresa); }
+.esp-granadilla { --color-categoria: var(--esp-granadilla); }
+.esp-guayabo { --color-categoria: var(--esp-guayabo); }
+.esp-gulupa { --color-categoria: var(--esp-gulupa); }
+.esp-limon { --color-categoria: var(--esp-limon); }
+.esp-lulo { --color-categoria: var(--esp-lulo); }
+.esp-macadamia { --color-categoria: var(--esp-macadamia); }
+.esp-mandarina { --color-categoria: var(--esp-mandarina); }
+.esp-manzano { --color-categoria: var(--esp-manzano); }
+.esp-mora { --color-categoria: var(--esp-mora); }
+.esp-naranjo { --color-categoria: var(--esp-naranjo); }
+.esp-nispero { --color-categoria: var(--esp-nispero); }
+.esp-papayo { --color-categoria: var(--esp-papayo); }
+.esp-papayuela { --color-categoria: var(--esp-papayuela); }
+.esp-pero { --color-categoria: var(--esp-pero); }
+.esp-pitahaya { --color-categoria: var(--esp-pitahaya); }
+.esp-platano { --color-categoria: var(--esp-platano); }
+.esp-tomateDeArbol { --color-categoria: var(--esp-tomate-de-arbol); }
+.esp-uchuva { --color-categoria: var(--esp-uchuva); }
+.esp-otra { --color-categoria: var(--esp-otra); }
+.chips-especie { flex: 1 0 100%; }
+
+/* ---------- Rutina ---------- */
+.insignia-al-dia { border-color: var(--hoja); background: var(--hoja-claro); color: var(--hoja); }
+/* En la ficha y los formularios: un solo recuadro, con un renglón por actividad */
+.rutina-pasos { margin: 0; padding: 0; overflow: hidden; border: 1px solid var(--borde); border-radius: 14px; background: var(--superficie); list-style: none; }
+.rutina-pasos li { border-left: 4px solid var(--borde); }
+.rutina-pasos li + li { border-top: 1px solid var(--borde); }
+.rutina-pasos .rutina-hecha { border-left-color: var(--hoja); }
+.rutina-pasos .rutina-hoy { border-left-color: var(--ambar); }
+.rutina-pasos .rutina-atrasada { border-left-color: var(--terracota); }
+.rutina-fila { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; }
+.rutina-icono { display: grid; flex: none; place-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--crema); color: var(--tierra); }
+.rutina-hecha .rutina-icono { background: var(--hoja-claro); color: var(--hoja); }
+.rutina-icono .icono { width: 20px; height: 20px; }
+.rutina-cuerpo { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.rutina-titulo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+.rutina-cada { color: var(--tierra); font-size: 13px; font-weight: 600; }
+.rutina-fechas, .rutina-nota { color: var(--texto-suave); font-size: 13px; }
+.rutina-fechas b { color: var(--texto); }
+.casilla { display: grid; flex: none; place-content: center; width: 26px; height: 26px; margin: 5px 0 0; border: 2px solid var(--hoja); border-radius: 8px; background: var(--superficie); appearance: none; cursor: inherit; }
+.casilla:checked, .casilla.marcada { background: var(--hoja); }
+.casilla:checked::after, .casilla.marcada::after { content: ""; width: 7px; height: 13px; margin-top: -3px; border: solid var(--superficie); border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.casilla:focus-visible { outline: 2px solid var(--hoja); outline-offset: 2px; }
+.rutina-avance { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; color: var(--texto-suave); font-size: 13px; font-weight: 600; }
+.rutina-avance span { flex: none; }
+.rutina-avance progress { flex: 1; min-width: 0; height: 8px; overflow: hidden; border: 0; border-radius: 999px; background: var(--borde); appearance: none; }
+.rutina-avance progress::-webkit-progress-bar { background: var(--borde); }
+.rutina-avance progress::-webkit-progress-value { border-radius: 999px; background: var(--hoja); }
+a.rutina-fila { color: inherit; text-decoration: none; }
+a.rutina-fila:hover { background: var(--crema); }
+a.rutina-fila:focus-visible { outline: 2px solid var(--hoja); outline-offset: -2px; }
+
+/* ---------- Registrar ---------- */
+/* Un recuadro por actividad: al marcarla se abren sus campos */
+.actividades { display: grid; gap: 10px; }
+.actividades > .ayuda { margin: 0; font-size: 14px; }
+.actividad { border: 1px solid var(--borde); border-radius: 14px; background: var(--superficie); }
+.actividad:has(.casilla:checked) { border-color: var(--hoja); }
+.actividad-titulo { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; }
+.actividad-titulo .casilla { margin-top: 0; }
+.actividad-titulo:has(.casilla:disabled) { cursor: default; }
+.actividad:has(.casilla:checked) .rutina-icono { background: var(--hoja-claro); color: var(--hoja); }
+.actividad-campos { padding: 14px; border-top: 1px solid var(--borde); }
+.actividad-campos .ayuda { margin: 0; }
+.actividad-se-borra { margin: 0; padding: 0 14px 12px; color: var(--terracota); font-size: 13px; font-weight: 600; }
+
+/* ---------- Historial por día ---------- */
+.historial-hecho { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.historial-hecho li { position: relative; padding-left: 22px; overflow-wrap: anywhere; }
+.historial-hecho li::before { content: ""; position: absolute; top: 4px; left: 4px; width: 5px; height: 10px; border: solid var(--hoja); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.historial-hecho small { display: block; color: var(--texto-suave); font-size: 13px; white-space: pre-line; }
+
+/* En la lista: lo que sigue, debajo de la próxima tarea */
+.lo-que-sigue { display: block; margin-top: 4px; color: var(--texto-suave); font-size: 13px; }

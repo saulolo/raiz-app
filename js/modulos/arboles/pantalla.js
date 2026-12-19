@@ -1,5 +1,5 @@
 /* js/modulos/arboles/pantalla.js
-   Pantalla de Árboles: orquesta lista, filtros y panel (ficha, formulario, revisión o tratamiento) según la ruta, y se registra en el router (reemplaza a "Próximamente").
+   Pantalla de Árboles: orquesta lista, filtros y panel (ficha, formulario o registro) según la ruta, y se registra en el router (reemplaza a "Próximamente").
    También la insignia de alertas del menú y los atajos / y N, que solo valen en esta pantalla. */
 (function (Raiz) {
   "use strict";
@@ -14,12 +14,12 @@
   const { barraFiltros, montarFiltros } = Raiz.arboles.filtros;
   const franja = Raiz.arboles.resumen;
   const { abrirFicha } = Raiz.arboles.ficha;
-  const { abrirRevision } = Raiz.arboles.revision;
   const { abrirFormulario } = Raiz.arboles.formulario;
-  const { abrirTratamiento } = Raiz.arboles.tratamiento;
+  const { agruparPorDia } = Raiz.arboles.dia;
+  const { ACTIVIDADES, abrirRegistro } = Raiz.arboles.registro;
 
-  // Rutas: #/arboles (lista), #/arboles/nuevo, #/arboles/ARB-05 (ficha), …/editar, …/revisar y …/tratar.
-  // Cualquier otra vuelve a la lista
+  // Rutas: #/arboles (lista), #/arboles/nuevo, #/arboles/ARB-05 (ficha), …/editar, …/registrar, …/registrar/<actividad> (ya marcada)
+  // y …/dia/AAAA-MM-DD (corregir lo de un día). Cualquier otra vuelve a la lista
   async function renderizar(contenido, partes = []) {
     const turno = tomarTurno();
     const filas = await listarFilas();
@@ -43,7 +43,7 @@
     franja.montar(contenido);
     pintar();
 
-    const [codigo, accion] = partes;
+    const [codigo, accion, id] = partes;
     cerrarPanel();
     if (!codigo) {
       if (estado.enfocarBusqueda) $("#buscar-arboles", contenido).focus();
@@ -59,13 +59,18 @@
       await abrirFormulario(fila.arbol, []);
       return;
     }
-    if (accion === "revisar" && fila && !fila.arbol.baja) {
-      abrirRevision(fila);
+    if (accion === "registrar" && fila && !fila.arbol.baja && (!id || ACTIVIDADES[id])) {
+      const insumos = await listarInsumos();
+      if (turnoVigente(turno)) abrirRegistro(fila, insumos, { marcadas: id ? [id] : [] });
       return;
     }
-    if (accion === "tratar" && fila && !fila.arbol.baja) {
-      const insumos = await listarInsumos();
-      if (turnoVigente(turno)) abrirTratamiento(fila, insumos);
+    // Lo guardado se corrige también en un árbol dado de baja
+    if (accion === "dia" && fila) {
+      const [{ aplicaciones }, insumos] = await Promise.all([leerDetalle(fila), listarInsumos()]);
+      if (!turnoVigente(turno)) return;
+      const dia = agruparPorDia(fila.revisiones, aplicaciones).find((d) => d.fecha === id);
+      if (dia) abrirRegistro(fila, insumos, { dia, vigente: () => turnoVigente(turno) });
+      else location.replace("#/arboles");
       return;
     }
     if (!fila || accion) {
@@ -97,10 +102,10 @@
   // "N" abre el formulario de árbol nuevo
   registrarAtajo(["n", "N"], () => navegar("#/arboles/nuevo"), "arboles");
 
-  // La insignia se refresca en cada cambio de ruta (en cualquier pantalla) y cuando cambian los árboles o sus revisiones
+  // La insignia se refresca en cada cambio de ruta (en cualquier pantalla) y cuando cambian los árboles, sus revisiones o sus tratamientos
   alEnrutar(actualizarInsigniaMenu);
   alCambiar((almacenes) => {
-    if (almacenes.includes("arboles") || almacenes.includes("revisiones")) actualizarInsigniaMenu();
+    if (["arboles", "revisiones", "aplicaciones"].some((a) => almacenes.includes(a))) actualizarInsigniaMenu();
   });
   registrar("arboles", { titulo: "Árboles", icono: "arbol", renderizar });
 })(window.Raiz = window.Raiz || {});

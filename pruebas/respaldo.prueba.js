@@ -317,6 +317,11 @@
         esperarQue(filas[0].split(";").length).sea(COLUMNAS_CSV_ARBOLES.length);
         esperarQue(filas.slice(1, -1).map((f) => f.slice(0, 6))).seaIgualA(ARBOLES_SEMILLA.map((a) => a.codigo));
       });
+      probar("trae el nombre científico antes de la variedad", () => {
+        const titulos = COLUMNAS_CSV_ARBOLES.map(([titulo]) => titulo);
+        esperarQue(titulos.indexOf("Variedad") - titulos.indexOf("Nombre científico")).sea(1);
+        esperarQue(valores("ARB-08")["Nombre científico"]).sea("Persea americana");
+      });
       probar("trae el estado actual, la última revisión y la próxima tarea", () => {
         const v = valores("ARB-05");
         esperarQue([v["Especie"], v["Estado"], v["Prioridad"], v["Plagas activas"], v["Última revisión"], v["Próxima tarea"], v["Fecha de la próxima tarea"]])

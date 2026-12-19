@@ -8,7 +8,7 @@
   const { formatearFecha } = Raiz.fechas;
   const { confirmar } = Raiz.ui;
   const { navegar } = Raiz.router;
-  const { htmlFoto, lineaHistorial, botonEliminar, textoVacio, historialAplicaciones } = Raiz.componentes;
+  const { htmlFoto, lineaHistorial, botonEliminar, enlaceEditar, botonesHistorial, textoVacio, historialAplicaciones } = Raiz.componentes;
   const { MOTIVOS_CIERRE, nombresPlagas, textoCantidad, totalCosechado, resumenCosechas } = Raiz.huerta.modelo;
   const { eliminarAplicacion } = Raiz.huerta.repositorio;
   const { hrefHuerta, tituloCultivo, etiquetasEstado } = Raiz.huerta.lista;
@@ -25,7 +25,9 @@
               <strong>${formatearFecha(r.fecha)}</strong>
               ${etiquetasEstado({ actual: r })}
               ${r.origen === "alta" ? `<span class="historial-origen">Alta del cultivo</span>` : ""}
-              ${r.origen === "app" && !soloLectura ? botonEliminar("data-eliminar-revision", r.id, `la revisión del ${formatearFecha(r.fecha)}`) : ""}
+              ${soloLectura ? "" : botonesHistorial(
+                enlaceEditar(`${hrefHuerta(r.codigoCultivo)}/revisar/${encodeURIComponent(r.id)}`, `la revisión del ${formatearFecha(r.fecha)}`),
+                r.origen === "app" ? botonEliminar("data-eliminar-revision", r.id, `la revisión del ${formatearFecha(r.fecha)}`) : "")}
             </div>
             ${lineaHistorial("Plagas", nombresPlagas(r).join(", ") || "Sin plaga")}
             ${r.nota ? `<p class="historial-nota">${escaparHtml(r.nota)}</p>` : ""}
@@ -45,7 +47,9 @@
             <div class="historial-encabezado">
               <strong>${formatearFecha(c.fecha)}</strong>
               <span>${escaparHtml(textoCantidad(c.cantidad, c.unidad))}</span>
-              ${soloLectura ? "" : botonEliminar("data-eliminar-cosecha", c.id, `la cosecha del ${formatearFecha(c.fecha)}`)}
+              ${soloLectura ? "" : botonesHistorial(
+                enlaceEditar(`${hrefHuerta(c.codigoCultivo)}/cosechar/${encodeURIComponent(c.id)}`, `la cosecha del ${formatearFecha(c.fecha)}`),
+                botonEliminar("data-eliminar-cosecha", c.id, `la cosecha del ${formatearFecha(c.fecha)}`))}
             </div>
             ${c.nota ? `<p class="historial-nota">${escaparHtml(c.nota)}</p>` : ""}
           </li>`).join("")}
@@ -74,6 +78,7 @@
   const historialDeAplicaciones = (codigo, aplicaciones, insumos, { soloLectura = false } = {}) => historialAplicaciones(aplicaciones, insumos, {
     vacio: "Todavía no hay aplicaciones registradas.",
     queEs: "la aplicación",
+    hrefEditar: (a) => `${hrefHuerta(a.arbolOCultivo)}/aplicacion/${encodeURIComponent(a.id)}`,
     etiqueta: (a) => (a.arbolOCultivo === codigo ? "" : "En toda la cama"),
     eliminable: (a) => !soloLectura && a.arbolOCultivo === codigo
   });

@@ -256,6 +256,22 @@
     });
 
     const movimientos = [inicial(60)];
+    probar("al corregir un movimiento no puede faltar ningún animal, en ninguno de los dos lotes (SPEC 07)", () => {
+      const m = (id, tipo, cantidad, fecha, codigoLote = "LOT-01", loteDestino = null) => ({ id, tipo, cantidad, fecha, codigoLote, loteDestino });
+      const compra = m("a", "compra", 10, "2026-12-01");
+      const traslado = m("b", "traslado", 6, "2026-12-05", "LOT-01", "LOT-02");
+      const muerte = m("c", "muerte", 5, "2026-12-08", "LOT-02");
+      const validar = (original, cambios) => V.validarMovimiento(
+        { ...original, sentido: original.tipo === "traslado" ? "traslado" : "entrada", cantidad: String(original.cantidad), valorCop: null, causa: null, ...cambios },
+        { codigo: original.codigoLote, hoy: "2026-12-16", movimientos: [compra, traslado, muerte], destinos: ["LOT-02"], original });
+      esperarQue(validar(compra, { cantidad: "6" })).seaIgualA({});
+      esperarQue(validar(compra, { cantidad: "5" }).cantidad).contenga("LOT-01");
+      esperarQue(validar(compra, { fecha: "2026-12-06" }).cantidad).contenga("05/12/2026");
+      esperarQue(validar(traslado, { cantidad: "10" })).seaIgualA({});
+      esperarQue(validar(traslado, { cantidad: "11" }).cantidad).contenga("Solo hay 10");
+      esperarQue(validar(traslado, { cantidad: "4" }).cantidad).contenga("LOT-02");
+      esperarQue(validar(traslado, { fecha: "2026-12-09" }).cantidad).contenga("LOT-02");
+    });
     const validarMov = (cambios) => V.validarMovimiento(
       { sentido: "salida", tipo: "venta", loteDestino: null, fecha: HOY, cantidad: "2", valorCop: null, ...cambios },
       { codigo: "LOT-01", hoy: HOY, movimientos, destinos: ["LOT-02"] });

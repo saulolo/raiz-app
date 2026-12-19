@@ -17,6 +17,7 @@
   const { montarHechas, abrirTareas, abrirFormularioTarea } = Raiz.animales.tareas;
   const { abrirFormulario } = Raiz.animales.formulario;
   const { abrirFicha } = Raiz.animales.ficha;
+  const { movimientoEliminable } = Raiz.animales.historial;
   const { abrirMovimiento } = Raiz.animales.movimiento;
   const { abrirHuevos } = Raiz.animales.huevos;
   const { abrirRevision } = Raiz.animales.revision;
@@ -26,9 +27,11 @@
   const volverAAnimales = () => location.replace("#/animales");
 
   // #/animales/LOT-01, …/editar, …/mover, …/revisar, …/aplicar, …/alimento y …/huevos (solo si anota huevos). Un lote terminado solo se puede ver.
-  // …/aplicar/<id>: desde el recordatorio de dosis de esa aplicación, que trae la clase y el producto puestos
+  // …/revisar/<id>, …/aplicacion/<id>, …/mover/<id>, …/huevos/<id> y …/alimento/<id>: corregir un registro guardado. …/aplicar/<id>: desde el recordatorio de dosis de esa aplicación, que trae la clase y el producto puestos
   async function abrirLote(fila, [accion, extra], animales, turno) {
-    if (extra && accion !== "aplicar") {
+    // El registro de esa lista que pide la ruta: undefined si no existe, null si no pide ninguno
+    const guardado = (registros) => (extra ? registros.find((r) => r.id === extra) : null);
+    if (extra && accion === "editar") {
       volverAAnimales();
       return;
     }
@@ -39,9 +42,15 @@
       abrirFormulario(fila);
     } else if (accion === "mover" && !fila.lote.cierre) {
       const [{ insumos }, retiros] = await Promise.all([leerDetalle(fila), leerParaRetiros()]);
-      if (turnoVigente(turno)) abrirMovimiento(fila, lotesDestino(animales, fila.lote), insumos, retiros);
+      if (!turnoVigente(turno)) return;
+      const movimiento = guardado(fila.movimientos);
+      const lotes = new Map(animales.filas.map((f) => [f.lote.codigo, f.lote]));
+      if (extra && !(movimiento && movimientoEliminable(movimiento, lotes))) volverAAnimales();
+      else abrirMovimiento(fila, lotesDestino(animales, fila.lote), insumos, retiros, movimiento);
     } else if (accion === "revisar" && !fila.lote.cierre) {
-      abrirRevision(fila);
+      const guardada = guardado(fila.revisiones);
+      if (extra && !guardada) volverAAnimales();
+      else await abrirRevision(fila, guardada, () => turnoVigente(turno));
     } else if (accion === "aplicar" && !fila.lote.cierre) {
       const pendiente = extra ? fila.recordatorios.find((r) => r.tipo === "dosis" && r.aplicacion.id === extra) : null;
       if (extra && !pendiente) {
@@ -50,12 +59,24 @@
       }
       const insumos = await listarInsumos();
       if (turnoVigente(turno)) abrirAplicacion(fila, insumos, pendiente && pendiente.aplicacion);
+    } else if (accion === "aplicacion" && !fila.lote.cierre) {
+      const guardada = fila.aplicaciones.find((a) => a.id === extra);
+      const insumos = await listarInsumos();
+      if (!turnoVigente(turno)) return;
+      if (guardada) abrirAplicacion(fila, insumos, null, guardada);
+      else volverAAnimales();
     } else if (accion === "alimento" && !fila.lote.cierre) {
       const insumos = await listarInsumos();
-      if (turnoVigente(turno)) abrirAlimento(fila, insumos);
-    } else if (accion === "huevos" && !fila.lote.cierre && fila.lote.anotarHuevos) {
+      if (!turnoVigente(turno)) return;
+      const registro = guardado(fila.alimentos);
+      if (registro === undefined) volverAAnimales();
+      else abrirAlimento(fila, insumos, registro);
+    } else if (accion === "huevos" && !fila.lote.cierre && (extra || fila.lote.anotarHuevos)) {
       const [{ insumos }, retiros] = await Promise.all([leerDetalle(fila), leerParaRetiros()]);
-      if (turnoVigente(turno)) abrirHuevos(fila, insumos, retiros);
+      if (!turnoVigente(turno)) return;
+      const postura = guardado(fila.posturas);
+      if (postura === undefined) volverAAnimales();
+      else abrirHuevos(fila, insumos, retiros, postura);
     } else {
       volverAAnimales();
     }

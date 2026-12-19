@@ -6,7 +6,8 @@
   const { formatearFecha } = Raiz.fechas;
   const { htmlFoto, chipVeredicto, htmlContador } = Raiz.componentes;
   const { navegar } = Raiz.router;
-  const { ESTADOS, textoTarea, pasaFiltros } = Raiz.arboles.modelo;
+  const { ESTADOS, pasaFiltros } = Raiz.arboles.modelo;
+  const { textoTarea, loQueSigue } = Raiz.arboles.rutina;
   const { estado } = Raiz.arboles;
 
   const hrefArbol = (codigo) => `#/arboles/${encodeURIComponent(codigo)}`;
@@ -22,6 +23,11 @@
   function insigniaTarea({ tarea }) {
     if (!tarea) return `<span class="sin-dato">Sin tarea</span>`;
     return `<span class="insignia insignia-tarea-${tarea.cuando}">${escaparHtml(textoTarea(tarea))}</span>`;
+  }
+
+  function mensajeTarea(fila) {
+    const texto = loQueSigue(fila);
+    return texto && `<small class="lo-que-sigue">${escaparHtml(texto)}</small>`;
   }
 
   const textoUltimaRevision = ({ actual }) => (actual ? formatearFecha(actual.fecha) : "Sin revisar");
@@ -45,10 +51,10 @@
               <tr data-codigo="${escaparHtml(fila.arbol.codigo)}" tabindex="0">
                 <td class="col-foto">${htmlFoto(fila.urlFoto, "miniatura", fila.arbol.nombre, "arbol")}</td>
                 <td class="col-codigo">${escaparHtml(fila.arbol.codigo)}</td>
-                <td class="col-nombre">${escaparHtml(fila.arbol.nombre)}<small class="ubicacion">${escaparHtml(fila.arbol.ubicacion)}</small></td>
+                <td class="col-nombre">${escaparHtml(fila.arbol.nombre)}${fila.arbol.variedad ? `<small class="variedad">${escaparHtml(fila.arbol.variedad)}</small>` : ""}<small class="ubicacion">${escaparHtml(fila.arbol.ubicacion)}</small></td>
                 <td><span class="etiquetas-estado">${etiquetasEstado(fila)}</span></td>
                 <td class="col-fecha">${textoUltimaRevision(fila)}</td>
-                <td>${insigniaTarea(fila)}</td>
+                <td>${insigniaTarea(fila)}${mensajeTarea(fila)}</td>
               </tr>`).join("")}
           </tbody>
         </table>
@@ -67,17 +73,19 @@
                   <strong>${escaparHtml(fila.arbol.nombre)}</strong>
                   <span class="codigo">${escaparHtml(fila.arbol.codigo)}</span>
                 </div>
+                ${fila.arbol.variedad ? `<p class="tarjeta-lista-detalle variedad">${escaparHtml(fila.arbol.variedad)}</p>` : ""}
                 <p class="tarjeta-lista-detalle">${escaparHtml(fila.arbol.ubicacion)}</p>
                 <div class="tarjeta-lista-etiquetas">
                   ${etiquetasEstado(fila)}
                   ${insigniaTarea(fila)}
                 </div>
+                ${mensajeTarea(fila)}
                 <p class="tarjeta-lista-detalle ultima-revision">Última revisión: ${textoUltimaRevision(fila)}</p>
               </div>
             </a>
             ${fila.arbol.baja ? "" : `
             <div class="tarjeta-accion">
-              <a class="boton boton-primario" href="${hrefArbol(fila.arbol.codigo)}/revisar">Revisar</a>
+              <a class="boton boton-primario" href="${hrefArbol(fila.arbol.codigo)}/registrar">Registrar</a>
             </div>`}
           </li>`).join("")}
       </ul>`;

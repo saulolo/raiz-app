@@ -4,7 +4,8 @@
    y funciones puras. */
 (function (Raiz) {
   "use strict";
-  const { ESPECIES, ESTADOS, PRIORIDADES, TAREAS, nombresPlagas, resumirArbol } = Raiz.arboles.modelo;
+  const { ESPECIES, ESTADOS, PRIORIDADES, nombresPlagas, resumirArbol } = Raiz.arboles.modelo;
+  const { TAREAS } = Raiz.arboles.rutina;
   const { UNIDADES_COSECHA, MOTIVOS_CIERRE, ETAPAS, nombreCultivo, nombresPlagas: nombresPlagasHuerta, resumirHuerta } = Raiz.huerta.modelo;
   const { TIPOS_MOVIMIENTO, MOTIVOS_CIERRE_LOTE, nombreEspecie, nombresProblemas, totalesPorTipo, resumirAnimales } = Raiz.animales.modelo;
   const { huevosUltimosDias, racionVigente } = Raiz.animales.produccion;
@@ -59,6 +60,7 @@
     ["Código", ({ arbol }) => arbol.codigo],
     ["Nombre", ({ arbol }) => arbol.nombre],
     ["Especie", ({ arbol }) => ESPECIES[arbol.especie] || arbol.especie],
+    ["Nombre científico", ({ arbol }) => arbol.nombreCientifico],
     ["Variedad", ({ arbol }) => arbol.variedad],
     ["Ubicación", ({ arbol }) => arbol.ubicacion],
     ["Fecha de siembra", ({ arbol }) => arbol.fechaSiembra],
@@ -69,6 +71,7 @@
     ["Última revisión", ({ actual }) => actual && actual.fecha],
     ["Próxima tarea", ({ tarea }) => tarea && TAREAS[tarea.tipo]],
     ["Fecha de la próxima tarea", ({ tarea }) => tarea && tarea.fecha],
+    ["Última fertilización", ({ fertilizacion }) => fertilizacion.ultima],
     ["Banda puesta", ({ banda }) => banda && banda.puesta],
     ["Diagnóstico", ({ arbol }) => arbol.diagnostico],
     ["Manejo recomendado", ({ arbol }) => arbol.tratamiento],
@@ -80,9 +83,10 @@
   ];
 
   // Una fila por árbol, también los dados de baja. hoy: "AAAA-MM-DD"
-  function armarCsvArboles(arboles, revisiones, hoy) {
+  function armarCsvArboles(arboles, revisiones, hoy, aplicaciones = []) {
     const filas = porCodigo(arboles).map((arbol) =>
-      resumirArbol(arbol, revisiones.filter((r) => r.codigoArbol === arbol.codigo), hoy));
+      resumirArbol(arbol, revisiones.filter((r) => r.codigoArbol === arbol.codigo), hoy,
+        aplicaciones.filter((a) => a.arbolOCultivo === arbol.codigo)));
     return unirCsv(COLUMNAS_CSV_ARBOLES.map(([titulo]) => titulo),
       filas.map((fila) => COLUMNAS_CSV_ARBOLES.map(([, valor]) => valor(fila))));
   }

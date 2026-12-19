@@ -1,5 +1,5 @@
 /* js/modulos/animales/movimiento.js
-   Registrar en el panel una entrada, una salida o un traslado a otro lote de la misma especie,
+   Registrar o corregir en el panel una entrada, una salida o un traslado a otro lote de la misma especie,
    con la advertencia del retiro de carne (no impide guardar), y eliminar uno sin dejar días con animales de menos. */
 (function (Raiz) {
   "use strict";
@@ -35,28 +35,35 @@
       </select>`, { ancho: true });
   }
 
-  function formularioMovimiento({ lote, cantidad }, destinos, hoy) {
+  // Al editar no cambian el sentido ni los lotes de un traslado: solo el tipo, la cantidad, la fecha y lo demás
+  const sentidoDe = (m) => (m.tipo === "traslado" ? "traslado" : tipo(m.tipo).sentido);
+  const campoTipo = (sentido, elegido) => (sentido === "traslado" ? ""
+    : grupoOpciones("tipo", sentido === "entrada" ? "¿Cómo llegaron? *" : "¿Por qué salieron? *", tiposDe(sentido), [elegido]));
+
+  function formularioMovimiento({ lote, cantidad }, destinos, hoy, original) {
+    const de = (campo) => (original && original[campo] !== null ? original[campo] : "");
     const hrefCerrar = hrefLote(lote.codigo);
     return `
       <header class="panel-encabezado">
         <a class="boton-icono" href="${hrefCerrar}" aria-label="Cerrar sin guardar">${icono("cerrar")}</a>
-        <h2 id="panel-titulo" class="panel-titulo">Entrada o salida · ${escaparHtml(lote.nombre)}</h2>
+        <h2 id="panel-titulo" class="panel-titulo">${original ? `Editar ${SENTIDOS[sentidoDe(original)].toLowerCase()} del ${formatearFecha(original.fecha)}` : `Entrada o salida · ${escaparHtml(lote.nombre)}`}</h2>
       </header>
       <form id="formulario-movimiento" class="formulario formulario-rapido" novalidate>
         <p class="error-general" id="error-general" role="alert" hidden></p>
         <p class="ayuda">Hoy hay ${escaparHtml(textoAnimales(cantidad, lote))}.</p>
-        ${grupoOpciones("sentido", "¿Qué pasó?", SENTIDOS)}
-        <div id="zona-tipo"></div>
-        <div id="zona-destino" hidden>${zonaDestino(destinos)}</div>
+        ${original ? "" : grupoOpciones("sentido", "¿Qué pasó?", SENTIDOS)}
+        <div id="zona-tipo">${original ? campoTipo(sentidoDe(original), original.tipo) : ""}</div>
+        ${original && original.tipo === "traslado" ? `<p class="aviso-baja">Traslado de ${escaparHtml(original.codigoLote)} a ${escaparHtml(original.loteDestino)}. Cambia en los dos lotes.</p>` : ""}
+        <div id="zona-destino" hidden>${original ? "" : zonaDestino(destinos)}</div>
         <div id="advertencia-retiro" aria-live="polite"></div>
         <fieldset>
-          ${campoEnvoltura("cantidad", "¿Cuántos animales? *", `<input id="campo-cantidad" name="cantidad" type="number" min="1" step="1" inputmode="numeric">`)}
-          ${campoEnvoltura("fecha", "Fecha *", `<input id="campo-fecha" name="fecha" type="date" max="${hoy}" value="${hoy}">`)}
-          <div id="zona-causa" class="campo-ancho" hidden>${campoTexto("causa", "Causa", null, { atributos: `autocomplete="off"`, ancho: true })}</div>
+          ${campoEnvoltura("cantidad", "¿Cuántos animales? *", `<input id="campo-cantidad" name="cantidad" type="number" min="1" step="1" inputmode="numeric" value="${de("cantidad")}">`)}
+          ${campoEnvoltura("fecha", "Fecha *", `<input id="campo-fecha" name="fecha" type="date" max="${hoy}" value="${de("fecha") || hoy}">`)}
+          <div id="zona-causa" class="campo-ancho" hidden>${campoTexto("causa", "Causa", de("causa"), { atributos: `autocomplete="off"`, ancho: true })}</div>
           <div id="zona-valor" hidden>
-            ${campoEnvoltura("valorCop", "Valor total (pesos)", `<input id="campo-valorCop" name="valorCop" type="number" min="0" step="any" inputmode="decimal">`, { ayuda: "Opcional." })}
+            ${campoEnvoltura("valorCop", "Valor total (pesos)", `<input id="campo-valorCop" name="valorCop" type="number" min="0" step="any" inputmode="decimal" value="${de("valorCop")}">`, { ayuda: "Opcional." })}
           </div>
-          ${campoTexto("nota", "Nota (opcional)", null, { largo: true })}
+          ${campoTexto("nota", "Nota (opcional)", de("nota"), { largo: true })}
         </fieldset>
         <div id="zona-terminar" hidden>
           <label class="interruptor">
@@ -89,11 +96,12 @@
     return cantidadEn(codigo, movimientos, hoyIso()) - cantidad;
   }
 
-  function montarCampos(formulario, codigo, retiros, insumos, sinDestinos) {
+  function montarCampos(formulario, codigo, retiros, insumos, sinDestinos, original) {
     const valor = (nombre) => ($(`input[name="${nombre}"]:checked`, formulario) || {}).value || null;
     // Si la salida lo deja en cero, se ofrece terminarlo, ya marcado
     const ofrecerTerminar = () => { $("#zona-terminar", formulario).hidden = quedanHoy(formulario, codigo, retiros.movimientos) !== 0; };
     $("#campo-cantidad", formulario).addEventListener("input", ofrecerTerminar);
+    const conectarTipos = () => $$('input[name="tipo"]', formulario).forEach((t) => t.addEventListener("change", alCambiarTipo));
     const advertir = () => {
       $("#advertencia-retiro", formulario).innerHTML = htmlAdvertencia(codigo, valor("tipo"), $("#campo-fecha", formulario).value, retiros, insumos);
     };
@@ -105,29 +113,36 @@
     };
     $$('input[name="sentido"]', formulario).forEach((opcion) => opcion.addEventListener("change", () => {
       const sentido = opcion.value;
-      $("#zona-tipo", formulario).innerHTML = sentido === "traslado" ? "" : grupoOpciones("tipo", sentido === "entrada" ? "¿Cómo llegaron? *" : "¿Por qué salieron? *", tiposDe(sentido));
-      $$('input[name="tipo"]', formulario).forEach((t) => t.addEventListener("change", alCambiarTipo));
+      $("#zona-tipo", formulario).innerHTML = campoTipo(sentido);
+      conectarTipos();
       $("#zona-destino", formulario).hidden = sentido !== "traslado";
       $('button[type="submit"]', formulario).disabled = sentido === "traslado" && sinDestinos;
       ofrecerTerminar();
       alCambiarTipo();
     }));
     $("#campo-fecha", formulario).addEventListener("change", advertir);
+    if (original) {
+      conectarTipos();
+      alCambiarTipo();
+    }
   }
 
-  async function guardarFormulario(formulario, lote, destinos) {
+  async function guardarFormulario(formulario, lote, destinos, original) {
     const leidos = leerFormulario(formulario);
-    const sentido = leidos.sentido || null;
+    const sentido = original ? sentidoDe(original) : leidos.sentido || null;
     const clave = sentido === "traslado" ? "traslado" : leidos.tipo || null;
     const datos = {
-      sentido, tipo: clave, loteDestino: sentido === "traslado" ? leidos.loteDestino || null : null,
+      sentido, tipo: clave, loteDestino: original ? original.loteDestino : sentido === "traslado" ? leidos.loteDestino || null : null,
       fecha: leidos.fecha, cantidad: leidos.cantidad,
       causa: tipo(clave).conCausa ? leidos.causa : null,
       valorCop: tipo(clave).conValor ? leidos.valorCop : null
     };
     // Los movimientos se leen de nuevo: otra pestaña pudo registrar una salida
     const movimientos = await leerMovimientos();
-    const errores = validarMovimiento(datos, { codigo: lote.codigo, hoy: hoyIso(), movimientos, destinos: destinos.map((l) => l.codigo) });
+    const errores = validarMovimiento(datos, {
+      codigo: original ? original.codigoLote : lote.codigo, hoy: hoyIso(), movimientos, original,
+      destinos: original ? [original.loteDestino] : destinos.map((l) => l.codigo)
+    });
     $$('input[type="number"], input[type="date"]', formulario).forEach((control) => {
       if (control.validity.badInput && !control.closest("[hidden]")) errores[control.name] = control.type === "date" ? "Fecha no válida." : "Escribe solo números.";
     });
@@ -139,21 +154,22 @@
     // Se vuelve a contar con lo recién leído: solo se termina si de verdad queda en cero
     const terminar = leidos.terminar === "si" && !$("#zona-terminar", formulario).hidden && quedanHoy(formulario, lote.codigo, movimientos) === 0;
     await guardarMovimiento({
-      id: `MOV:${ahora}:${lote.codigo}`, codigoLote: lote.codigo, ...campos,
+      ...(original || { id: `MOV:${ahora}:${lote.codigo}`, codigoLote: lote.codigo, inicial: false, creado: ahora }),
+      ...campos,
       cantidad: Number(campos.cantidad), valorCop: campos.valorCop === null ? null : Number(campos.valorCop),
-      nota: leidos.nota, inicial: false, creado: ahora
+      nota: leidos.nota
     }, terminar ? { lote, cierre: { fecha: datos.fecha, motivo: "acabado", nota: null }, ahora } : {});
     navegar(hrefLote(lote.codigo));
   }
 
   // fila: un lote activo de leerAnimales. destinos: lotes a los que puede trasladar. insumos: Map código → insumo.
-  // retiros: lo que devuelve leerParaRetiros
-  function abrirMovimiento(fila, destinos, insumos, retiros) {
+  // retiros: lo que devuelve leerParaRetiros. original: el registro que se corrige, o null
+  function abrirMovimiento(fila, destinos, insumos, retiros, original = null) {
     const { lote } = fila;
-    abrirPanel(formularioMovimiento(fila, destinos, hoyIso()), `Entrada o salida · ${lote.nombre} · Raíz`, hrefLote(lote.codigo));
+    abrirPanel(formularioMovimiento(fila, destinos, hoyIso(), original), `${original ? "Editar entrada" : "Entrada"} o salida · ${lote.nombre} · Raíz`, hrefLote(lote.codigo));
     const formulario = $("#formulario-movimiento");
-    montarCampos(formulario, lote.codigo, retiros, insumos, !destinos.length);
-    $('input[name="sentido"]', formulario).focus();
+    montarCampos(formulario, lote.codigo, retiros, insumos, !destinos.length, original);
+    $(original ? "#campo-cantidad" : 'input[name="sentido"]', formulario).focus();
 
     const guardar = $('button[type="submit"]', formulario);
     formulario.addEventListener("submit", async (e) => {
@@ -161,7 +177,7 @@
       if (guardar.disabled) return; // un doble toque no guarda dos veces
       guardar.disabled = true;
       try {
-        await guardarFormulario(formulario, lote, destinos);
+        await guardarFormulario(formulario, lote, destinos, original);
       } catch (error) {
         console.error("Raíz: no se pudo guardar la entrada o salida.", error);
         const general = $("#error-general", formulario);

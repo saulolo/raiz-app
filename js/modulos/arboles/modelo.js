@@ -1,26 +1,46 @@
 /* js/modulos/arboles/modelo.js
-   PURO: reglas de Árboles (estado según la última revisión, banda, alertas, próxima tarea, código, validación y filtros).
+   PURO: reglas de Árboles (estado según la última revisión, banda, alertas, código, validación y filtros).
    Sin DOM, sin base de datos y sin la fecha del sistema: "hoy" llega por parámetro como "AAAA-MM-DD". */
 (function (Raiz) {
   "use strict";
   const { normalizar, dosDigitos } = Raiz.utilidades;
-  const { fechaValida, formatearFecha, sumarDias, diasEntre } = Raiz.fechas;
+  const { fechaValida } = Raiz.fechas;
   const { UNIDADES, estadoVencimiento } = Raiz.insumos.modelo;
+  const { tareasArbol, textoAlerta, fertilizacionDe, manejoDePlagas } = Raiz.arboles.rutina;
 
   const ESTADOS = { bueno: "Bueno", regular: "Regular", malo: "Malo" };
 
   const PRIORIDADES = { normal: "Normal", alta: "Alta", urgente: "Urgente" };
 
+  // En orden alfabético, con "Otra" al final. Los árboles guardan la clave: no se cambia ni se quita una que ya exista
   const ESPECIES = {
-    limon:         "Limón",
-    naranjo:       "Naranjo",
-    mandarina:     "Mandarina",
-    guayabo:       "Guayabo",
     aguacate:      "Aguacate",
+    arandano:      "Arándano",
+    breva:         "Breva",
+    chirimoya:     "Chirimoya",
+    ciruelo:       "Ciruelo",
+    curuba:        "Curuba",
+    durazno:       "Durazno",
+    feijoa:        "Feijoa",
+    fresa:         "Fresa",
+    granadilla:    "Granadilla",
+    guayabo:       "Guayabo",
+    gulupa:        "Gulupa",
+    limon:         "Limón",
     lulo:          "Lulo",
-    tomateDeArbol: "Tomate de árbol",
+    macadamia:     "Macadamia",
+    mandarina:     "Mandarina",
+    manzano:       "Manzano",
+    mora:          "Mora",
+    naranjo:       "Naranjo",
+    nispero:       "Níspero",
     papayo:        "Papayo",
+    papayuela:     "Papayuela",
+    pero:          "Pero",
+    pitahaya:      "Pitahaya",
     platano:       "Plátano",
+    tomateDeArbol: "Tomate de árbol",
+    uchuva:        "Uchuva",
     otra:          "Otra"
   };
 
@@ -43,16 +63,9 @@
 
   const BANDA = { puesta: "Banda puesta", bien: "Banda revisada: sigue bien", cambiada: "Banda cambiada", quitada: "Banda quitada" };
 
-  const DIAS_REVISION = { urgente: 4, alta: 7, normal: 14 };
-  const DIAS_REVISAR_BANDA = 3;
-  const DIAS_CAMBIAR_BANDA = 30;
-
   const INSUMO_BANDA = "FIT-001"; // Sáfertac
 
-  // En orden de importancia: si dos tareas caen el mismo día, gana la primera
-  const TAREAS = { cambiarBanda: "Cambiar banda", revisarArbol: "Revisar árbol", revisarBanda: "Revisar banda" };
-
-  const CAMPOS_BUSQUEDA = ["codigo", "nombre", "variedad", "ubicacion", "diagnostico", "notas"];
+  const CAMPOS_BUSQUEDA = ["codigo", "nombre", "nombreCientifico", "variedad", "ubicacion", "diagnostico", "notas"];
 
   /* ---------- Revisiones ---------- */
 
@@ -60,8 +73,6 @@
   function ordenarRecientes(registros) {
     return [...registros].sort((a, b) => b.fecha.localeCompare(a.fecha) || b.creado.localeCompare(a.creado));
   }
-
-  const proximaRevisionSugerida = (fecha, prioridad) => sumarDias(fecha, DIAS_REVISION[prioridad]);
 
   // ["arriera", "otra"] + otraPlaga → ["Arriera", "Cochinilla"]
   function nombresPlagas({ plagas, otraPlaga }) {
@@ -88,45 +99,36 @@
     };
   }
 
-  /* ---------- Tareas y alertas ---------- */
-
-  // Tareas con fecha, de la más próxima a la más lejana: [{ tipo, fecha, cuando: "atrasada" | "hoy" | "futura" }]
-  function tareasArbol(actual, banda, hoy) {
-    const fechas = {};
-    if (actual && actual.proximaRevision) fechas.revisarArbol = actual.proximaRevision;
-    if (banda) {
-      fechas.cambiarBanda = sumarDias(banda.puesta, DIAS_CAMBIAR_BANDA);
-      // Si ya toca cambiarla, no hace falta revisarla
-      if (fechas.cambiarBanda > hoy) fechas.revisarBanda = sumarDias(banda.revisada, DIAS_REVISAR_BANDA);
-    }
-    return Object.keys(TAREAS)
-      .filter((tipo) => fechas[tipo])
-      .map((tipo) => {
-        const fecha = fechas[tipo];
-        return { tipo, fecha, cuando: fecha < hoy ? "atrasada" : fecha === hoy ? "hoy" : "futura" };
-      })
-      .sort((a, b) => a.fecha.localeCompare(b.fecha)); // sort es estable: conserva el orden de TAREAS en los empates
+  // Al editar una revisión, su tratamiento la sigue. ligadas: las aplicaciones que creó → { guardar, eliminar }.
+  // Lo que la persona ya corrigió en el tratamiento (fecha u observaciones) se respeta.
+  // Si la persona había borrado el tratamiento, solo vuelve a crearse si la banda se marca de nuevo
+  function cambiosDeBanda(anterior, nueva, ligadas) {
+    const aplicacion = aplicacionDeBanda(nueva);
+    if (!aplicacion) return { guardar: [], eliminar: ligadas };
+    if (!ligadas.length) return { guardar: aplicacionDeBanda(anterior) ? [] : [aplicacion], eliminar: [] };
+    return { guardar: ligadas.map((a) => ({
+      ...a,
+      fecha: a.fecha === anterior.fecha ? aplicacion.fecha : a.fecha,
+      observaciones: a.observaciones === BANDA[anterior.banda] ? aplicacion.observaciones : a.observaciones
+    })), eliminar: [] };
   }
 
-  // "Revisar árbol: atrasada 5 días", "Cambiar banda: es para hoy"
-  function textoAlerta(tarea, hoy) {
-    if (tarea.cuando === "hoy") return `${TAREAS[tarea.tipo]}: es para hoy`;
-    const dias = diasEntre(tarea.fecha, hoy);
-    return `${TAREAS[tarea.tipo]}: atrasada ${dias} ${dias === 1 ? "día" : "días"}`;
-  }
+  /* ---------- Resumen y alertas ---------- */
 
-  // Árbol + sus revisiones → todo lo que se calcula y no se guarda.
+  // Árbol + sus revisiones y aplicaciones → todo lo que se calcula y no se guarda (tareas, fertilizacion y manejo: ver rutina.js).
   // alertas: [{ tipo: "urgente" | tipo de tarea, texto, grave (urgente o atrasada; false si es para hoy) }]. Un árbol dado de baja no tiene alertas ni tarea
-  function resumirArbol(arbol, revisiones, hoy) {
+  function resumirArbol(arbol, revisiones, hoy, aplicaciones = []) {
     const ordenadas = ordenarRecientes(revisiones);
     const actual = ordenadas[0] || null;
     const banda = estadoBanda(revisiones);
-    const tareas = arbol.baja ? [] : tareasArbol(actual, banda, hoy);
+    const fertilizacion = fertilizacionDe(arbol, aplicaciones);
+    const manejo = manejoDePlagas(arbol, actual, aplicaciones);
+    const tareas = arbol.baja ? [] : tareasArbol({ actual, banda, fertilizacion, manejo }, hoy);
     const alertas = tareas
       .filter((t) => t.cuando !== "futura")
       .map((t) => ({ tipo: t.tipo, texto: textoAlerta(t, hoy), grave: t.cuando === "atrasada" }));
     if (!arbol.baja && actual && actual.prioridad === "urgente") alertas.unshift({ tipo: "urgente", texto: "Árbol urgente", grave: true });
-    return { arbol, revisiones: ordenadas, actual, banda, tarea: tareas[0] || null, alertas };
+    return { arbol, revisiones: ordenadas, actual, banda, fertilizacion, manejo, tareas, tarea: tareas[0] || null, alertas };
   }
 
   const tieneAlerta = (fila) => fila.alertas.length > 0;
@@ -172,7 +174,8 @@
     if (!datos.nombre) errores.nombre = "El nombre es obligatorio.";
     if (!ESPECIES[datos.especie]) errores.especie = "Elige una especie.";
     if (datos.fechaSiembra) {
-      if (!fechaValida(datos.fechaSiembra, { permitirMes: true })) errores.fechaSiembra = "Fecha no válida. Usa AAAA-MM-DD o AAAA-MM.";
+      // "AAAA-MM" ya no se puede escribir, pero puede venir guardado de antes
+      if (!fechaValida(datos.fechaSiembra, { permitirMes: true })) errores.fechaSiembra = "Fecha no válida.";
       else if (datos.fechaSiembra > hoy) errores.fechaSiembra = "La fecha no puede ser futura.";
     }
     if (datos.alturaCm !== null) {
@@ -234,6 +237,14 @@
 
   /* ---------- Filtros ---------- */
 
+  // filas → [{ especie, etiqueta, total }] de los árboles activos, en el orden de ESPECIES y sin las que no hay
+  function contarPorEspecie(filas) {
+    const activos = filas.filter((f) => !f.arbol.baja);
+    return Object.entries(ESPECIES)
+      .map(([especie, etiqueta]) => ({ especie, etiqueta, total: activos.filter((f) => f.arbol.especie === especie).length }))
+      .filter((e) => e.total);
+  }
+
   // fila: resultado de resumirArbol. filtros: { texto, estado ("todos", "baja" o clave), especie ("todas" o clave), soloAlerta }
   function pasaFiltros(fila, { texto, estado, especie, soloAlerta }) {
     const { arbol, actual } = fila;
@@ -247,15 +258,11 @@
     return textos.some((t) => normalizar(t).includes(buscado));
   }
 
-  // "Revisar árbol · 17/12/2026"
-  const textoTarea = (tarea) => `${TAREAS[tarea.tipo]} · ${formatearFecha(tarea.fecha)}`;
-
   Raiz.arboles = Raiz.arboles || {};
   Raiz.arboles.modelo = {
-    ESTADOS, PRIORIDADES, ESPECIES, PLAGAS, LABORES, BANDA, TAREAS, CAMPOS_BUSQUEDA,
-    DIAS_REVISION, DIAS_REVISAR_BANDA, DIAS_CAMBIAR_BANDA,
-    ordenarRecientes, proximaRevisionSugerida, nombresPlagas, estadoBanda, aplicacionDeBanda, tareasArbol, resumirArbol, tieneAlerta, textoTarea,
-    insumosAplicados, siguienteCodigo, validarArbol, validarRevision, advertenciasInsumo, validarAplicacion, validarBaja, pasaFiltros
+    ESTADOS, PRIORIDADES, ESPECIES, PLAGAS, LABORES, BANDA, CAMPOS_BUSQUEDA,
+    ordenarRecientes, nombresPlagas, estadoBanda, aplicacionDeBanda, cambiosDeBanda, resumirArbol, tieneAlerta,
+    insumosAplicados, siguienteCodigo, validarArbol, validarRevision, advertenciasInsumo, validarAplicacion, validarBaja, contarPorEspecie, pasaFiltros
   };
   // globalThis: el archivo no depende del navegador
 })(globalThis.Raiz = globalThis.Raiz || {});

@@ -38,7 +38,8 @@ Reglas: claves en español y camelCase, `null` donde falta el dato, fechas en fo
 | --- | --- |
 | codigo, numero | ARB-01 … ARB-14, en el orden de las fotos del inventario |
 | nombre, variedad, ubicacion | Nombre común, variedad probable y dónde está |
-| especie | `limon`, `naranjo`, `mandarina`, `guayabo`, `aguacate`, `lulo`, `tomateDeArbol`, `papayo`, `platano` u `otra` |
+| nombreCientifico | El de la especie (`Persea americana`), sin el autor. Es general: no depende de la variedad |
+| especie | Una clave de `ESPECIES` (`js/modulos/arboles/modelo.js`): `aguacate`, `limon`, `tomateDeArbol`… u `otra` |
 | fechaSiembra | Vacía (`null`), para llenar desde la app |
 | estado | `bueno`, `regular` o `malo` |
 | estadoDetalle, diagnostico, tratamiento | Texto del inventario del 3 de diciembre |

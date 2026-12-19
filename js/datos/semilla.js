@@ -1,9 +1,10 @@
 /* js/datos/semilla.js
-   Siembra los insumos (datos/insumos.js) y los árboles (datos/arboles.js), cada grupo una sola vez. */
+   Siembra los insumos (datos/insumos.js) y los árboles (datos/arboles.js), cada grupo una sola vez,
+   y completa el nombre científico de los árboles sembrados antes de que existiera ese campo. */
 (function (Raiz) {
   "use strict";
   const { ahoraIso } = Raiz.fechas;
-  const { guardar, guardarVarios, leerAjuste } = Raiz.datos;
+  const { guardar, guardarVarios, leerAjuste, listar, alReemplazarTodo } = Raiz.datos;
 
   // El mayor número de cada categoría en la semilla: { FER: 7, FIT: 11, DES: 5 }. Un código borrado no se vuelve a dar
   function ultimosCodigosSemilla(insumos) {
@@ -45,6 +46,7 @@
         codigo: semilla.codigo,
         nombre: semilla.nombre,
         especie: semilla.especie,
+        nombreCientifico: semilla.nombreCientifico,
         variedad: semilla.variedad,
         ubicacion: semilla.ubicacion,
         fechaSiembra: semilla.fechaSiembra,
@@ -91,10 +93,29 @@
     ]);
   }
 
+  // Árboles de la semilla guardados sin el campo (undefined), ya con su nombre científico. Los demás no salen:
+  // ni los que la persona editó (aunque lo haya dejado vacío, es null), ni un código que ahora es de otra especie
+  function completarNombresCientificos(arboles, semilla) {
+    const porCodigo = new Map(semilla.map((s) => [s.codigo, s]));
+    return arboles
+      .filter((a) => a.nombreCientifico === undefined && porCodigo.has(a.codigo) && porCodigo.get(a.codigo).especie === a.especie)
+      .map((a) => ({ ...a, nombreCientifico: porCodigo.get(a.codigo).nombreCientifico }));
+  }
+
+  async function completarArboles() {
+    if (typeof ARBOLES_SEMILLA === "undefined") return;
+    const cambios = completarNombresCientificos(await listar("arboles"), ARBOLES_SEMILLA);
+    if (cambios.length) await guardarVarios(cambios.map((registro) => ({ almacen: "arboles", registro })));
+  }
+
   async function sembrarSiHaceFalta() {
     await sembrarInsumos();
     await sembrarArboles();
+    // Si falla, la app abre igual y lo intenta en el próximo arranque
+    const completar = () => completarArboles().catch((error) => console.error("Raíz: no se completaron los nombres científicos.", error));
+    await completar();
+    alReemplazarTodo(completar); // un respaldo anterior tampoco trae el campo
   }
 
-  Object.assign(Raiz.datos, { partirArbol, sembrarSiHaceFalta });
+  Object.assign(Raiz.datos, { partirArbol, completarNombresCientificos, sembrarSiHaceFalta });
 })(window.Raiz = window.Raiz || {});

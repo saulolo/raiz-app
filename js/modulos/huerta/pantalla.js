@@ -28,8 +28,19 @@
 
   const volverAHuerta = () => location.replace("#/huerta");
 
-  // #/huerta/CAM-01, …/editar y …/aplicar. Una cama dada de baja solo se puede ver y reactivar
-  async function abrirCama(resumen, accion, turno) {
+  // Corregir una aplicación del cultivo o de la cama (codigo). Las de toda la cama se corrigen desde la cama
+  async function abrirAplicacionGuardada(destino, codigo, aplicaciones, id, turno) {
+    const guardada = aplicaciones.find((a) => a.id === id && a.arbolOCultivo === codigo);
+    if (!guardada) {
+      volverAHuerta();
+      return;
+    }
+    const insumos = await listarInsumos();
+    if (turnoVigente(turno)) abrirAplicacion(destino, insumos, guardada);
+  }
+
+  // #/huerta/CAM-01, …/editar, …/aplicar y …/aplicacion/<id> (corregir una). Una cama dada de baja solo se puede ver y reactivar
+  async function abrirCama(resumen, [accion, id], turno) {
     const { cama } = resumen;
     if (!accion) {
       const detalle = await leerDetalle(resumen);
@@ -39,24 +50,36 @@
     } else if (accion === "aplicar" && !cama.baja) {
       const insumos = await listarInsumos();
       if (turnoVigente(turno)) abrirAplicacion({ cama }, insumos);
+    } else if (accion === "aplicacion" && !cama.baja) {
+      await abrirAplicacionGuardada({ cama }, cama.codigo, resumen.aplicaciones, id, turno);
     } else {
       volverAHuerta();
     }
   }
 
-  // #/huerta/CUL-01, …/editar, …/revisar, …/aplicar, …/cosechar (solo en cama) y …/trasplantar (solo en semillero). Un cultivo terminado solo se puede ver
-  async function abrirCultivo(fila, accion, camas, turno) {
+  // #/huerta/CUL-01, …/editar, …/revisar, …/revisar/<id> (corregir una), …/aplicar, …/aplicacion/<id> (corregir una), …/cosechar (solo en cama), …/cosechar/<id> (corregir una) y …/trasplantar (solo en semillero). Un cultivo terminado solo se puede ver
+  async function abrirCultivo(fila, [accion, id], camas, turno) {
     if (!accion) {
       const detalle = await leerDetalle(fila);
       if (turnoVigente(turno)) abrirFichaCultivo(fila, detalle);
     } else if (accion === "editar" && fila.etapa !== "terminado") {
       abrirFormularioCultivo(fila, camas);
     } else if (accion === "revisar" && fila.etapa !== "terminado") {
-      abrirRevision(fila);
+      const guardada = id ? fila.revisiones.find((r) => r.id === id) : null;
+      if (id && !guardada) volverAHuerta();
+      else await abrirRevision(fila, guardada, () => turnoVigente(turno));
     } else if (accion === "aplicar" && fila.etapa !== "terminado") {
       const insumos = await listarInsumos();
       if (turnoVigente(turno)) abrirAplicacion(fila, insumos);
-    } else if (accion === "cosechar" && fila.etapa === "cama") {
+    } else if (accion === "aplicacion" && fila.etapa !== "terminado") {
+      await abrirAplicacionGuardada(fila, fila.cultivo.codigo, fila.aplicaciones, id, turno);
+    } else if (accion === "cosechar" && id && fila.etapa !== "terminado") {
+      const guardada = fila.cosechas.find((c) => c.id === id);
+      const { insumos } = await leerDetalle(fila);
+      if (!turnoVigente(turno)) return;
+      if (guardada) abrirCosecha(fila, insumos, guardada);
+      else volverAHuerta();
+    } else if (accion === "cosechar" && !id && fila.etapa === "cama") {
       const { insumos } = await leerDetalle(fila);
       if (turnoVigente(turno)) abrirCosecha(fila, insumos);
     } else if (accion === "trasplantar" && fila.etapa === "semillero") {
@@ -113,7 +136,7 @@
     franja.montar(contenido);
     pintar();
 
-    const [codigo, accion] = partes;
+    const [codigo, accion, extra] = partes;
     cerrarPanel();
     if (!codigo) {
       const buscador = $("#buscar-huerta", contenido);
@@ -133,8 +156,8 @@
     if (abrirRutaDeTareas(huerta, codigo, accion)) return;
     const fila = huerta.filas.find((f) => f.cultivo.codigo === codigo);
     const resumen = huerta.camas.find((c) => c.cama.codigo === codigo);
-    if (resumen) await abrirCama(resumen, accion, turno);
-    else if (fila) await abrirCultivo(fila, accion, camasEnUso, turno);
+    if (resumen) await abrirCama(resumen, [accion, extra], turno);
+    else if (fila) await abrirCultivo(fila, [accion, extra], camasEnUso, turno);
     else volverAHuerta();
   }
 

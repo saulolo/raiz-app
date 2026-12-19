@@ -235,8 +235,8 @@
   }
 
   async function exportarCsvArboles() {
-    const [arboles, revisiones] = await Promise.all([listar("arboles"), listar("revisiones")]);
-    descargarCsv(armarCsvArboles(arboles, revisiones, hoyIso()), `raiz-arboles-${fechaArchivo()}.csv`);
+    const [arboles, revisiones, aplicaciones] = await Promise.all([listar("arboles"), listar("revisiones"), listar("aplicaciones")]);
+    descargarCsv(armarCsvArboles(arboles, revisiones, hoyIso(), aplicaciones), `raiz-arboles-${fechaArchivo()}.csv`);
   }
 
   async function exportarCsvHuerta() {

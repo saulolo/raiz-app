@@ -3,7 +3,7 @@
    revisiones, aplicaciones, cosechas, cierres, tareas, camas y sus bajas. */
 (function (Raiz) {
   "use strict";
-  const { listar, obtener, guardar, guardarVarios, eliminar, eliminarVarios, urlFotoGuardada, olvidarUrlFoto } = Raiz.datos;
+  const { listar, obtener, guardar, guardarVarios, eliminar, eliminarVarios, cambiarVarios, urlFotoGuardada, olvidarUrlFoto, planearCambioDeFoto } = Raiz.datos;
   const { hoyIso } = Raiz.fechas;
   const { resumirHuerta, siguienteCodigo, marcarHecha, contarAlertas: contarEnHuerta } = Raiz.huerta.modelo;
 
@@ -80,6 +80,15 @@
     ]);
   }
 
+  // Corrige una revisión ya guardada y su foto: todo o nada. cambioFoto: null | { blob } | { quitar: true }
+  async function editarRevision(original, datos, cambioFoto, ahora) {
+    const foto = planearCambioDeFoto(`revisionCultivo:${original.id}`, original.fotoId, cambioFoto, ahora);
+    await cambiarVarios({
+      guardar: [...foto.guardar, { almacen: "revisionesCultivo", registro: { ...original, ...datos, fotoId: foto.fotoId } }],
+      eliminar: foto.eliminar
+    });
+  }
+
   // Borra la revisión y su foto: todo o nada
   async function eliminarRevision({ id, fotoId }) {
     await eliminarVarios([
@@ -97,6 +106,7 @@
     { almacen: "cosechas", registro: cosecha },
     { almacen: "cultivos", registro: cultivo }
   ]);
+  const editarCosecha = (cosecha) => guardar("cosechas", cosecha);
   const eliminarCosecha = ({ id }) => eliminar("cosechas", id);
 
   // cierre: { fecha, motivo, nota } para terminar, null para reabrir
@@ -121,8 +131,8 @@
 
   Raiz.huerta.repositorio = {
     leerHuerta, contarAlertas, leerDetalle, listarInsumos, proponerCodigoCultivo, guardarCultivo,
-    guardarRevision, eliminarRevision, guardarAplicacion, eliminarAplicacion,
-    guardarCosecha, eliminarCosecha, guardarCierre,
+    guardarRevision, editarRevision, eliminarRevision, guardarAplicacion, eliminarAplicacion,
+    guardarCosecha, editarCosecha, eliminarCosecha, guardarCierre,
     proponerCodigoTarea, guardarTarea, eliminarTarea, hacerTarea,
     proponerCodigoCama, guardarCama, guardarBajaCama
   };

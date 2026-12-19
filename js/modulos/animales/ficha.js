@@ -34,7 +34,7 @@
     dato("Raza", lote.raza),
     dato("Lugar", lote.lugar),
     dato(lote.cierre ? "Edad al terminar" : "Edad", edad),
-    dato("Notas", lote.notas, { ancho: true })
+    dato("Notas", lote.notas, { texto: true })
   ]);
 
   // Sale si el lote anota huevos o ya tiene registros. El resumen es de hoy: en un lote terminado no dice nada
@@ -43,7 +43,7 @@
     if (!lote.anotarHuevos && !posturas.length) return "";
     const { deHoy, porcentaje, promedio, totalMes } = resumirHuevos(fila, hoy);
     const resumen = lote.cierre || !lote.anotarHuevos ? "" : `
-      <dl class="resumen-historial">
+      <dl class="resumen-historial datos-destacados">
         ${dato("Hoy", deHoy ? textoNumero(deHoy.cantidad) : "Sin anotar")}
         ${dato("Postura de hoy", porcentaje === null ? null : `${porcentaje} %`)}
         ${dato("Promedio de 7 días", promedio === null ? null : textoPromedio(promedio))}
@@ -57,7 +57,7 @@
     if (fila.lote.cierre || (!racion && quedan === null)) return "";
     const enKilos = (kg) => (kg === null ? null : `${textoNumero(kg)} kg`);
     return `
-      <dl class="resumen-historial">
+      <dl class="resumen-historial datos-destacados">
         ${dato("Ración", racion && `${enKilos(racion.kgDia)} al día, desde el ${formatearFecha(racion.desde)}`)}
         ${dato("Por animal", gramosPorAnimal === null ? null : `${textoNumero(gramosPorAnimal)} g al día`)}
         ${dato("Gasto en 30 días", enKilos(gasto30Dias))}

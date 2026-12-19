@@ -1,27 +1,30 @@
 /* js/modulos/arboles/ficha.js
-   Ficha de detalle de un árbol en el panel: foto, datos, diagnóstico, banda, insumos aplicados e historiales,
-   con sus alertas, los botones de acciones (editar, dar de baja, revisar, tratar) y eliminar del historial. */
+   Ficha de detalle de un árbol en el panel: foto, rutina, datos, diagnóstico, banda, insumos aplicados e historial por día,
+   con sus alertas, los botones de acciones (editar, dar de baja, registrar) y eliminar del historial. */
 (function (Raiz) {
   "use strict";
   const { $, $$, escaparHtml } = Raiz.utilidades;
-  const { formatearFecha, formatearFechaHora, sumarDias } = Raiz.fechas;
+  const { formatearFecha, formatearFechaHora } = Raiz.fechas;
   const { icono } = Raiz.iconos;
   const { abrirPanel, confirmar } = Raiz.ui;
   const { navegar } = Raiz.router;
   const { htmlFoto, dato, grupoFicha, seccionFicha: seccion, listaAlertas, plagasActivas } = Raiz.componentes;
-  const { ESPECIES, DIAS_CAMBIAR_BANDA, nombresPlagas } = Raiz.arboles.modelo;
-  const { eliminarRevision, eliminarAplicacion } = Raiz.arboles.repositorio;
+  const { ESPECIES, nombresPlagas } = Raiz.arboles.modelo;
+  const { cambioDeBanda } = Raiz.arboles.rutina;
+  const { eliminarDia } = Raiz.arboles.repositorio;
+  const { agruparPorDia, borrablesDeDia } = Raiz.arboles.dia;
   const { hrefArbol, etiquetasEstado, insigniaTarea } = Raiz.arboles.lista;
+  const { htmlRutina } = Raiz.arboles.vistaRutina;
   const { darDeBaja, reactivar } = Raiz.arboles.baja;
-  const { historialRevisiones, historialTratamientos, listaInsumosAplicados } = Raiz.arboles.historial;
+  const { historialPorDia, listaInsumosAplicados } = Raiz.arboles.historial;
 
   function grupoBanda(banda) {
     if (!banda) return seccion("Banda de Sáfertac", `<p class="sin-dato">Sin banda</p>`);
     return grupoFicha("Banda de Sáfertac", [
       dato("Puesta", formatearFecha(banda.puesta)),
       dato("Última revisión", formatearFecha(banda.revisada)),
-      dato("Próximo cambio", formatearFecha(sumarDias(banda.puesta, DIAS_CAMBIAR_BANDA)))
-    ]);
+      dato("Próximo cambio", formatearFecha(cambioDeBanda(banda)))
+    ], { destacados: true });
   }
 
   function fichaArbol(fila, { aplicaciones, insumos, urlsFotos }) {
@@ -46,32 +49,33 @@
             ${arbol.baja ? `<span class="insignia">Dado de baja</span>` : insigniaTarea(fila)}
           </div>
           ${actual ? plagasActivas(nombresPlagas(actual)) : ""}
-          ${listaAlertas(alertas)}
+          ${listaAlertas(alertas.filter((a) => a.tipo === "urgente"))}
           ${arbol.baja ? `<p class="aviso-baja">Dado de baja el ${formatearFecha(arbol.baja.fecha)}: ${escaparHtml(arbol.baja.motivo)}</p>` : `
           <div class="ficha-botones">
-            <a class="boton boton-primario" href="${hrefArbol(arbol.codigo)}/revisar">Revisar</a>
-            <a class="boton" href="${hrefArbol(arbol.codigo)}/tratar">Registrar tratamiento</a>
+            <a class="boton boton-primario" href="${hrefArbol(arbol.codigo)}/registrar">Registrar</a>
           </div>`}
         </div>
 
+        ${arbol.baja ? "" : seccion("Rutina", htmlRutina(fila))}
+
         ${grupoFicha("Datos", [
           dato("Especie", ESPECIES[arbol.especie] || arbol.especie),
+          dato("Nombre científico", arbol.nombreCientifico && `<em>${escaparHtml(arbol.nombreCientifico)}</em>`, { html: true }),
+          dato("Variedad", arbol.variedad),
+          dato("Ubicación", arbol.ubicacion),
           dato("Altura", arbol.alturaCm === null ? null : `${arbol.alturaCm} cm`),
-          dato("Variedad", arbol.variedad, { ancho: true }),
-          dato("Ubicación", arbol.ubicacion, { ancho: true }),
           dato("Fecha de siembra", arbol.fechaSiembra ? formatearFecha(arbol.fechaSiembra) : null),
-          dato("Notas", arbol.notas, { ancho: true })
+          dato("Notas", arbol.notas, { texto: true })
         ])}
 
         ${grupoFicha("Diagnóstico y manejo", [
-          dato("Diagnóstico", arbol.diagnostico, { ancho: true }),
-          dato("Manejo recomendado", arbol.tratamiento, { ancho: true })
+          dato("Diagnóstico", arbol.diagnostico, { texto: true }),
+          dato("Manejo recomendado", arbol.tratamiento, { texto: true })
         ])}
 
-        ${grupoBanda(banda)}
+        ${arbol.baja ? grupoBanda(banda) : "" /* la de un árbol activo está en la rutina */}
         ${seccion("Insumos aplicados", listaInsumosAplicados(aplicaciones, insumos))}
-        ${seccion("Revisiones", historialRevisiones(revisiones, urlsFotos))}
-        ${seccion("Tratamientos", historialTratamientos(aplicaciones, insumos))}
+        ${seccion("Historial", historialPorDia(arbol.codigo, revisiones, aplicaciones, insumos, urlsFotos))}
 
         <p class="ficha-pie">
           Creado ${escaparHtml(formatearFechaHora(arbol.creado))} · Actualizado ${escaparHtml(formatearFechaHora(arbol.actualizado))}
@@ -94,18 +98,18 @@
   }
 
   function montarEliminar({ arbol, revisiones }, { aplicaciones }) {
-    $$("[data-eliminar-revision]").forEach((boton) => boton.addEventListener("click", () => {
-      const revision = revisiones.find((r) => r.id === boton.dataset.eliminarRevision);
-      const conTratamiento = aplicaciones.some((a) => a.revisionId === revision.id);
-      confirmarEliminar(arbol.codigo, "¿Eliminar esta revisión?",
-        `Se borrará la revisión del ${formatearFecha(revision.fecha)}${revision.fotoId ? ", con su foto" : ""}${conTratamiento ? " y el tratamiento de la banda" : ""}. El árbol vuelve al estado de la revisión más reciente que quede. No se puede deshacer.`,
-        () => eliminarRevision(revision));
-    }));
-    $$("[data-eliminar-aplicacion]").forEach((boton) => boton.addEventListener("click", () => {
-      const aplicacion = aplicaciones.find((a) => a.id === boton.dataset.eliminarAplicacion);
-      confirmarEliminar(arbol.codigo, "¿Eliminar este tratamiento?",
-        `Se borrará el tratamiento del ${formatearFecha(aplicacion.fecha)}.${aplicacion.revisionId ? " La revisión y la banda no cambian." : ""} No se puede deshacer.`,
-        () => eliminarAplicacion(aplicacion));
+    const dias = agruparPorDia(revisiones, aplicaciones);
+    $$("[data-eliminar-dia]").forEach((boton) => boton.addEventListener("click", () => {
+      const dia = dias.find((d) => d.fecha === boton.dataset.eliminarDia);
+      const borra = borrablesDeDia(dia);
+      const partes = [];
+      if (borra.revisiones.length) partes.push(borra.revisiones.some((r) => r.fotoId) ? "la revisión, con su foto" : "la revisión");
+      if (dia.revision && dia.revision.banda && borra.revisiones.includes(dia.revision)) partes.push("lo de la banda");
+      const tratamientos = dia.tratamientos.length;
+      if (tratamientos) partes.push(tratamientos === 1 ? "el tratamiento" : `los ${tratamientos} tratamientos`);
+      const lista = partes.length > 1 ? `${partes.slice(0, -1).join(", ")} y ${partes[partes.length - 1]}` : partes[0];
+      confirmarEliminar(arbol.codigo, `¿Eliminar lo del ${formatearFecha(dia.fecha)}?`,
+        `Se borrará ${lista}. Para quitar solo una parte, usa «Editar». No se puede deshacer.`, () => eliminarDia(dia));
     }));
   }
 
@@ -115,7 +119,9 @@
     montarEliminar(fila, detalle);
     const { arbol } = fila;
     if (arbol.baja) $("#reactivar-arbol").addEventListener("click", () => reactivar(arbol));
-    else $("#baja-arbol").addEventListener("click", () => darDeBaja(arbol));
+    else {
+      $("#baja-arbol").addEventListener("click", () => darDeBaja(arbol));
+    }
   }
 
   Raiz.arboles.ficha = { abrirFicha };

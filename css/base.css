@@ -23,6 +23,35 @@
   --cat-vet: #9B4F6B;
   --cat-des: #5C6B7A;
   --cat-sem: #5E8C3A;
+  /* Especies de árboles: con el blanco encima se leen bien (contraste de 4,5 o más) */
+  --esp-aguacate: #3F6B2C;
+  --esp-arandano: #4A5A9A;
+  --esp-breva: #6B4470;
+  --esp-chirimoya: #5F7A4A;
+  --esp-ciruelo: #7D3558;
+  --esp-curuba: #A85A24;
+  --esp-durazno: #B0573A;
+  --esp-feijoa: #3F7A5C;
+  --esp-fresa: #B8383F;
+  --esp-granadilla: #96601A;
+  --esp-guayabo: #8E3B6E;
+  --esp-gulupa: #5E3A78;
+  --esp-limon: #6B7A0A;
+  --esp-lulo: #2B7A72;
+  --esp-macadamia: #7A5A3C;
+  --esp-mandarina: #BF4E12;
+  --esp-manzano: #A63A2E;
+  --esp-mora: #54305A;
+  --esp-naranjo: #946000;
+  --esp-nispero: #8C6A1E;
+  --esp-papayo: #C0476A;
+  --esp-papayuela: #7C7420;
+  --esp-pero: #667A2E;
+  --esp-pitahaya: #B83280;
+  --esp-platano: #6E4B2A;
+  --esp-tomate-de-arbol: #9A2A22;
+  --esp-uchuva: #A06210;
+  --esp-otra: #5C6B7A;
   --radio: 12px;
 
   --sombra: 0 1px 2px rgba(46, 42, 36, .06), 0 4px 12px rgba(46, 42, 36, .06);

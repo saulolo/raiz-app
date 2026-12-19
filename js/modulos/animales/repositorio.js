@@ -3,7 +3,7 @@
    y guardar y eliminar sus registros. */
 (function (Raiz) {
   "use strict";
-  const { listar, obtener, guardar, guardarVarios, eliminar, eliminarVarios, urlFotoGuardada, olvidarUrlFoto } = Raiz.datos;
+  const { listar, obtener, guardar, guardarVarios, eliminar, eliminarVarios, cambiarVarios, urlFotoGuardada, olvidarUrlFoto, planearCambioDeFoto } = Raiz.datos;
   const { hoyIso } = Raiz.fechas;
   const { marcarHecha } = Raiz.huerta.modelo;
   const { resumirAnimales, siguienteCodigo, contarAlertas: contarEnAnimales } = Raiz.animales.modelo;
@@ -84,6 +84,15 @@
     await guardarVarios(cambios);
   }
 
+  // Corrige una revisión ya guardada y su foto: todo o nada. cambioFoto: null | { blob } | { quitar: true }
+  async function editarRevision(original, datos, cambioFoto, ahora) {
+    const foto = planearCambioDeFoto(`revisionLote:${original.id}`, original.fotoId, cambioFoto, ahora);
+    await cambiarVarios({
+      guardar: [...foto.guardar, { almacen: "revisionesLote", registro: { ...original, ...datos, fotoId: foto.fotoId } }],
+      eliminar: foto.eliminar
+    });
+  }
+
   // Borra la revisión y su foto: todo o nada
   async function eliminarRevision({ id, fotoId }) {
     await eliminarVarios([
@@ -124,6 +133,10 @@
   const eliminarAplicacion = ({ id }) => eliminar("aplicaciones", id);
   // Un registro por lote y día: guardar el mismo id lo corrige
   const guardarPostura = (postura) => guardar("posturas", postura);
+  // Corregir el día cambia el id: se borra el registro viejo en la misma transacción
+  const moverPostura = (anterior, postura) => cambiarVarios({
+    guardar: [{ almacen: "posturas", registro: postura }], eliminar: [{ almacen: "posturas", clave: anterior.id }]
+  });
   const eliminarPostura = ({ id }) => eliminar("posturas", id);
   // Solo la cuenta del lote: nada se descuenta de la bodega
   const guardarAlimento = (alimento) => guardar("alimentos", alimento);
@@ -132,7 +145,7 @@
 
   Raiz.animales.repositorio = {
     leerAnimales, contarAlertas, leerDetalle, leerMovimientos, leerParaRetiros, proponerCodigoLote, guardarLote, guardarMovimiento, eliminarMovimiento, guardarCierre,
-    guardarRevision, eliminarRevision, listarInsumos, guardarAplicacion, eliminarAplicacion, guardarPostura, eliminarPostura, guardarAlimento, guardarRaciones,
+    guardarRevision, editarRevision, eliminarRevision, listarInsumos, guardarAplicacion, eliminarAplicacion, guardarPostura, moverPostura, eliminarPostura, guardarAlimento, guardarRaciones,
     proponerCodigoTarea, guardarTarea, eliminarTarea, hacerTarea, eliminarAlimento
   };
 })(window.Raiz = window.Raiz || {});

@@ -62,13 +62,13 @@ Cada archivo es una función autoejecutable que **toma sus dependencias al inici
 })(window.Raiz = window.Raiz || {});
 ```
 
-Los archivos **puros** (`modelo.js`, `validaciones.js`, `produccion.js`, `insumos/migracion.js`, `exportar-csv.js`, `respaldo-json.js`) cierran con `globalThis.Raiz` en vez de `window.Raiz`, para no depender del navegador.
+Los archivos **puros** (`modelo.js`, `validaciones.js`, `produccion.js`, `insumos/migracion.js`, `arboles/rutina.js`, `arboles/dia.js`, `posicion-flotante.js`, `vista-zoom.js`, `exportar-csv.js`, `respaldo-json.js`) cierran con `globalThis.Raiz` en vez de `window.Raiz`, para no depender del navegador.
 
 ### Reglas
 
 - **Dependencias en una sola dirección:** `nucleo` ← `datos` ← `ui` y `componentes` ← `modulos` ← `app.js`. Un archivo solo usa lo que se cargó antes que él.
-- **Los módulos no se llaman entre sí.** Se comunican por el router (rutas) y por la base (`Raiz.datos.alCambiar`). Única excepción: un módulo puede usar **constantes y funciones puras** del `modelo.js` de otro que cargó antes (Árboles usa `VEREDICTOS`, `UNIDADES` y `estadoVencimiento` de Insumos; Huerta usa constantes de Insumos y `ESTADOS`, `PRIORIDADES` y funciones puras de Árboles; Animales usa `CATEGORIAS`, `VEREDICTOS` y `UNIDADES` de Insumos, `ESTADOS`, `PRIORIDADES`, `ordenarRecientes`, `advertenciasInsumo`, `validarRevision` y `validarAplicacion` de Árboles, y `DIAS_PROXIMOS`, `siguienteCodigo`, `cuandoEs`, `textoAlerta`, `ordenarTareas`, `agruparTareas`, `marcarHecha` y `validarTarea` de Huerta; Respaldo usa constantes de Insumos, `planearMigracion` y `quedanCodigosViejos` de su `migracion.js`, `resumirArbol` de Árboles, `resumirHuerta` de Huerta y `resumirAnimales` y funciones puras de Animales para los CSV). Nunca vistas, repositorios ni funciones con efectos.
-- **Funciones puras** en `modelo.js`, `validaciones.js`, `produccion.js` y en las partes puras de respaldo: reciben datos y devuelven datos. No tocan el DOM, la base ni la fecha del sistema: "hoy" llega por parámetro. Son las que se prueban en `pruebas/`.
+- **Los módulos no se llaman entre sí.** Se comunican por el router (rutas) y por la base (`Raiz.datos.alCambiar`). Única excepción: un módulo puede usar **constantes y funciones puras** del `modelo.js` de otro que cargó antes (Árboles usa `VEREDICTOS`, `UNIDADES` y `estadoVencimiento` de Insumos; Huerta usa constantes de Insumos y `ESTADOS`, `PRIORIDADES` y funciones puras de Árboles; Animales usa `CATEGORIAS`, `VEREDICTOS` y `UNIDADES` de Insumos, `ESTADOS`, `PRIORIDADES`, `ordenarRecientes`, `advertenciasInsumo`, `validarRevision` y `validarAplicacion` de Árboles, y `DIAS_PROXIMOS`, `siguienteCodigo`, `cuandoEs`, `textoAlerta`, `ordenarTareas`, `agruparTareas`, `marcarHecha` y `validarTarea` de Huerta; Respaldo usa constantes de Insumos, `planearMigracion` y `quedanCodigosViejos` de su `migracion.js`, `resumirArbol` y `TAREAS` (de `rutina.js`) de Árboles, `resumirHuerta` de Huerta y `resumirAnimales` y funciones puras de Animales para los CSV). Nunca vistas, repositorios ni funciones con efectos.
+- **Funciones puras** en `modelo.js`, `validaciones.js`, `produccion.js`, `rutina.js`, `dia.js` y en las partes puras de respaldo: reciben datos y devuelven datos. No tocan el DOM, la base ni la fecha del sistema: "hoy" llega por parámetro. Son las que se prueban en `pruebas/`.
 - **Componentes de interfaz:** una función que devuelve HTML (siempre con `escaparHtml`) y, si tiene eventos, una función `montar…(contenedor)` que los conecta. No guardan estado global.
 - **Pantallas:** cada módulo se registra con `Raiz.router.registrar(ruta, { titulo, icono, renderizar(contenedor, partes), porDefecto? })`. El router no conoce los módulos.
 - **Tamaño:** ningún archivo de `js/` pasa de ~300 líneas. Si crece, se parte.
@@ -89,9 +89,10 @@ js/nucleo/
   iconos.js                 icono(nombre)
 js/datos/
   base.js                   IndexedDB y memoria de respaldo (ver Capa de datos)
-  fotos.js                  urlFotoGuardada, olvidarUrlFoto: URLs de las fotos guardadas, compartidas por los módulos
+  fotos.js                  urlFotoGuardada, olvidarUrlFoto: URLs de las fotos guardadas, compartidas por los módulos;
+                            planearCambioDeFoto (qué guardar y borrar al corregir la foto de un registro)
   semilla.js                sembrarSiHaceFalta (insumos y árboles, cada grupo con su ajuste; con los insumos guarda
-                            ultimosCodigosInsumo y migracionInsumos), partirArbol
+                            ultimosCodigosInsumo y migracionInsumos), partirArbol, completarNombresCientificos
 js/ui/
   aviso.js                  mostrarAviso
   modal.js                  confirmar (con alAceptar sirve para modales con campos), hayModalAbierto
@@ -107,16 +108,21 @@ js/componentes/
                             (números que suben de 0), marcarResumen
   insignia-vencimiento.js   insigniaVencimiento(insumo, estado, texto?)
   foto.js                   htmlFoto y reemplazo por ícono si la imagen falla
+  posicion-flotante.js      PURO: ubicarFlotante (dónde cabe la foto flotante)
+  vista-zoom.js             PURO: acercarVista, moverVista, limitarVista
+  zoom-foto.js              montarZoom(marco, img, { alTocarFondo, alTocarFoto }): rueda, pellizco, doble clic y arrastre
+  foto-ampliada.js          montarFotoAmpliada, cerrarFotoAmpliada: foto flotante y a pantalla completa (ver Patrones de interfaz)
   campo.js                  campoTexto, campoEnvoltura, leerFormulario, mostrarErrores
   zona-foto.js              htmlZonaFoto, montarZonaFoto, reducirFoto (después de foto.js)
   ficha.js                  dato, grupoFicha, seccionFicha, listaAlertas, plagasActivas(nombres, etiqueta?), lineaHistorial,
-                            botonEliminar, textoVacio
+                            botonEliminar, enlaceEditar, botonesHistorial, textoVacio
   opciones.js               botones grandes: grupoOpciones, campoPlagas, montarPlagas, leerPlagas (con configuración, para
                             que Animales los use como "problemas")
   aplicaciones.js           enlaceInsumo, historialAplicaciones, listaInsumosAplicados, camposAplicacion (con `animales`:
                             clase, insumo u otro producto, retiros y próxima dosis; con `gruposInsumos`, los insumos en <optgroup>),
-                            montarCamposAplicacion, leerAplicacion (después de ficha.js y opciones.js; las listas llegan
-                            por parámetro)
+                            montarCamposAplicacion, leerAplicacion, opcionesLista, etiquetaInsumo (después de ficha.js y
+                            opciones.js; las listas llegan por parámetro). Con `original` corrigen una aplicación guardada.
+                            Los formularios los usan Huerta y Animales; Árboles tiene campos-tratamiento.js
   tareas.js                 tareas escritas de Huerta y Animales: insigniaFecha, botonHecha, seccionTareas, abrirPanelTareas,
                             montarHechas, montarEliminarTareas, abrirPanelFormularioTarea (rutas, textos y guardado llegan
                             del módulo)
@@ -141,20 +147,25 @@ js/modulos/
     formulario.js           abrirFormulario (crear y editar; categoría primero y subtipo según ella)
     pantalla.js             orquesta según la ruta; se registra; insignia del menú; atajos / y N
   arboles/
-    modelo.js               PURO: ESTADOS, PRIORIDADES, ESPECIES, PLAGAS, LABORES, BANDA, TAREAS, DIAS_*, resumirArbol,
-                            estadoBanda, aplicacionDeBanda, insumosAplicados, advertenciasInsumo, siguienteCodigo,
-                            validarArbol / Revision / Aplicacion / Baja, pasaFiltros
-    repositorio.js          listarResumenes, listarFilas, contarAlertas, leerDetalle; guardar y eliminar árboles,
-                            bajas, revisiones y tratamientos
+    rutina.js               PURO, antes de modelo.js: TAREAS, cada cuánto va cada actividad según el estado (ritmoDePlagas,
+                            ritmoDeBanda), proximaRevisionSugerida, fertilizacionDe, manejoDePlagas, tareasArbol, textos
+    modelo.js               PURO: ESTADOS, PRIORIDADES, ESPECIES, PLAGAS, LABORES, BANDA, resumirArbol(arbol, revisiones, hoy,
+                            aplicaciones), estadoBanda, aplicacionDeBanda, cambiosDeBanda, insumosAplicados, advertenciasInsumo,
+                            siguienteCodigo, validarArbol / Revision / Aplicacion / Baja, contarPorEspecie, pasaFiltros
+    dia.js                  PURO: actividadDe, agruparPorDia, borrablesDeDia, planearDia (qué guardar y borrar de un día)
+    repositorio.js          listarResumenes, listarFilas, contarAlertas, leerDetalle; guardar árboles y bajas;
+                            guardarDia, eliminarDia
     estado.js               filtros activos y foco pendiente del buscador
     lista.js                tabla, tarjetas, hrefArbol, etiquetasEstado, insigniaTarea
-    filtros.js              barraFiltros, montarFiltros
-    historial.js            HTML de revisiones, tratamientos e insumos aplicados
+    vista-rutina.js         pasosDe, textoFechas, htmlRutina: las cuatro actividades con su casilla
+    filtros.js              barraFiltros (chips de especie y lista de estado), montarFiltros
+    resumen.js              tarjetas por estado y barra por especie
+    historial.js            historialPorDia (una tarjeta por día) e insumos aplicados
     baja.js                 darDeBaja (modal), reactivar
-    ficha.js                abrirFicha (con eliminar del historial)
+    ficha.js                abrirFicha (con eliminar un día del historial)
     campos.js               campoEstado, campoPrioridad, campoPlagas con las listas de Árboles
-    revision.js             abrirRevision (revisión rápida)
-    tratamiento.js          abrirTratamiento
+    campos-tratamiento.js   htmlTratamiento, montarTratamiento, leerTratamiento; puede haber varios (nombres numerados)
+    registro.js             abrirRegistro: formulario "Registrar", también para corregir un día
     formulario.js           abrirFormulario (crear y editar)
     pantalla.js             orquesta según la ruta; se registra; insignia del menú; atajos / y N propios
   huerta/
@@ -237,11 +248,11 @@ Ejemplo: Visitas (`#/visitas`), que hoy muestra "Próximamente". Huerta y Animal
 
 | Archivo | Contenido |
 | --- | --- |
-| `css/base.css` | Tokens de `:root` (paleta y medidas), reset, tipografía, `.icono`, `.solo-lectores` |
+| `css/base.css` | Tokens de `:root` (paleta, colores de categorías `--cat-*` y de especies `--esp-*`, y medidas), reset, tipografía, `.icono`, `.solo-lectores` |
 | `css/layout.css` | Aviso fijo, contenido, menú lateral, barra inferior y "Más", panel lateral, insignia del menú |
-| `css/componentes.css` | Título de pantalla, tarjeta, "Próximamente", chips, insignias, fotos, interruptor, botones, campos, zona de foto, modal, y lo común de los módulos: lista (`.tabla-lista`, `.tarjetas-lista`), filtros, ficha, estados, historiales, botones grandes, "Lo que toca hacer", tareas, bloque cerrado (`.bloque-cerrado`) y módulo vacío (`.modulo-vacio`) |
-| `css/modulos/insumos.css` | Columnas propias, grupos y chips por categoría (`.cat-FER` … `.cat-SEM` fijan `--color-categoria`) y selectores de filtros |
-| `css/modulos/arboles.css` | Solo lo propio de la lista y la ficha de Árboles |
+| `css/componentes.css` | Título de pantalla, tarjeta, "Próximamente", chips, insignias, fotos, interruptor, botones, campos, zona de foto, modal, y lo común de los módulos: lista (`.tabla-lista`, `.tarjetas-lista`), filtros (también los chips con ícono y color, `.chip-filtro-categoria`, y los selectores), foto flotante y a pantalla completa (`.foto-flotante`, `.visor-foto`), ficha, estados, historiales, botones grandes, "Lo que toca hacer", tareas, bloque cerrado (`.bloque-cerrado`) y módulo vacío (`.modulo-vacio`) |
+| `css/modulos/insumos.css` | Columnas propias, grupos y chips por categoría (`.cat-FER` … `.cat-SEM` fijan `--color-categoria`) |
+| `css/modulos/arboles.css` | Lo propio de Árboles: lista, colores por especie (`.esp-limon`…), rutina, formulario "Registrar" e historial por día |
 | `css/modulos/huerta.css` | Bloques de camas, cultivos, etapas y lo cosechado |
 | `css/modulos/animales.css` | Tarjetas de los lotes, resumen de la ficha y botón "Ya no toca" |
 | `css/modulos/respaldo.css` | Respaldo y ajustes |
@@ -255,8 +266,8 @@ Base IndexedDB `raiz`, versión `4` (`js/datos/base.js`):
 | Almacén | `keyPath` | Contenido |
 | --- | --- | --- |
 | `insumos` | `codigo` | Un registro por insumo |
-| `arboles` | `codigo` | Datos fijos de cada árbol y su `baja` |
-| `revisiones` | `id` | Una por revisión: estado, prioridad, plagas, banda y próxima revisión |
+| `arboles` | `codigo` | Datos fijos de cada árbol, con `nombreCientifico`, y su `baja` |
+| `revisiones` | `id` | Una por revisión: estado, prioridad, plagas, banda, próxima revisión y `proximaElegida` (si la fecha se puso a mano) |
 | `aplicaciones` | `id` | Tratamientos hechos, con los campos de `datos/LEEME.md`. `arbolOCultivo` es `ARB-NN`, `CUL-NN`, `CAM-NN` o `LOT-NN`. Los de Animales agregan `clase`, `producto`, `diasRetiroHuevos`, `diasRetiroCarne` y `proximaDosis`. Los usará el módulo Aplicaciones |
 | `camas` | `codigo` | Una por cama, con su `baja` |
 | `cultivos` | `codigo` | Una siembra, en el semillero (`codigoCama: null`) o en una cama, con su `cierre` |
@@ -291,7 +302,7 @@ alReemplazarTodo(() => …)            // solo después de reemplazarTodo
 
 - **Respaldo en memoria:** si IndexedDB no abre (modo privado, Firefox en `file://`), la app usa `Map`s en memoria y el arranque muestra un aviso fijo. La API es la misma. Si otra pestaña con la versión anterior bloquea el cambio de versión, `bloqueada` es `true` y el aviso pide cerrarla.
 - **Almacenamiento persistente:** se pide con `navigator.storage.persist()` después de abrir la base.
-- **Avisos de cambio:** la insignia del menú de Insumos se refresca con `alCambiar` (por ejemplo, cuando Respaldo cambia `diasPorVencer`); la de Árboles, cuando cambian `arboles` o `revisiones`; la de Huerta, cuando cambian `camas`, `cultivos`, `revisionesCultivo`, `aplicaciones` o `tareas`; la de Animales, cuando cambian `lotes`, `revisionesLote`, `aplicaciones` o `tareas`; `js/datos/fotos.js` olvida las URLs con `alReemplazarTodo`. Quien cambie o borre una foto llama a `olvidarUrlFoto(id)`.
+- **Avisos de cambio:** la insignia del menú de Insumos se refresca con `alCambiar` (por ejemplo, cuando Respaldo cambia `diasPorVencer`); la de Árboles, cuando cambian `arboles`, `revisiones` o `aplicaciones`; la de Huerta, cuando cambian `camas`, `cultivos`, `revisionesCultivo`, `aplicaciones` o `tareas`; la de Animales, cuando cambian `lotes`, `revisionesLote`, `aplicaciones` o `tareas`; `js/datos/fotos.js` olvida las URLs con `alReemplazarTodo`. Quien cambie o borre una foto llama a `olvidarUrlFoto(id)`.
 - **Almacenes nuevos:** un módulo que necesite otro almacén sube `BASE_VERSION` y lo agrega a `ALMACENES` (`base.js`). `onupgradeneeded` crea los que faltan, sin borrar los existentes. Además, se incluye en el respaldo (`respaldo-json.js`) y en `reemplazarTodo`.
 
 ## Modelo y convenciones
@@ -302,10 +313,15 @@ alReemplazarTodo(() => …)            // solo después de reemplazarTodo
 - **Sin estado:** el insumo no tiene campo de estado; el veredicto dice si se usa. Un registro que lo traiga de antes lo pierde al editarlo y guardarlo (`formulario.js`).
 - **Código:** prefijo de la categoría y 3 dígitos (`FIT-001`; pasa a 4 después de 999). Lo asigna la app al guardar: el siguiente al mayor entre los insumos y `ultimosCodigosInsumo`, así que un número borrado no se reutiliza. La categoría y el código no cambian al editar.
 - **Migración de códigos:** al arrancar, si queda algún `INS-NN`, `migrarInsumosSiHaceFalta` descarga `raiz-respaldo-antes-de-migrar-AAAA-MM-DD-HHMM.json` y aplica `planearMigracion` en una sola transacción (`cambiarVarios`): insumos, fotos y `codigoInsumo` de `aplicaciones` y `alimentos`. Si algo no está en `TABLA_MIGRACION` (o el nombre no coincide), no cambia nada y muestra un aviso fijo. Agregar un código viejo exige completar la tabla.
-- **Árbol:** el estado **no se guarda en el árbol**. Sale de su revisión más reciente (por `fecha` y luego `creado`), con `resumirArbol(arbol, revisiones, hoy)`. Igual que la banda, la próxima tarea y las alertas: se calculan, nunca se guardan. Aquí `hoy` es texto `"AAAA-MM-DD"`. El modelo completo está en `specs/03-arboles.md`.
+- **Árbol:** el estado **no se guarda en el árbol**. Sale de su revisión más reciente (por `fecha` y luego `creado`), con `resumirArbol(arbol, revisiones, hoy, aplicaciones)`. Igual que la banda, la fertilización, el manejo de plagas, la próxima tarea y las alertas: se calculan, nunca se guardan. Aquí `hoy` es texto `"AAAA-MM-DD"`. El modelo completo está en `specs/03-arboles.md` y `specs/07-foto-ampliada.md`.
+- **Nombre científico:** `nombreCientifico` es el de la especie. Al arrancar y después de importar, los árboles de la semilla que no tienen el campo (`undefined`) lo reciben; `null` es que se dejó vacío y se respeta.
+- **Especies:** 28 claves en `ESPECIES`. No se cambia ni se quita una que ya exista. Una nueva necesita su `--esp-*` (`base.css`) y su `.esp-<clave>` (`arboles.css`).
+- **Rutina:** la revisión es todos los lunes; las plagas y la banda dependen del estado, y la fertilización es mensual. Las reglas están en `rutina.js`. Sin registros, el plazo corre desde `creado`. Un insumo `FIT-` o la labor "Control manual" cuentan como manejo de plagas; uno `FER-` o "Abono", como fertilización. La banda no cuenta como manejo de plagas.
+- **Próxima revisión:** con `proximaElegida: true` se respeta la fecha escrita. En las revisiones viejas (sin el campo), si la fecha era la que proponía la app se usa la regla nueva, sin cambiar el dato.
+- **Día de un árbol:** el formulario y el historial trabajan por día, pero se guardan como siempre en `revisiones` y `aplicaciones`. Registrar en un día que ya tiene revisión de `app` completa esa.
 - **Código de árbol:** `ARB-NN`, el de la placa. No se reutiliza: los árboles se dan de baja (`baja: { fecha, motivo }`), no se borran.
-- **Revisiones:** `origen` es `app | inventario | alta`. Solo las de `app` se pueden eliminar, para que ningún árbol quede sin estado.
-- **Banda de Sáfertac:** poner o cambiar la banda en una revisión crea también una aplicación de `FIT-001` (`INSUMO_BANDA`) con su `revisionId`. Al eliminar la revisión se borran juntas.
+- **Revisiones:** `origen` es `app | inventario | alta`. Todas se corrigen, pero solo las de `app` se pueden eliminar, para que ningún árbol quede sin estado.
+- **Banda de Sáfertac:** poner o cambiar la banda en una revisión crea también una aplicación de `FIT-001` (`INSUMO_BANDA`) con su `revisionId`. Al corregir la revisión, la aplicación cambia con ella sin perder lo que ya tenía anotado (`cambiosDeBanda`); al eliminarla se borran juntas.
 - **Cultivo:** su estado, próxima tarea, alertas y "No cosechar antes del…" también se calculan, con `resumirHuerta(datos, hoy)`. Los cultivos se terminan (`cierre: { fecha, motivo, nota }`) y las camas se dan de baja: no se borran. Los códigos `CAM-NN`, `CUL-NN` y `TAR-NN` los asigna la app. El modelo completo está en `specs/04-huerta.md`.
 - **Carencia:** `diasCarencia` lo escribe el usuario. La app **nunca** lo saca del texto de la etiqueta. Sin ese dato no da una fecha ni dice que ya se puede cosechar.
 - **Aplicación a una cama:** vale para los cultivos que estaban en ella ese día (`aplicacionesDeCultivo`).
@@ -344,29 +360,34 @@ Router por hash (`#/modulo/sub/accion`). Una ruta sin pantalla registrada rediri
 | `#/arboles` | Lista | `modulos/arboles/pantalla.js` |
 | `#/arboles/ARB-05` | Ficha en el panel | |
 | `#/arboles/nuevo`, `#/arboles/ARB-05/editar` | Formulario | |
-| `#/arboles/ARB-05/revisar` | Revisión rápida | |
-| `#/arboles/ARB-05/tratar` | Registrar tratamiento | |
+| `#/arboles/ARB-05/registrar`, `/registrar/<actividad>` | Registrar lo hecho; con la actividad (`revisar`, `plagas`, `banda`, `fertilizar`, `labor`) ya marcada | |
+| `#/arboles/ARB-05/dia/AAAA-MM-DD` | Corregir lo de un día (también en un árbol dado de baja) | |
 | `#/huerta` | Camas y "Lo que toca hacer" | `modulos/huerta/pantalla.js` |
 | `#/huerta/cama-nueva`, `#/huerta/nuevo`, `#/huerta/nuevo/CAM-01` | Formulario de cama o de cultivo | |
 | `#/huerta/CAM-01` y `/editar`, `/aplicar` | Ficha de la cama y sus acciones | |
 | `#/huerta/CUL-01` y `/editar`, `/revisar`, `/aplicar`, `/cosechar`, `/trasplantar` | Ficha del cultivo y sus acciones | |
+| `#/huerta/CUL-01/revisar/<id>`, `/aplicacion/<id>`, `/cosechar/<id>`; `#/huerta/CAM-01/aplicacion/<id>` | Corregir un registro | |
 | `#/huerta/tareas`, `#/huerta/tarea-nueva`, `#/huerta/tarea-nueva/CUL-01`, `#/huerta/TAR-01/editar` | Tareas | |
 | `#/animales` | Lotes y "Lo que toca hacer" | `modulos/animales/pantalla.js` |
 | `#/animales/nuevo`, `#/animales/LOT-01/editar` | Formulario del lote | |
 | `#/animales/LOT-01` | Ficha en el panel (también de un lote terminado) | |
 | `#/animales/LOT-01/mover`, `/huevos`, `/revisar`, `/alimento` | Acciones de un lote activo (`/huevos` solo si anota huevos) | |
 | `#/animales/LOT-01/aplicar`, `#/animales/LOT-01/aplicar/<id>` | Aplicar; con el id de una aplicación cuya dosis se recuerda, trae su clase y su producto | |
+| `#/animales/LOT-01/revisar/<id>`, `/aplicacion/<id>`, `/huevos/<id>`, `/alimento/<id>`, `/mover/<id>` | Corregir un registro. El movimiento inicial se corrige en el formulario del lote | |
 | `#/animales/tareas`, `#/animales/tarea-nueva`, `#/animales/tarea-nueva/LOT-01`, `#/animales/TAN-01/editar` | Tareas | |
 | `#/respaldo` | Respaldo y ajustes | `modulos/respaldo/pantalla.js` |
 
 - El router pone el título de la pestaña con el `titulo` registrado; la pantalla puede sobrescribirlo (la ficha lo hace).
 - Cada cambio de ruta toma un turno. Un render asíncrono toma el suyo con `tomarTurno()` y, antes de pintar, revisa `turnoVigente(turno)`: si otra ruta empezó después, no pinta.
-- `alEnrutar(fn)` corre en cada cambio de ruta antes de pintar (menú activo, "Más" cerrado, panel cerrado, insignia).
+- `alEnrutar(fn)` corre en cada cambio de ruta antes de pintar (menú activo, "Más" cerrado, panel cerrado, foto ampliada cerrada, insignia).
 - Para cambiar de pantalla desde el código, usar `Raiz.router.navegar(hash)`, que también re-renderiza si el hash es el mismo.
 
 ## Patrones de interfaz
 
 - **Panel:** `abrirPanel(html, titulo, hrefCerrar)` y `cerrarPanel()`. En escritorio es un panel lateral derecho sobre la lista; en celular ocupa la pantalla completa. Se cierra navegando a `hrefCerrar` (con la X, un clic en el fondo o `Esc`).
+- **Foto ampliada:** vale para cualquier `.miniatura.foto-insumo` o `.foto-grande.foto-insumo`, sin conectar nada en el módulo: escucha en `document`. Con mouse, al pasar sale flotante; el clic o el toque la abre a pantalla completa, en captura, así que no llega a la fila ni al enlace. Decide por `pointerType`, no por el ancho. Al abrir agrega una entrada al historial con la misma dirección, para que Atrás la cierre.
+- **Corregir un registro:** los formularios reciben `original` (o `dia`, en Árboles) y guardan sobre ese registro. Guardar sin tocar nada no debe cambiarlo.
+- **Filtros con color:** `.chips-filtro.chips-categoria` con `.chip-filtro-categoria` y una clase que fije `--color-categoria`; la misma clase pinta los tramos de `htmlBarraResumen`.
 - **Confirmación:** `await confirmar({ titulo, mensaje, textoAceptar, peligro, soloAceptar, html, alAceptar })` → `true | false`. El foco empieza en la opción segura, Tab queda dentro del modal y `Esc` cancela. Con `soloAceptar: true` sirve como aviso. Para pedir datos, `alAceptar(modal)` valida y guarda: si devuelve `false`, el modal sigue abierto (ver `arboles/baja.js`).
 - **Errores de formulario:** se muestran en cada campo (`mostrarErrores`) y en un resumen arriba. Si hay errores, no se guarda nada. Un número que el navegador no entiende (`validity.badInput`) es error, no `null`.
 - **Atajos:** `1`–`8` y `Esc` son fijos en `atajos.js`; cada módulo agrega los suyos con `registrarAtajo(teclas, fn, modulo?)`. Los de Insumos (`/` y `N`) valen en toda la app; los de Árboles, Huerta y Animales llevan `"arboles"`, `"huerta"` o `"animales"` y allí les ganan. Se ignoran dentro de campos de texto (salvo `Esc`) y cuando hay un modal abierto.
@@ -443,7 +464,8 @@ Router por hash (`#/modulo/sub/accion`). Una ruta sin pantalla registrada rediri
 | 03 | Módulo Árboles: revisiones, tratamientos, alertas, bandas de Sáfertac y respaldo versión 2 | Implementada |
 | 04 | Módulo Huerta: camas, cultivos, carencia, cosechas, tareas y respaldo versión 3 | Implementada |
 | 05 | Módulo Animales: lotes, movimientos, salud, huevos, alimento y respaldo versión 4 | Implementada |
-| 06 | Insumos por categoría: códigos `FER/FIT/ALI/VET/DES/SEM-NNN`, migración automática, subtipo, campos unificados, lista agrupada y respaldo versión 5 | Aprobada |
+| 06 | Insumos por categoría: códigos `FER/FIT/ALI/VET/DES/SEM-NNN`, migración automática, subtipo, campos unificados, lista agrupada y respaldo versión 5 | Implementada |
+| 07 | Foto ampliada con zoom, corregir registros del historial y, en Árboles, nombre científico, rutina por estado, un solo formulario "Registrar", historial por día y barra y filtros por especie | Aprobada |
 | Próximas | Inicio con resumen, Aplicaciones (descuenta `cantidadEnBodega`), Cronograma, Visitas | — |
 
 En el contexto de la finca, la plaga principal es la arriera en los cítricos. El manejo es orgánico y lo químico se usa solo como último recurso. El detalle está en `datos/LEEME.md`.

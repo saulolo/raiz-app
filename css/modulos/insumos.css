@@ -61,31 +61,6 @@
   font-weight: 700;
 }
 
-/* ---------- Filtros: chips de categoría y selectores ---------- */
-.chip-filtro-categoria { display: inline-flex; align-items: center; gap: 5px; }
-.chip-filtro-categoria .icono { width: 15px; height: 15px; color: var(--color-categoria, currentColor); }
-.chip-filtro-categoria[aria-pressed="true"] { background: var(--color-categoria, var(--texto)); }
-.chip-filtro-categoria[aria-pressed="true"] .icono { color: #fff; }
-
-.filtros-selectores { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
-.filtro-select { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; }
-.filtro-select[hidden] { display: none; }
-.filtro-select select {
-  padding: 7px 10px;
-  border: 1px solid var(--borde);
-  border-radius: 8px;
-  background: var(--superficie);
-  color: var(--texto);
-  font: inherit;
-  font-size: 13px;
-}
-.filtro-select select:focus { outline: 2px solid var(--hoja); outline-offset: 1px; border-color: var(--hoja); }
-
 @media (max-width: 768px) {
-  /* Las categorías son el filtro principal: en el celular se acomodan en varias filas, sin desplazamiento */
-  .chips-categoria { flex-wrap: wrap; overflow-x: visible; }
   .grupo-categoria { padding-left: 8px; }
-  .filtros-selectores { width: 100%; }
-  .filtro-select { flex: 1 1 140px; }
-  .filtro-select select { flex: 1; min-width: 0; }
 }

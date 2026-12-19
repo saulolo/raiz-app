@@ -48,11 +48,25 @@ Las fotos de la carpeta `fotos/insumos/` van con el código nuevo (`FIT-001.jpg`
 
 En el computador el menú está a la izquierda. En el celular hay una barra abajo con Inicio, Insumos, Árboles, Aplicaciones y **Más**, que abre el resto.
 
+## Ver las fotos en grande
+
+Funciona en las listas y en las fichas de los cuatro módulos.
+
+- **Con el mouse:** pásalo sobre la foto y sale grande al lado. Puedes llevar el mouse hasta ella y acercarla con la rueda.
+- **Con un clic, o tocándola en el celular:** se abre en toda la pantalla. Acerca con la rueda, con dos dedos, o con doble clic o doble toque, y arrastra para moverte.
+- **Para cerrarla:** la **X**, `Esc`, un toque en el fondo o el botón **Atrás**.
+
+Tocar la foto de una lista la amplía; para abrir el registro, toca el resto de la fila o de la tarjeta. En Animales, toca el nombre del lote.
+
+## Corregir lo registrado
+
+Cada registro del historial tiene **Editar** y **Eliminar**, en Árboles, Huerta y Animales. **Editar** abre el mismo formulario con lo que guardaste: revisiones, aplicaciones, cosechas, huevos, alimento y entradas o salidas. En un cultivo o un lote terminado no salen: primero hay que reabrirlo.
+
 ## Insumos
 
 ### Buscar y filtrar
 
-Arriba, una franja de resumen muestra los vencidos, los por vencer, los de último recurso y lo invertido en insumos, y una barra con cuántos hay de cada categoría. Toca una tarjeta o una categoría para filtrar la lista; tócala otra vez para quitar el filtro. Árboles y Huerta tienen la suya (Bueno, Regular, Malo y Con alerta), y Animales muestra los animales, los huevos de 7 días, los días de alimento y los lotes con alerta.
+Arriba, una franja de resumen muestra los vencidos, los por vencer, los de último recurso y lo invertido en insumos, y una barra con cuántos hay de cada categoría. Toca una tarjeta o una categoría para filtrar la lista; tócala otra vez para quitar el filtro. Árboles y Huerta tienen la suya (Bueno, Regular, Malo y Con alerta; Árboles, además, la barra por especie), y Animales muestra los animales, los huevos de 7 días, los días de alimento y los lotes con alerta.
 
 La lista va agrupada por categoría, cada una con su color y su ícono, y dentro de cada grupo por código:
 
@@ -116,52 +130,63 @@ Las fotos de los insumos originales están en la carpeta `fotos/insumos/`, con s
 
 ## Árboles
 
-La lista muestra cada frutal con su estado, la última revisión y la **próxima tarea**. El código es el mismo de la placa del árbol.
+La lista muestra cada frutal con su variedad, su estado, la última revisión y la **próxima tarea**, con lo que sigue después en letra pequeña. El código es el mismo de la placa del árbol.
 
 ### Buscar y filtrar
 
-- **Buscar:** por nombre, lugar, plaga activa, variedad, diagnóstico o notas (por ejemplo `arriera` o `gallinera`).
-- **Estado:** Bueno, Regular, Malo o Dados de baja.
-- **Especie** y **Solo con alerta** funcionan junto con lo demás.
+- **Barra por especie:** muestra cuántos árboles activos hay de cada una. Toca una para filtrar; tócala otra vez para quitar el filtro.
+- **Buscar:** por nombre, nombre científico, lugar, plaga activa, variedad, diagnóstico o notas (por ejemplo `arriera` o `gallinera`).
+- **Especie:** toca un chip para ver solo esa.
+- **Estado:** en la lista, elige Bueno, Regular, Malo o Dados de baja. Las tarjetas de arriba también filtran por estado.
+- **Solo con alerta** funciona junto con lo demás.
 
-### Revisar un árbol
+### La rutina
 
-1. Abre el árbol y toca **Revisar**. En pantallas pequeñas, el botón también está en la lista.
-2. Todo viene marcado como en la última revisión. Cambia solo lo que sea distinto.
-3. Toca **Guardar**. Si todo sigue igual, son dos toques.
+La ficha de cada árbol muestra cuatro actividades, cuándo se hicieron por última vez y cuándo tocan otra vez. El plazo cambia solo con el estado del árbol:
 
-- **Banda de Sáfertac:** no viene marcada. Márcala solo si la pusiste, la miraste, la cambiaste o la quitaste.
-- **Más opciones:** para anotar una revisión de otro día o cambiar la fecha de la próxima.
-- La próxima revisión se propone según la prioridad: **urgente** a los 4 días, **alta** a los 7 y **normal** a los 14.
+| Actividad | Bueno | Regular | Malo o urgente |
+| --- | --- | --- | --- |
+| Revisión general | Todos los lunes | Todos los lunes | Todos los lunes |
+| Manejo de plagas | Cada 15 días (8 si tiene plagas) | Cada 8 días | Cada 3 o 4 días |
+| Mirar la banda de Sáfertac | Cada 15 días | Cada 8 días | Cada 3 o 4 días, igual que con hormigas |
+| Fertilización | Cada mes | Cada mes | Cada mes |
+
+La banda se cambia a los 30 días de puesta. El manejo es orgánico: el control químico solo se menciona en árboles malos o urgentes, como último recurso. La app no elige el producto ni la dosis.
+
+> La app empieza **sin bandas**. Cuando pongas una, regístrala para que empiece a recordártela.
+
+### Registrar lo que hiciste
+
+1. Abre el árbol y toca **Registrar**, o toca la casilla de la actividad en la rutina. En pantallas pequeñas, el botón también está en la lista.
+2. Pon la fecha y marca lo que hiciste: revisión general, manejo de plagas, banda, fertilización u otra labor o producto. Solo se abren los campos de lo que marcas.
+3. Toca **Guardar**.
+
+- **Revisión general:** viene llena con lo de la última vez. Si todo sigue igual, marca y guarda. La próxima se propone para el lunes siguiente; la puedes cambiar en **Foto y próxima revisión**.
+- **Manejo de plagas y fertilización:** elige si fue sin producto (control manual o abono) o con uno de tus insumos. La app muestra la dosis y las precauciones de la etiqueta; la **dosis usada** la escribes tú.
+- **Banda de Sáfertac:** se guarda junto con la revisión de ese día. Ponerla o cambiarla anota también el Sáfertac: no hace falta registrarlo otra vez.
+- Si un insumo está en "No usar" o vencido, sale una advertencia, pero puedes guardarlo.
+- Si ya habías registrado algo ese día, lo nuevo se suma a ese mismo día.
+- Esto **no descuenta** de la bodega.
 
 ### Alertas
 
 - **Árbol urgente:** sale mientras su prioridad sea urgente. Se quita bajando la prioridad en una revisión.
-- **Revisar árbol:** cuando llega la fecha de la próxima revisión.
-- **Revisar banda:** a los 3 días de la última vez que la miraste.
-- **Cambiar banda:** a los 30 días de ponerla.
+- **Las actividades de la rutina**, cuando llega su fecha.
 
 En **terracota** está lo atrasado y en **ámbar** lo de hoy. El número ámbar junto a **Árboles** en el menú dice cuántos árboles tienen alguna alerta.
 
-> La app empieza **sin bandas**. Cuando instales una, regístrala con **Revisar** → **Puse banda**.
+### El historial
 
-### Registrar un tratamiento
+Hay una tarjeta por día, con la revisión y todo lo que se hizo.
 
-En la ficha, **Registrar tratamiento**. Elige **Con insumo** o **Labor** (poda, plateo, abono…).
-
-- Al elegir un insumo, la app muestra la dosis y las precauciones de la etiqueta. La **dosis usada** la escribes tú: la app no la calcula.
-- Si el insumo está en "No usar" o vencido, sale una advertencia, pero puedes guardarlo.
-- Poner o cambiar una banda ya queda como tratamiento con Sáfertac. No hace falta anotarlo otra vez.
-- Esto **no descuenta** de la bodega.
-
-### Corregir el historial
-
-Cada revisión y cada tratamiento tiene un botón **Eliminar**. Al borrar una revisión, el árbol vuelve al estado de la anterior. La primera revisión de cada árbol no se puede borrar.
+- **Editar** abre ese día completo. Lo que desmarques se borra de ese día al guardar.
+- **Eliminar** borra todo lo de ese día y antes te dice qué se va a borrar. El árbol vuelve al estado de la revisión anterior.
+- La primera revisión de cada árbol se puede corregir, pero no borrar.
 
 ### Crear, editar y dar de baja
 
-- **Nuevo árbol:** botón **+ Nuevo árbol** o tecla `N`. La app propone el siguiente código (`ARB-15`…), que no se puede repetir ni cambiar después. Si la especie no está en la lista, elige **Otra** y escríbela en **Variedad**.
-- **Editar:** cambia los datos y la foto. El estado, la prioridad y las plagas se cambian con **Revisar**.
+- **Nuevo árbol:** botón **+ Nuevo árbol** o tecla `N`. La app propone el siguiente código (`ARB-15`…), que no se puede repetir ni cambiar después. La fecha de siembra se elige en el calendario. Si la especie no está en la lista, elige **Otra** y escríbela en **Variedad**.
+- **Editar:** cambia los datos y la foto. El estado, la prioridad y las plagas se cambian con **Registrar**.
 - **Dar de baja:** si un árbol se secó o se quitó. Pide el motivo. El árbol sale de la lista y de las alertas, pero conserva su historial en el filtro **Dados de baja**, desde donde puedes **reactivarlo**.
 
 Las fotos funcionan igual que en [Insumos](#fotos). Las de los 14 árboles originales están en `fotos/arboles/`. Si falta alguna, se ve el dibujo de un árbol.
@@ -192,7 +217,7 @@ Arriba sale lo atrasado, lo de hoy y lo de los próximos 7 días, cada cosa con 
 
 ### Revisar un cultivo
 
-Abre el cultivo y toca **Revisar**. Funciona igual que en Árboles. La próxima revisión se propone según la prioridad: **urgente** a los 2 días, **alta** a los 4 y **normal** a los 7.
+Abre el cultivo y toca **Revisar**. Todo viene marcado como en la última revisión: cambia solo lo distinto y guarda. La próxima revisión se propone según la prioridad: **urgente** a los 2 días, **alta** a los 4 y **normal** a los 7.
 
 ### Aplicar algo
 
@@ -254,7 +279,7 @@ La ficha muestra los de hoy, el **porcentaje de postura** (huevos del día entre
 
 ### Revisar
 
-Funciona como en Árboles. En vez de plagas se marcan **problemas** (respiratorio, diarrea, picaje…) y cuántos animales están afectados. La app no diagnostica. La próxima revisión se propone según la prioridad: **urgente** al día siguiente, **alta** a los 3 días y **normal** a los 7.
+Funciona como en Huerta. En vez de plagas se marcan **problemas** (respiratorio, diarrea, picaje…) y cuántos animales están afectados. La app no diagnostica. La próxima revisión se propone según la prioridad: **urgente** al día siguiente, **alta** a los 3 días y **normal** a los 7.
 
 ### Vacunas y tratamientos
 
@@ -357,7 +382,8 @@ Define cuántos días antes del vencimiento un insumo sale "por vencer". Va de 1
 | No aparecen mis insumos o mis árboles | ¿Es el mismo navegador y el mismo equipo de siempre? Si no, importa tu último respaldo. |
 | No aparece un cultivo que ya terminó | Está en el filtro **Terminados** y en **Antes hubo** de su cama. |
 | No aparece un lote que ya terminó | Está en **Lotes terminados**, al final de Animales. |
-| No me deja eliminar una entrada de animales | Sin ella, algún día quedarían animales de menos. Elimina antes las salidas o traslados que vienen después. |
+| Toco la foto de un árbol y no se abre su ficha | La foto se amplía. Toca el nombre o el resto de la fila para abrir la ficha. |
+| No me deja eliminar o corregir una entrada de animales | Con ese cambio, algún día quedarían animales de menos. Corrige o elimina antes las salidas o traslados que vienen después. |
 | Una ficha muestra un frasco, un arbolito o un ícono de animal en vez de la foto | Falta el archivo en `fotos/insumos/` o `fotos/arboles/` con ese código, o la carpeta no se copió junto con la app. |
 | Cambié un archivo de `datos/` y la app no muestra el cambio | Esos archivos solo se usan la primera vez. Haz el cambio desde la app (Editar). |
 

@@ -4,18 +4,21 @@
 (function (Raiz) {
   "use strict";
   const { escaparHtml } = Raiz.utilidades;
+  const { icono } = Raiz.iconos;
 
-  function dato(etiqueta, valor, { html = false, ancho = false } = {}) {
+  // texto: un párrafo, con la etiqueta arriba y todo el ancho
+  function dato(etiqueta, valor, { html = false, ancho = false, texto = false } = {}) {
     const vacio = valor === null || valor === undefined || valor === "";
     const contenido = vacio ? `<span class="sin-dato">Sin dato</span>` : (html ? valor : escaparHtml(valor));
-    return `<div class="dato${ancho ? " dato-ancho" : ""}"><dt>${etiqueta}</dt><dd>${contenido}</dd></div>`;
+    return `<div class="dato${ancho ? " dato-ancho" : ""}${texto ? " dato-texto" : ""}"><dt>${etiqueta}</dt><dd>${contenido}</dd></div>`;
   }
 
-  function grupoFicha(titulo, datos) {
+  // Un renglón por dato. destacados: recuadros, para pocos datos cortos
+  function grupoFicha(titulo, datos, { destacados = false } = {}) {
     return `
       <section class="grupo-ficha">
         <h3>${titulo}</h3>
-        <dl>${datos.join("")}</dl>
+        <dl class="${destacados ? "datos-destacados" : "datos-ficha"}">${datos.join("")}</dl>
       </section>`;
   }
 
@@ -51,10 +54,16 @@
 
   // queEs: "la revisión del 15/12/2026", para los lectores de pantalla
   const botonEliminar = (atributo, id, queEs) =>
-    `<button type="button" class="historial-eliminar" ${atributo}="${escaparHtml(id)}" aria-label="Eliminar ${escaparHtml(queEs)}">Eliminar</button>`;
+    `<button type="button" class="historial-eliminar" ${atributo}="${escaparHtml(id)}" aria-label="Eliminar ${escaparHtml(queEs)}">${icono("papelera")}<span>Eliminar</span></button>`;
+
+  const enlaceEditar = (href, queEs) =>
+    `<a class="historial-editar" href="${href}" aria-label="Editar ${escaparHtml(queEs)}">${icono("lapiz")}<span>Editar</span></a>`;
+
+  // Los botones de un registro van juntos a la derecha. Sin ninguno, nada
+  const botonesHistorial = (...botones) => (botones.some(Boolean) ? `<span class="historial-botones">${botones.join("")}</span>` : "");
 
   const textoVacio = (texto) => `<p class="sin-dato">${texto}</p>`;
 
   Raiz.componentes = Raiz.componentes || {};
-  Object.assign(Raiz.componentes, { dato, grupoFicha, seccionFicha, listaAlertas, plagasActivas, lineaHistorial, botonEliminar, textoVacio });
+  Object.assign(Raiz.componentes, { dato, grupoFicha, seccionFicha, listaAlertas, plagasActivas, lineaHistorial, botonEliminar, enlaceEditar, botonesHistorial, textoVacio });
 })(window.Raiz = window.Raiz || {});

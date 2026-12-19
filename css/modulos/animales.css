@@ -28,10 +28,11 @@
 
 /* ---------- Ficha del lote ---------- */
 .ficha-cantidad { margin: -4px 0 8px; font-size: 18px; font-weight: 600; }
-.grupo-ficha .resumen-historial { margin-bottom: 14px; }
+.grupo-ficha .resumen-historial { grid-template-columns: 1fr 1fr; margin-bottom: 14px; }
 .resumen-historial + .ayuda { margin: -6px 0 14px; }
 .total-historial { margin: 0 0 12px; font-weight: 600; }
-.historial-corto li { padding: 8px 0; }
+.historial-corto { gap: 6px; }
+.historial-corto > li { padding: 6px 8px 6px 14px; }
 
 .historial-acciones { margin-top: 6px; }
 .enlace-boton {
@@ -55,3 +56,4 @@
 @media (max-width: 768px) {
   .lotes { grid-template-columns: 1fr; }
 }
+#zona-tipo:empty { display: none; }

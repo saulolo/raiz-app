@@ -1,6 +1,6 @@
 /* js/modulos/animales/alimento.js
    Alimento de un lote en el panel, con tres opciones: entró alimento, cuánto queda (conteo) y cambiar la ración.
-   Es una cuenta aparte: no descuenta de la bodega. */
+   Con una entrada o un conteo ya guardado (original), lo corrige. Es una cuenta aparte: no descuenta de la bodega. */
 (function (Raiz) {
   "use strict";
   const { $, $$, escaparHtml } = Raiz.utilidades;
@@ -17,46 +17,52 @@
   const { textoNumero } = Raiz.animales.historial;
 
   const OPCIONES = { entrada: "Entró alimento", conteo: "Quedan X kg", racion: "Cambiar la ración" };
-  const numero = (id, nombre, minimo = 0) => `<input id="campo-${id}" name="${nombre}" type="number" min="${minimo}" step="any" inputmode="decimal">`;
+  const numero = (id, nombre, valor = null) => `<input id="campo-${id}" name="${nombre}" type="number" min="0" step="any" inputmode="decimal" value="${valor ?? ""}">`;
 
-  // La entrada trae el producto de la última entrada. insumos: en el orden en que se muestran
-  function zonaEntrada(ultima, insumos) {
+  const textoKilos = (opcion) => (opcion === "conteo" ? "Kilos que quedan al terminar ese día" : "Kilos que entraron");
+
+  // La entrada trae el producto de la última entrada, o de la que se edita: si ya borraron su insumo, conserva el código.
+  // insumos: en el orden en que se muestran
+  function zonaEntrada(ultima, insumos, original) {
     const deInsumo = Boolean(ultima && ultima.codigoInsumo);
     const opciones = insumos.map((i) => `<option value="${escaparHtml(i.codigo)}" ${deInsumo && i.codigo === ultima.codigoInsumo ? "selected" : ""}>
       ${escaparHtml(i.nombre)} · ${escaparHtml(i.codigo)} (${escaparHtml(VEREDICTOS[i.veredicto] || "")})</option>`).join("");
+    const borrado = original && deInsumo && !insumos.some((i) => i.codigo === ultima.codigoInsumo)
+      ? `<option value="${escaparHtml(ultima.codigoInsumo)}" selected>${escaparHtml(ultima.codigoInsumo)} (ya no está en Insumos)</option>` : "";
     return `
-      <div id="zona-entrada" class="campo-ancho" hidden>
+      <div id="zona-entrada" class="campo-ancho" ${original && original.tipo === "entrada" ? "" : "hidden"}>
         ${grupoOpciones("de", "¿Qué alimento?", { producto: "Escrito", insumo: "De Insumos" }, [deInsumo ? "insumo" : "producto"])}
         <div id="zona-de-producto" ${deInsumo ? "hidden" : ""}>
           ${campoTexto("producto", "Nombre del alimento *", ultima && !deInsumo ? ultima.producto : null,
             { atributos: `autocomplete="off" placeholder="Por ejemplo: Concentrado ponedoras"` })}
         </div>
         <div id="zona-de-insumo" ${deInsumo ? "" : "hidden"}>
-          ${campoEnvoltura("codigoInsumo", "Insumo *", `<select id="campo-codigoInsumo" name="codigoInsumo"><option value="">Elige un insumo…</option>${opciones}</select>`)}
+          ${campoEnvoltura("codigoInsumo", "Insumo *", `<select id="campo-codigoInsumo" name="codigoInsumo"><option value="">Elige un insumo…</option>${borrado}${opciones}</select>`)}
         </div>
       </div>`;
   }
 
-  function formularioAlimento({ lote, alimentos }, insumos, hoy) {
+  function formularioAlimento({ lote, alimentos }, insumos, hoy, original) {
     const hrefCerrar = hrefLote(lote.codigo);
-    const ultima = alimentos.find((a) => a.tipo === "entrada") || null;
+    const ultima = original || alimentos.find((a) => a.tipo === "entrada") || null;
+    const esEntrada = Boolean(original && original.tipo === "entrada");
     const actual = racionVigente(lote.raciones, hoy);
     return `
       <header class="panel-encabezado">
         <a class="boton-icono" href="${hrefCerrar}" aria-label="Cerrar sin guardar">${icono("cerrar")}</a>
-        <h2 id="panel-titulo" class="panel-titulo">Alimento · ${escaparHtml(lote.nombre)}</h2>
+        <h2 id="panel-titulo" class="panel-titulo">${original ? `Editar ${esEntrada ? "entrada" : "conteo"} del ${formatearFecha(original.fecha)}` : `Alimento · ${escaparHtml(lote.nombre)}`}</h2>
       </header>
       <form id="formulario-alimento" class="formulario formulario-rapido" novalidate>
         <p class="error-general" id="error-general" role="alert" hidden></p>
-        ${grupoOpciones("opcion", "¿Qué quieres anotar?", OPCIONES)}
-        ${zonaEntrada(ultima, insumos)}
-        <fieldset id="zona-cuenta" hidden>
-          ${campoEnvoltura("kg", `<span id="etiqueta-kg">Kilos</span> *`, numero("kg", "kg"))}
-          ${campoEnvoltura("fecha", "Fecha *", `<input id="campo-fecha" name="fecha" type="date" max="${hoy}" value="${hoy}">`)}
-          <div id="zona-valor" hidden>
-            ${campoEnvoltura("valorCop", "Valor (pesos)", numero("valorCop", "valorCop"), { ayuda: "Opcional." })}
+        ${original ? `<input type="hidden" name="opcion" value="${original.tipo}">` : grupoOpciones("opcion", "¿Qué quieres anotar?", OPCIONES)}
+        ${zonaEntrada(ultima, insumos, original)}
+        <fieldset id="zona-cuenta" ${original ? "" : "hidden"}>
+          ${campoEnvoltura("kg", `<span id="etiqueta-kg">${original ? textoKilos(original.tipo) : "Kilos"}</span> *`, numero("kg", "kg", original && original.kg))}
+          ${campoEnvoltura("fecha", "Fecha *", `<input id="campo-fecha" name="fecha" type="date" max="${hoy}" value="${original ? original.fecha : hoy}">`)}
+          <div id="zona-valor" ${esEntrada ? "" : "hidden"}>
+            ${campoEnvoltura("valorCop", "Valor (pesos)", numero("valorCop", "valorCop", original && original.valorCop), { ayuda: "Opcional." })}
           </div>
-          <div id="zona-nota" class="campo-ancho" hidden>${campoTexto("nota", "Nota (opcional)", null, { largo: true })}</div>
+          <div id="zona-nota" class="campo-ancho" ${esEntrada ? "" : "hidden"}>${campoTexto("nota", "Nota (opcional)", original && original.nota, { largo: true })}</div>
         </fieldset>
         <fieldset id="zona-racion" hidden>
           ${campoEnvoltura("kgDia", "Kilos al día para todo el lote *", numero("kgDia", "kgDia"),
@@ -82,7 +88,7 @@
       zona("valor").hidden = elegida !== "entrada";
       zona("nota").hidden = elegida !== "entrada";
       zona("racion").hidden = elegida !== "racion";
-      $("#etiqueta-kg", formulario).textContent = elegida === "conteo" ? "Kilos que quedan al terminar ese día" : "Kilos que entraron";
+      $("#etiqueta-kg", formulario).textContent = textoKilos(elegida);
     }));
     $$('input[name="de"]', formulario).forEach((de) => de.addEventListener("change", () => {
       zona("de-producto").hidden = de.value !== "producto";
@@ -90,7 +96,7 @@
     }));
   }
 
-  async function guardarFormulario(formulario, lote) {
+  async function guardarFormulario(formulario, lote, original) {
     const leidos = leerFormulario(formulario);
     const opcion = leidos.opcion || null;
     if (!opcion) {
@@ -111,28 +117,27 @@
       const esEntrada = opcion === "entrada";
       const deInsumo = esEntrada && leidos.de === "insumo";
       await guardarAlimento({
-        id: `ALI:${ahora}:${lote.codigo}`,
-        codigoLote: lote.codigo,
+        ...(original || { id: `ALI:${ahora}:${lote.codigo}`, codigoLote: lote.codigo, creado: ahora }),
         fecha: leidos.fecha,
         tipo: opcion,
         kg: Number(leidos.kg),
         codigoInsumo: deInsumo ? leidos.codigoInsumo : null,
         producto: esEntrada && !deInsumo ? leidos.producto : null,
         valorCop: esEntrada && leidos.valorCop !== null ? Number(leidos.valorCop) : null,
-        nota: esEntrada ? leidos.nota : null,
-        creado: ahora
+        nota: esEntrada ? leidos.nota : null
       });
     }
     navegar(hrefLote(lote.codigo));
   }
 
-  // fila: un lote activo. insumos: en el orden en que se muestran
-  function abrirAlimento(fila, insumos) {
+  // fila: un lote activo. insumos: en el orden en que se muestran.
+  // original: la entrada o el conteo que se corrige, o null
+  function abrirAlimento(fila, insumos, original = null) {
     const { lote } = fila;
-    abrirPanel(formularioAlimento(fila, insumos, hoyIso()), `Alimento · ${lote.nombre} · Raíz`, hrefLote(lote.codigo));
+    abrirPanel(formularioAlimento(fila, insumos, hoyIso(), original), `${original ? "Editar alimento" : "Alimento"} · ${lote.nombre} · Raíz`, hrefLote(lote.codigo));
     const formulario = $("#formulario-alimento");
     montarCampos(formulario);
-    $('input[name="opcion"]', formulario).focus();
+    $(original ? "#campo-kg" : 'input[name="opcion"]', formulario).focus();
 
     const guardar = $('button[type="submit"]', formulario);
     formulario.addEventListener("submit", async (e) => {
@@ -140,7 +145,7 @@
       if (guardar.disabled) return; // un doble toque no guarda dos veces
       guardar.disabled = true;
       try {
-        await guardarFormulario(formulario, lote);
+        await guardarFormulario(formulario, lote, original);
       } catch (error) {
         console.error("Raíz: no se pudo guardar el alimento.", error);
         const general = $("#error-general", formulario);

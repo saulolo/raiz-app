@@ -1,27 +1,30 @@
 /* js/modulos/arboles/repositorio.js
    Árboles, revisiones y fotos en la base: todos los árboles con su estado calculado, el detalle de uno para su ficha,
-   guardar árboles y sus bajas, y guardar o eliminar revisiones y tratamientos. */
+   guardar árboles y sus bajas, y guardar o eliminar lo hecho en un día. */
 (function (Raiz) {
   "use strict";
-  const { listar, obtener, guardar, eliminar, guardarVarios, eliminarVarios, urlFotoGuardada, olvidarUrlFoto } = Raiz.datos;
+  const { listar, obtener, guardar, guardarVarios, eliminarVarios, cambiarVarios, urlFotoGuardada, olvidarUrlFoto, planearCambioDeFoto } = Raiz.datos;
   const { hoyIso } = Raiz.fechas;
-  const { resumirArbol, tieneAlerta, aplicacionDeBanda } = Raiz.arboles.modelo;
+  const { resumirArbol, tieneAlerta } = Raiz.arboles.modelo;
+  const { planearDia, borrablesDeDia } = Raiz.arboles.dia;
 
   // Prioridad: fotoId (blob en la base) → foto (ruta relativa) → null (ícono de árbol)
   async function urlFoto(registro) {
     return (registro.fotoId && await urlFotoGuardada(registro.fotoId)) || registro.foto || null;
   }
 
-  // Árboles ordenados por código, cada uno con lo que sale de sus revisiones:
-  // [{ arbol, revisiones, actual, banda, tarea, alertas }]
+  // Árboles ordenados por código, cada uno con lo que sale de sus revisiones y tratamientos:
+  // [{ arbol, revisiones, actual, banda, fertilizacion, manejo, tareas, tarea, alertas }]
   async function listarResumenes() {
-    const [arboles, revisiones] = await Promise.all([listar("arboles"), listar("revisiones")]);
+    const [arboles, revisiones, aplicaciones] = await Promise.all([listar("arboles"), listar("revisiones"), listar("aplicaciones")]);
     const porArbol = new Map(arboles.map((a) => [a.codigo, []]));
     revisiones.forEach((r) => porArbol.has(r.codigoArbol) && porArbol.get(r.codigoArbol).push(r));
+    const tratamientos = new Map(arboles.map((a) => [a.codigo, []]));
+    aplicaciones.forEach((a) => tratamientos.has(a.arbolOCultivo) && tratamientos.get(a.arbolOCultivo).push(a));
     const hoy = hoyIso();
     return arboles
       .sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true }))
-      .map((arbol) => resumirArbol(arbol, porArbol.get(arbol.codigo), hoy));
+      .map((arbol) => resumirArbol(arbol, porArbol.get(arbol.codigo), hoy, tratamientos.get(arbol.codigo)));
   }
 
   // Lo mismo, con la URL de la foto de cada árbol
@@ -82,27 +85,23 @@
   // baja: { fecha, motivo } para dar de baja, null para reactivar
   const guardarBaja = (arbol, baja, ahora) => guardar("arboles", { ...arbol, baja, actualizado: ahora });
 
-  // Guarda la revisión, su foto (blob o null) y, si puso o cambió la banda, el tratamiento: todo o nada
-  async function guardarRevision(revision, blobFoto) {
-    const cambios = [];
-    if (blobFoto) {
-      revision.fotoId = `revision:${revision.id}`;
-      cambios.push({ almacen: "fotos", registro: { id: revision.fotoId, blob: blobFoto, fecha: revision.creado } });
-    }
-    cambios.push({ almacen: "revisiones", registro: revision });
-    const aplicacion = aplicacionDeBanda(revision);
-    if (aplicacion) cambios.push({ almacen: "aplicaciones", registro: aplicacion });
-    await guardarVarios(cambios);
+  // Guarda o corrige lo hecho en un día: revisión, foto, banda y tratamientos, todo o nada. dia: el que se corrige, o null
+  async function guardarDia(fila, dia, leido, cambioFoto, ahora) {
+    const aplicaciones = await listar("aplicaciones");
+    const planFoto = (id, fotoIdActual) => planearCambioDeFoto(id, fotoIdActual, cambioFoto, ahora);
+    await cambiarVarios(planearDia(fila, dia, leido, { aplicaciones, ahora, planFoto }));
   }
 
-  // Borra la revisión, su foto y el tratamiento que creó (banda puesta o cambiada): todo o nada
-  async function eliminarRevision(revision) {
-    const creadas = (await listar("aplicaciones")).filter((a) => a.revisionId === revision.id);
-    const cambios = creadas.map((a) => ({ almacen: "aplicaciones", clave: a.id }));
-    if (revision.fotoId) cambios.push({ almacen: "fotos", clave: revision.fotoId });
-    cambios.push({ almacen: "revisiones", clave: revision.id });
-    await eliminarVarios(cambios);
-    if (revision.fotoId) olvidarUrlFoto(revision.fotoId);
+  // Borra lo de un día, con sus fotos: todo o nada. Queda la revisión del inventario o de alta
+  async function eliminarDia(dia) {
+    const { revisiones, aplicaciones } = borrablesDeDia(dia);
+    const fotos = revisiones.filter((r) => r.fotoId).map((r) => r.fotoId);
+    await eliminarVarios([
+      ...revisiones.map((r) => ({ almacen: "revisiones", clave: r.id })),
+      ...aplicaciones.map((a) => ({ almacen: "aplicaciones", clave: a.id })),
+      ...fotos.map((id) => ({ almacen: "fotos", clave: id }))
+    ]);
+    fotos.forEach(olvidarUrlFoto);
   }
 
   // Insumos en orden alfabético, para elegir uno en un tratamiento
@@ -110,12 +109,9 @@
     return (await listar("insumos")).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   }
 
-  const guardarAplicacion = (aplicacion) => guardar("aplicaciones", aplicacion);
-  const eliminarAplicacion = (aplicacion) => eliminar("aplicaciones", aplicacion.id);
-
   Raiz.arboles.repositorio = {
     urlFoto, listarResumenes, listarFilas, contarAlertas, leerDetalle, listarInsumos,
     existeCodigo, guardarArbol, guardarBaja,
-    guardarRevision, eliminarRevision, guardarAplicacion, eliminarAplicacion
+    guardarDia, eliminarDia
   };
 })(window.Raiz = window.Raiz || {});

@@ -4,11 +4,12 @@
 (function (Raiz) {
   "use strict";
 
-  // En cada cambio de ruta: menú activo, "Más" cerrado y panel cerrado
+  // En cada cambio de ruta: menú activo, "Más" cerrado, panel cerrado y foto ampliada cerrada
   Raiz.router.alEnrutar((modulo) => {
     Raiz.ui.marcarActivo(modulo);
     Raiz.ui.alternarPanelMas(false);
     Raiz.ui.cerrarPanel();
+    Raiz.componentes.cerrarFotoAmpliada();
   });
 
   async function iniciar() {
@@ -22,6 +23,7 @@
     await Raiz.datos.sembrarSiHaceFalta();
     await Raiz.respaldo.migrarInsumosSiHaceFalta();
     Raiz.ui.iniciarAtajos();
+    Raiz.componentes.montarFotoAmpliada();
     Raiz.router.iniciar();
   }
 

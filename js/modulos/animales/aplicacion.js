@@ -1,5 +1,5 @@
 /* js/modulos/animales/aplicacion.js
-   Registrar en el panel una vacuna, un medicamento u otro producto aplicado a un lote, de Insumos o con nombre escrito.
+   Registrar o corregir en el panel una vacuna, un medicamento u otro producto aplicado a un lote, de Insumos o con nombre escrito.
    Los días de retiro y la dosis los escribe el usuario: la app no los calcula. Nada se descuenta de la bodega. */
 (function (Raiz) {
   "use strict";
@@ -22,19 +22,22 @@
     { etiqueta: "Otros insumos", insumos: insumos.filter((i) => i.categoria !== "VET"), vacio: "No hay otros insumos" }
   ];
 
+  // Los huevos también cuentan si la aplicación que se edita ya traía sus días
+  const conHuevos = (lote, original) => lote.anotarHuevos || Boolean(original && original.diasRetiroHuevos !== null);
+
   // previa: { clase, codigoInsumo, producto } de un recordatorio de dosis, o null
-  function formularioAplicacion({ lote }, insumos, previa, hoy) {
+  function formularioAplicacion({ lote }, insumos, previa, hoy, original) {
     const hrefCerrar = hrefLote(lote.codigo);
     return `
       <header class="panel-encabezado">
         <a class="boton-icono" href="${hrefCerrar}" aria-label="Cerrar sin guardar">${icono("cerrar")}</a>
-        <h2 id="panel-titulo" class="panel-titulo">Aplicar a ${escaparHtml(lote.codigo)} · ${escaparHtml(lote.nombre)}</h2>
+        <h2 id="panel-titulo" class="panel-titulo">${original ? `Editar aplicación del ${formatearFecha(original.fecha)}` : `Aplicar a ${escaparHtml(lote.codigo)} · ${escaparHtml(lote.nombre)}`}</h2>
       </header>
       <form id="formulario-aplicacion" class="formulario formulario-rapido" novalidate>
         <p class="error-general" id="error-general" role="alert" hidden></p>
         ${camposAplicacion({
-          insumos, veredictos: VEREDICTOS, unidades: UNIDADES, hoy, gruposInsumos: gruposDeInsumos(insumos),
-          animales: { clases: CLASES_APLICACION, conHuevos: lote.anotarHuevos, previa }
+          insumos, veredictos: VEREDICTOS, unidades: UNIDADES, hoy, gruposInsumos: gruposDeInsumos(insumos), original,
+          animales: { clases: CLASES_APLICACION, conHuevos: conHuevos(lote, original), previa }
         })}
         <div class="formulario-acciones">
           <a class="boton" href="${hrefCerrar}">Cancelar</a>
@@ -43,9 +46,9 @@
       </form>`;
   }
 
-  async function guardarFormulario(formulario, lote) {
+  async function guardarFormulario(formulario, lote, original) {
     const { tipo, datos: leidos, errores: ilegibles } = leerAplicacion(formulario);
-    const datos = { ...leidos, clase: leidos.clase || null, diasRetiroHuevos: lote.anotarHuevos ? leidos.diasRetiroHuevos : null };
+    const datos = { ...leidos, clase: leidos.clase || null, diasRetiroHuevos: conHuevos(lote, original) ? leidos.diasRetiroHuevos : null };
     const errores = { ...validarAplicacion(datos, { tipo: tipo || null, hoy: hoyIso() }), ...ilegibles };
     if (!tipo) errores.tipo = "Elige una opción.";
     mostrarErrores(formulario, errores);
@@ -54,8 +57,7 @@
     const ahora = ahoraIso();
     const numero = (valor) => (valor === null || valor === undefined ? null : Number(valor));
     await guardarAplicacion({
-      id: `APL:${ahora}:${lote.codigo}`,
-      arbolOCultivo: lote.codigo,
+      ...(original || { id: `APL:${ahora}:${lote.codigo}`, arbolOCultivo: lote.codigo, revisionId: null, creado: ahora }),
       clase: datos.clase,
       codigoInsumo: datos.codigoInsumo,
       producto: datos.producto,
@@ -68,22 +70,21 @@
       aguaLitros: null,
       quienAplico: datos.quienAplico,
       observaciones: datos.observaciones,
-      revisionId: null,
       diasRetiroHuevos: numero(datos.diasRetiroHuevos),
       diasRetiroCarne: numero(datos.diasRetiroCarne),
-      proximaDosis: datos.proximaDosis,
-      creado: ahora
+      proximaDosis: datos.proximaDosis
     });
     navegar(hrefLote(lote.codigo));
   }
 
   // fila: un lote activo. insumos: en el orden en que se muestran. pendiente: la aplicación de un recordatorio de dosis, o null:
-  // con ella vienen puestos la clase y el producto, y la dosis y los retiros quedan vacíos
-  function abrirAplicacion(fila, insumos, pendiente = null) {
+  // con ella vienen puestos la clase y el producto, y la dosis y los retiros quedan vacíos.
+  // original: la aplicación que se corrige, o null
+  function abrirAplicacion(fila, insumos, pendiente = null, original = null) {
     const { lote } = fila;
     const hoy = hoyIso();
     const previa = pendiente && { clase: pendiente.clase, codigoInsumo: pendiente.codigoInsumo, producto: pendiente.producto };
-    abrirPanel(formularioAplicacion(fila, insumos, previa, hoy), `Aplicar a ${lote.nombre} · Raíz`, hrefLote(lote.codigo));
+    abrirPanel(formularioAplicacion(fila, insumos, previa, hoy, original), `${original ? "Editar aplicación de" : "Aplicar a"} ${lote.nombre} · Raíz`, hrefLote(lote.codigo));
     const formulario = $("#formulario-aplicacion");
     montarCamposAplicacion(formulario, {
       insumos, veredictos: VEREDICTOS, advertir: (insumo) => advertenciasInsumo(insumo, hoy), conCarencia: true
@@ -95,7 +96,7 @@
       if (guardar.disabled) return; // un doble toque no guarda dos veces
       guardar.disabled = true;
       try {
-        await guardarFormulario(formulario, lote);
+        await guardarFormulario(formulario, lote, original);
       } catch (error) {
         console.error("Raíz: no se pudo guardar la aplicación.", error);
         const general = $("#error-general", formulario);

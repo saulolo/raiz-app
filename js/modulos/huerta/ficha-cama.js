@@ -39,7 +39,7 @@
 
         ${grupoFicha("Datos", [
           dato("Medidas", textoMedidas(cama), { ancho: true }),
-          dato("Notas", cama.notas, { ancho: true })
+          dato("Notas", cama.notas, { texto: true })
         ])}
         ${cama.baja ? "" : seccionFicha("Ahora", activos.length ? listaCultivos(activos) : camaLibre)}
         ${seccionFicha("Antes hubo", historialCama(terminados))}

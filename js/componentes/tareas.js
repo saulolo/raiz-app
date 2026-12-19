@@ -8,7 +8,7 @@
   const { icono } = Raiz.iconos;
   const { abrirPanel, confirmar } = Raiz.ui;
   const { navegar } = Raiz.router;
-  const { campoTexto, campoEnvoltura, leerFormulario, mostrarErrores, seccionFicha, lineaHistorial, botonEliminar, textoVacio } = Raiz.componentes;
+  const { campoTexto, campoEnvoltura, leerFormulario, mostrarErrores, seccionFicha, lineaHistorial, botonEliminar, enlaceEditar, textoVacio } = Raiz.componentes;
 
   /* ---------- Piezas, también para "Lo que toca hacer" ---------- */
 
@@ -43,7 +43,7 @@
           ${soloLectura ? "" : `
           <div class="tarea-acciones">
             ${!enPausa && r.fecha ? botonHecha(r.tarea) : ""}
-            <a href="${hrefEditar(codigo)}" aria-label="Editar ${escaparHtml(r.texto)}">Editar</a>
+            ${enlaceEditar(hrefEditar(codigo), `la tarea ${r.texto}`)}
             ${botonEliminar("data-eliminar-tarea", codigo, `la tarea ${r.texto}`)}
           </div>`}
         </li>`;

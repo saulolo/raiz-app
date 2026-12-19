@@ -71,16 +71,16 @@
         ])}
 
         ${grupoFicha("Uso", [
-          dato("Para qué sirve", insumo.paraQueSirve, { ancho: true }),
-          dato("Controla o previene", insumo.controlaPreviene, { ancho: true }),
-          dato("Dónde se usa", insumo.dondeSeUsa ? textoConEnlaces(insumo.dondeSeUsa, existentes) : null, { ancho: true, html: true })
+          dato("Para qué sirve", insumo.paraQueSirve, { texto: true }),
+          dato("Controla o previene", insumo.controlaPreviene, { texto: true }),
+          dato("Dónde se usa", insumo.dondeSeUsa ? textoConEnlaces(insumo.dondeSeUsa, existentes) : null, { texto: true, html: true })
         ])}
 
         ${grupoFicha("Aplicación y seguridad", [
-          dato("Dosis (la de la etiqueta)", insumo.dosis, { ancho: true }),
-          dato("Cómo aplicar", insumo.comoAplicar, { ancho: true }),
-          dato("Carencia y reentrada", insumo.carenciaReentrada, { ancho: true }),
-          dato("Precauciones", insumo.precauciones, { ancho: true })
+          dato("Dosis (la de la etiqueta)", insumo.dosis, { texto: true }),
+          dato("Cómo aplicar", insumo.comoAplicar, { texto: true }),
+          dato("Carencia y reentrada", insumo.carenciaReentrada, { texto: true }),
+          dato("Precauciones", insumo.precauciones, { texto: true })
         ])}
 
         ${grupoFicha("Bodega y compra", [
@@ -88,7 +88,7 @@
           dato("Fecha de compra", insumo.fechaCompra ? formatearFecha(insumo.fechaCompra) : null),
           dato("Precio", insumo.precioCop === null || insumo.precioCop === undefined ? null : formatoCop.format(insumo.precioCop)),
           dato("Lugar de compra", insumo.lugarCompra),
-          dato("Notas", insumo.notas, { ancho: true })
+          dato("Notas", insumo.notas, { texto: true })
         ])}
 
         <p class="ficha-pie">

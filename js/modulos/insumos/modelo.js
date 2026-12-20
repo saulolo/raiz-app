@@ -44,6 +44,11 @@
 
   const UNIDADES = ["ml", "L", "g", "kg", "unidad"];
 
+  // Dosis de la etiqueta por uso: "de minimo a maximo unidad por cada por medida"
+  const UNIDADES_DOSIS = ["ml", "L", "g", "kg"];
+  const MEDIDAS_DOSIS = { L: "L de agua", m2: "m²" };
+  const CATEGORIAS_TOXICOLOGICAS = ["I", "II", "III", "IV"];
+
   const DIAS_POR_VENCER_DEFECTO = 30;
 
   // Campos de texto en los que busca, más las etiquetas (no las claves) de categoría, subtipo y tipo
@@ -69,8 +74,15 @@
     return fecha <= limite ? "porVencer" : "vigente";
   }
 
-  // Vencido o por vencer: cuenta para la insignia del menú y para "Solo con alerta"
+  // Vencido o por vencer
   const tieneAlerta = (estado) => estado === "vencido" || estado === "porVencer";
+
+  // Una alerta de vencimiento o de bodega: cuenta para la insignia del menú y para "Solo con alerta", una sola vez por insumo.
+  // fila: { estado, bodega (lo que calcula resumirBodega) }
+  const filaConAlerta = ({ estado, bodega }) => tieneAlerta(estado) || Boolean(bodega && bodega.alerta);
+
+  // Agotado o queda poco. El agotado sin mínimo sale aquí aunque no cuente como alerta
+  const porReponer = ({ bodega }) => Boolean(bodega && bodega.aviso);
 
   // Número de un código de la categoría ("FIT-011" → 11); null si es de otra categoría o de otro formato
   function numeroCodigo(categoria, codigo) {
@@ -86,6 +98,29 @@
     return `${categoria}-${String(mayor + 1).padStart(3, "0")}`;
   }
 
+  // { minimo: 3, maximo: 5, unidad: "g", por: 1, medida: "m2" } → "3 a 5 g por 1 m²"
+  function textoDosis({ minimo, maximo, unidad, por, medida }) {
+    const numero = (n) => n.toLocaleString("es-CO", { maximumFractionDigits: 3 });
+    return `${numero(minimo)}${maximo === null ? "" : ` a ${numero(maximo)}`} ${unidad} por ${numero(por)} ${medida === "m2" ? "m²" : "L"}`;
+  }
+
+  // dosis: los renglones del formulario, con números o null → un { campo: "mensaje" } por renglón, vacío si está bien.
+  // El uso no se repite, porque con él se elige la dosis en la calculadora
+  function validarDosis(dosis) {
+    const positivo = (n) => Number.isFinite(n) && n > 0;
+    return dosis.map(({ uso, minimo, maximo, unidad, por, medida }, i) => {
+      const errores = {};
+      if (!uso) errores.uso = "Escribe para qué es esta dosis.";
+      else if (dosis.slice(0, i).some((d) => normalizar(d.uso) === normalizar(uso))) errores.uso = "Ya hay otra dosis con este uso.";
+      if (!positivo(minimo)) errores.minimo = "Debe ser mayor que 0.";
+      if (maximo !== null && !(positivo(maximo) && maximo > minimo)) errores.maximo = "Debe ser mayor que el mínimo.";
+      if (!UNIDADES_DOSIS.includes(unidad)) errores.unidad = "Elige la unidad.";
+      if (!positivo(por)) errores.por = "Debe ser mayor que 0.";
+      if (!MEDIDAS_DOSIS[medida]) errores.medida = "Elige litros o m².";
+      return errores;
+    });
+  }
+
   // datos: valores del formulario (vacíos ya en null). → { campo: "mensaje" }, vacío si todo está bien
   function validarInsumo(datos, { nuevo, codigoExiste }) {
     const errores = {};
@@ -98,6 +133,7 @@
     }
     if (!datos.nombre) errores.nombre = "El nombre es obligatorio.";
     if (datos.tipo && !TIPOS_INSUMO[datos.tipo]) errores.tipo = "Tipo no válido.";
+    if (datos.categoriaToxicologica && !CATEGORIAS_TOXICOLOGICAS.includes(datos.categoriaToxicologica)) errores.categoriaToxicologica = "Categoría no válida.";
     if (!VEREDICTOS[datos.veredicto]) errores.veredicto = "Elige un veredicto.";
     if (datos.vencimiento && !fechaValida(datos.vencimiento)) errores.vencimiento = "Fecha no válida.";
     if (datos.fechaCompra && !fechaValida(datos.fechaCompra)) errores.fechaCompra = "Fecha no válida.";
@@ -105,11 +141,17 @@
       const n = Number(datos.cantidadEnBodega);
       if (!Number.isFinite(n) || n < 0) errores.cantidadEnBodega = "Debe ser un número mayor o igual a 0.";
     }
+    if ((datos.minimoBodega ?? null) !== null) {
+      const n = Number(datos.minimoBodega);
+      if (!Number.isFinite(n) || n < 0) errores.minimoBodega = "Debe ser un número mayor o igual a 0.";
+    }
     if (datos.precioCop !== null) {
       const n = Number(datos.precioCop);
       if (!Number.isInteger(n) || n < 0) errores.precioCop = "Debe ser un número entero mayor o igual a 0, sin puntos.";
     }
     if (datos.unidad && !UNIDADES.includes(datos.unidad)) errores.unidad = "Unidad no válida.";
+    // Al editar, la cantidad y la unidad son de solo lectura: se cambian en Actualizar bodega
+    else if (nuevo && datos.cantidadEnBodega !== null && !datos.unidad) errores.unidad = "Elige la unidad de la cantidad.";
     return errores;
   }
 
@@ -119,15 +161,17 @@
     nombreCategoria(insumo.categoria), nombreSubtipo(insumo.categoria, insumo.subtipo), nombreTipo(insumo.tipo)
   ];
 
-  // fila: { insumo, estado } (estado de vencimiento). filtros: { texto, categoria ("todas" o clave),
-  // subtipo y veredicto ("todos" o clave), soloAlerta, vencimiento ("todos" | "vencido" | "porVencer") }
-  function pasaFiltros({ insumo, estado }, filtros) {
+  // fila: { insumo, estado (de vencimiento), bodega }. filtros: { texto, categoria ("todas" o clave),
+  // subtipo y veredicto ("todos" o clave), soloAlerta, vencimiento ("todos" | "vencido" | "porVencer"), soloReponer }
+  function pasaFiltros(fila, filtros) {
+    const { insumo, estado } = fila;
     const { texto = "", categoria = "todas", subtipo = "todos", veredicto = "todos", soloAlerta = false,
-      vencimiento = "todos" } = filtros;
+      vencimiento = "todos", soloReponer = false } = filtros;
     if (categoria !== "todas" && insumo.categoria !== categoria) return false;
     if (subtipo !== "todos" && insumo.subtipo !== subtipo) return false;
     if (veredicto !== "todos" && insumo.veredicto !== veredicto) return false;
-    if (soloAlerta && !tieneAlerta(estado)) return false;
+    if (soloAlerta && !filaConAlerta(fila)) return false;
+    if (soloReponer && !porReponer(fila)) return false;
     if (vencimiento !== "todos" && estado !== vencimiento) return false;
     const buscado = normalizar(texto).trim();
     if (!buscado) return true;
@@ -141,6 +185,7 @@
       total: filas.length,
       vencidos: cuenta((f) => f.estado === "vencido"),
       porVencer: cuenta((f) => f.estado === "porVencer"),
+      porReponer: cuenta(porReponer),
       ultimoRecurso: cuenta((f) => f.insumo.veredicto === "ultimoRecurso"),
       // Suma del precio de compra de los que lo tienen, en pesos enteros
       valorCompra: filas.reduce((suma, f) => suma + (Number.isFinite(f.insumo.precioCop) ? f.insumo.precioCop : 0), 0),
@@ -151,8 +196,9 @@
 
   Raiz.insumos = Raiz.insumos || {};
   Raiz.insumos.modelo = {
-    CATEGORIAS, SUBTIPOS, TIPOS_INSUMO, VEREDICTOS, UNIDADES, DIAS_POR_VENCER_DEFECTO, CAMPOS_BUSQUEDA,
-    nombreCategoria, nombreSubtipo, nombreTipo, fechaVencimiento, estadoVencimiento, tieneAlerta,
+    CATEGORIAS, SUBTIPOS, TIPOS_INSUMO, VEREDICTOS, UNIDADES, UNIDADES_DOSIS, MEDIDAS_DOSIS, CATEGORIAS_TOXICOLOGICAS,
+    DIAS_POR_VENCER_DEFECTO, CAMPOS_BUSQUEDA, textoDosis, validarDosis,
+    nombreCategoria, nombreSubtipo, nombreTipo, fechaVencimiento, estadoVencimiento, tieneAlerta, filaConAlerta, porReponer,
     numeroCodigo, siguienteCodigo, validarInsumo, pasaFiltros, resumirInsumos
   };
   // globalThis: el archivo no depende del navegador

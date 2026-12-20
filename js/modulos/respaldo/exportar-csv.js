@@ -1,5 +1,5 @@
 /* js/modulos/respaldo/exportar-csv.js
-   PURO: contenido CSV de los insumos, de los árboles, de la huerta y de los animales para Excel en Colombia (UTF-8 con BOM, ";",
+   PURO: contenido CSV de los insumos, los árboles, la huerta, los animales y el historial de aplicaciones para Excel en Colombia (UTF-8 con BOM, ";",
    coma decimal, "\r\n"). Sin DOM, sin base de datos y sin la fecha del sistema. De los modelos de los módulos usa solo constantes
    y funciones puras. */
 (function (Raiz) {
@@ -10,8 +10,10 @@
   const { TIPOS_MOVIMIENTO, MOTIVOS_CIERRE_LOTE, nombreEspecie, nombresProblemas, totalesPorTipo, resumirAnimales } = Raiz.animales.modelo;
   const { huevosUltimosDias, racionVigente } = Raiz.animales.produccion;
   const { nombreCategoria, nombreSubtipo, nombreTipo } = Raiz.insumos.modelo;
+  const { conBodega } = Raiz.insumos.bodega;
+  const { MODULOS_LUGAR, ACTIVIDADES_HISTORIAL, filasHistorial } = Raiz.dosificacion.modelo;
 
-  // [clave, título]. Categoría, subtipo, tipo y veredicto salen con su etiqueta (ver valorInsumo)
+  // [clave, título]. Categoría, subtipo, tipo y veredicto salen con su etiqueta, y lo de la bodega, calculado (ver valorInsumo)
   const COLUMNAS_CSV = [
     ["codigo", "Código"], ["nombre", "Nombre"], ["categoria", "Categoría"], ["subtipo", "Subtipo"],
     ["presentacion", "Presentación"], ["tipo", "Tipo"], ["veredicto", "Veredicto"], ["composicion", "Composición"],
@@ -19,7 +21,9 @@
     ["paraQueSirve", "Para qué sirve"],
     ["controlaPreviene", "Controla o previene"], ["dondeSeUsa", "Dónde se usa"], ["dosis", "Dosis"],
     ["comoAplicar", "Cómo aplicar"], ["carenciaReentrada", "Carencia y reentrada"], ["precauciones", "Precauciones"],
-    ["cantidadEnBodega", "Cantidad en bodega"], ["unidad", "Unidad"], ["fechaCompra", "Fecha de compra"],
+    ["categoriaToxicologica", "Categoría toxicológica"],
+    ["cantidadEnBodega", "Cantidad en bodega"], ["unidad", "Unidad"],
+    ["conteoBodega", "Contado el"], ["minimoBodega", "Avisar cuando queden"], ["fechaCompra", "Fecha de compra"],
     ["precioCop", "Precio (COP)"], ["lugarCompra", "Lugar de compra"], ["notas", "Notas"],
     ["creado", "Creado"], ["actualizado", "Actualizado"]
   ];
@@ -38,7 +42,11 @@
   const porCodigo = (registros) => [...registros].sort((a, b) => a.codigo.localeCompare(b.codigo, "es", { numeric: true }));
 
   // Valor de una columna: las claves de lista van con su etiqueta (si no la tienen, con el valor tal cual)
+  // La cantidad es lo que queda, no lo que se contó
   function valorInsumo(insumo, clave, etiquetasVeredicto) {
+    const { queda, conteo } = insumo.bodega;
+    if (clave === "cantidadEnBodega") return queda;
+    if (clave === "conteoBodega") return conteo && conteo.slice(0, 10);
     const etiquetas = {
       categoria: () => nombreCategoria(insumo.categoria),
       subtipo: () => nombreSubtipo(insumo.categoria, insumo.subtipo),
@@ -48,9 +56,10 @@
     return etiquetas[clave] ? (etiquetas[clave]() || insumo[clave]) : insumo[clave];
   }
 
-  // insumos: registros de la base. etiquetasVeredicto: { usar: "Usar", … } → texto completo del archivo
-  function armarCsv(insumos, etiquetasVeredicto) {
-    const ordenados = porCodigo(insumos);
+  // insumos: registros de la base. etiquetasVeredicto: { usar: "Usar", … }. aplicaciones y alimentos: lo que pudo
+  // descontar de la bodega → texto completo del archivo
+  function armarCsv(insumos, etiquetasVeredicto, aplicaciones = [], alimentos = []) {
+    const ordenados = porCodigo(conBodega(insumos, aplicaciones, alimentos));
     return unirCsv(COLUMNAS_CSV.map(([, titulo]) => titulo),
       ordenados.map((insumo) => COLUMNAS_CSV.map(([clave]) => valorInsumo(insumo, clave, etiquetasVeredicto))));
   }
@@ -174,10 +183,38 @@
       resumirAnimales(datos, hoy).filas.map((fila) => COLUMNAS_CSV_ANIMALES.map(([, valor]) => valor(fila, hoy))));
   }
 
+  // Cada columna: [título, fila → valor]. La fila es una de filasHistorial
+  const COLUMNAS_CSV_APLICACIONES = [
+    ["Fecha", ({ aplicacion }) => aplicacion.fecha],
+    ["Módulo", ({ modulo }) => MODULOS_LUGAR[modulo]],
+    ["Código del lugar", ({ lugar }) => lugar.codigo],
+    ["Lugar", ({ lugar }) => lugar.nombre],
+    ["Actividad", ({ actividad }) => ACTIVIDADES_HISTORIAL[actividad]],
+    ["Código del insumo", ({ aplicacion }) => aplicacion.codigoInsumo],
+    ["Insumo, labor o producto", ({ nombre }) => nombre],
+    ["Motivo", ({ aplicacion }) => aplicacion.plagaOMotivo],
+    ["Dosis usada", ({ aplicacion }) => aplicacion.dosisUsada],
+    ["Cantidad gastada", ({ aplicacion }) => aplicacion.cantidadGastada],
+    ["Unidad", ({ aplicacion }) => aplicacion.unidad],
+    ["Agua (L)", ({ aplicacion }) => aplicacion.aguaLitros],
+    ["Días de espera para cosechar", ({ aplicacion }) => aplicacion.diasCarencia],
+    ["Días sin consumir huevos", ({ aplicacion }) => aplicacion.diasRetiroHuevos],
+    ["Días sin consumir carne", ({ aplicacion }) => aplicacion.diasRetiroCarne],
+    ["Próxima dosis", ({ aplicacion }) => aplicacion.proximaDosis],
+    ["Aplicó", ({ aplicacion }) => aplicacion.quienAplico],
+    ["Observaciones", ({ aplicacion }) => aplicacion.observaciones]
+  ];
+
+  // Una fila por aplicación, de la más antigua a la más reciente. datos: los almacenes que recibe filasHistorial
+  function armarCsvAplicaciones(datos) {
+    return unirCsv(COLUMNAS_CSV_APLICACIONES.map(([titulo]) => titulo),
+      filasHistorial(datos).reverse().map((fila) => COLUMNAS_CSV_APLICACIONES.map(([, valor]) => valor(fila))));
+  }
+
   Raiz.respaldo = Raiz.respaldo || {};
   Raiz.respaldo.csv = {
-    COLUMNAS_CSV, COLUMNAS_CSV_ARBOLES, COLUMNAS_CSV_HUERTA, COLUMNAS_CSV_ANIMALES, celdaCsv, armarCsv, armarCsvArboles, armarCsvHuerta,
-    armarCsvAnimales
+    COLUMNAS_CSV, COLUMNAS_CSV_ARBOLES, COLUMNAS_CSV_HUERTA, COLUMNAS_CSV_ANIMALES, COLUMNAS_CSV_APLICACIONES,
+    celdaCsv, armarCsv, armarCsvArboles, armarCsvHuerta, armarCsvAnimales, armarCsvAplicaciones
   };
   // globalThis: el archivo no depende del navegador
 })(globalThis.Raiz = globalThis.Raiz || {});

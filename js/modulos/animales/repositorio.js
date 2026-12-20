@@ -5,6 +5,7 @@
   "use strict";
   const { listar, obtener, guardar, guardarVarios, eliminar, eliminarVarios, cambiarVarios, urlFotoGuardada, olvidarUrlFoto, planearCambioDeFoto } = Raiz.datos;
   const { hoyIso } = Raiz.fechas;
+  const { conBodega } = Raiz.insumos.bodega;
   const { marcarHecha } = Raiz.huerta.modelo;
   const { resumirAnimales, siguienteCodigo, contarAlertas: contarEnAnimales } = Raiz.animales.modelo;
 
@@ -112,12 +113,13 @@
   // cierre: { fecha, motivo, nota } para terminar, null para reabrir
   const guardarCierre = (lote, cierre, ahora) => guardar("lotes", { ...lote, cierre, actualizado: ahora });
 
-  // Insumos en orden alfabético, para elegir uno al aplicar
+  // Copias de los insumos en orden alfabético, con lo que queda en bodega, para elegir uno al aplicar
   async function listarInsumos() {
-    return (await listar("insumos")).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    const [insumos, aplicaciones, alimentos] = await Promise.all([listar("insumos"), listar("aplicaciones"), listar("alimentos")]);
+    return conBodega(insumos, aplicaciones, alimentos).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   }
 
-  // Solo la aplicación: nada se descuenta de la bodega
+  // Solo la aplicación: lo que queda en bodega se calcula con ella
   const guardarAplicacion = (aplicacion) => guardar("aplicaciones", aplicacion);
   // Las tareas comparten almacén con Huerta: los códigos TAN-NN son solo de Animales
   const proponerCodigoTarea = async () => siguienteCodigo("TAN", await listar("tareas"));
@@ -138,7 +140,7 @@
     guardar: [{ almacen: "posturas", registro: postura }], eliminar: [{ almacen: "posturas", clave: anterior.id }]
   });
   const eliminarPostura = ({ id }) => eliminar("posturas", id);
-  // Solo la cuenta del lote: nada se descuenta de la bodega
+  // Solo el registro: la cuenta del lote y la de la bodega se calculan con él
   const guardarAlimento = (alimento) => guardar("alimentos", alimento);
   const guardarRaciones = (lote, raciones, ahora) => guardar("lotes", { ...lote, raciones, actualizado: ahora });
   const eliminarAlimento = ({ id }) => eliminar("alimentos", id);

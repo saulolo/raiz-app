@@ -27,8 +27,10 @@ Reglas: claves en español y camelCase, `null` donde falta el dato, fechas en fo
 | elaboracionLote | Fecha de elaboración o lote, tal como aparece en la etiqueta, o `null` |
 | paraQueSirve, controlaPreviene, dondeSeUsa | Uso, plagas o problemas que ataca, y cultivos o lugares |
 | dosis | Dosis de la etiqueta. "Pendiente" o "sin dosis" significa que la etiqueta no la trae |
+| dosisEtiqueta | Las dosis de la etiqueta que se pueden calcular: `[{ uso, minimo, maximo, unidad, por, medida, nota }]`. Se lee «de `minimo` a `maximo` `unidad` por cada `por` `medida`»; `maximo` es `null` si no hay rango, `unidad` es `ml`, `L`, `g` o `kg`, y `medida` es `L` (agua) o `m2`. `[]` si la etiqueta no trae una clara, como la del Manzate (FIT-010), que es por hectárea |
+| categoriaToxicologica | `I`, `II`, `III` o `IV`, o `null` si la etiqueta no la dice |
 | comoAplicar, carenciaReentrada, precauciones | Forma de aplicación, días antes de cosechar y horas antes de reentrar, y cuidados |
-| cantidadEnBodega, unidad, fechaCompra, precioCop, lugarCompra | Vacíos (`null`), para llenar desde la app |
+| cantidadEnBodega, unidad, fechaCompra, precioCop, lugarCompra | Vacíos (`null`), para llenar desde la app. Al contar, la app guarda además `conteoBodega` (cuándo) y `minimoBodega` (avisar cuando queden) |
 | notas | Notas. En la semilla empiezan con "Tipo anterior:", la descripción que tenía antes `tipo` |
 | foto | Ruta relativa a la foto (`fotos/insumos/FIT-001.jpg`) |
 
@@ -59,5 +61,5 @@ En la app, `tratamiento` se muestra como "Manejo recomendado": es lo que convien
 - Los animales se llevan por lotes (`LOT-NN`): las 60 gallinas del galpón serán el primero. Tampoco hay datos de partida. Ningún insumo es alimento, vacuna ni medicamento: por eso en Animales se puede elegir un insumo o escribir el nombre del producto.
 - Los días de retiro de huevos y de carne los escribe Saúl, de la etiqueta o de lo que diga el veterinario. La app nunca los calcula ni sugiere vacunas, dosis o raciones.
 - Saúl quiere un manejo muy orgánico: lo químico solo como último recurso.
-- Las dosis son siempre las de la etiqueta; nunca hay que inventarlas.
-- Para registrar las aplicaciones, la app puede usar estos campos: fecha, codigoInsumo, arbolOCultivo, plagaOMotivo, dosisUsada, cantidadGastada, unidad, aguaLitros, quienAplico, observaciones (los mismos de la hoja Aplicaciones del Excel). Los tratamientos de Árboles y las aplicaciones de Huerta ya se guardan así, en el almacén `aplicaciones`. Las de Huerta agregan `diasCarencia`: los días de espera antes de cosechar, que escribe Saúl según la etiqueta. Las de Animales agregan `clase`, `producto` (si no es un insumo), `diasRetiroHuevos`, `diasRetiroCarne` y `proximaDosis`, y su `arbolOCultivo` es el código del lote.
+- Las dosis son siempre las de la etiqueta o las que escribe Saúl; nunca hay que inventarlas. La app solo las multiplica por los litros o los m².
+- Para registrar las aplicaciones, la app puede usar estos campos: fecha, codigoInsumo, arbolOCultivo, plagaOMotivo, dosisUsada, cantidadGastada, unidad, aguaLitros, quienAplico, observaciones (los mismos de la hoja Aplicaciones del Excel). Los tratamientos de Árboles y las aplicaciones de Huerta ya se guardan así, en el almacén `aplicaciones`. Las de Huerta agregan `diasCarencia`: los días de espera antes de cosechar, que escribe Saúl según la etiqueta. Las de Animales agregan `clase`, `producto` (si no es un insumo), `diasRetiroHuevos`, `diasRetiroCarne` y `proximaDosis`, y su `arbolOCultivo` es el código del lote. Todas se ven juntas en Dosificación → Historial, y su `cantidadGastada` se descuenta de la bodega.

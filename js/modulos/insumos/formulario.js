@@ -9,8 +9,11 @@
   const { abrirPanel } = Raiz.ui;
   const { navegar } = Raiz.router;
   const { campoTexto, campoEnvoltura, leerFormulario, mostrarErrores, htmlZonaFoto, montarZonaFoto } = Raiz.componentes;
-  const { CATEGORIAS, SUBTIPOS, TIPOS_INSUMO, VEREDICTOS, UNIDADES, validarInsumo } = Raiz.insumos.modelo;
-  const { urlFoto: urlFotoDe, existeCodigo, codigoSiguiente, guardarConFoto } = Raiz.insumos.repositorio;
+  const { CATEGORIAS, SUBTIPOS, TIPOS_INSUMO, VEREDICTOS, UNIDADES, CATEGORIAS_TOXICOLOGICAS, validarInsumo } = Raiz.insumos.modelo;
+  const { fechaConteo, textoCantidad, minimoEn } = Raiz.insumos.bodega;
+  const { urlFoto: urlFotoDe, existeCodigo, codigoSiguiente, leerInsumo, guardarConFoto } = Raiz.insumos.repositorio;
+
+  const { htmlCamposDosis, montarCamposDosis, leerCamposDosis } = Raiz.insumos.camposDosis;
 
   const SIN_CODIGO = "Se asigna al guardar";
 
@@ -23,14 +26,35 @@
   const opcionesSubtipo = (categoria, seleccionado) =>
     opciones(Object.entries(SUBTIPOS[categoria] || {}), seleccionado, categoria ? "Elige un subtipo" : "Primero elige la categoría");
 
-  function formularioInsumo(insumo, urlFoto) {
+  const campoMinimo = (minimo, unidad) => campoEnvoltura("minimoBodega", "Avisar cuando queden",
+    `<input id="campo-minimoBodega" name="minimoBodega" type="number" min="0" step="any" inputmode="decimal" value="${minimo ?? ""}">`,
+    { ayuda: `${unidad ? `En ${unidad}` : "En la misma unidad de la cantidad"}, o menos. Vacío: sin aviso.` });
+
+  // La cantidad se escribe al crear. Después es de solo lectura: cambia con las salidas y con Actualizar bodega
+  function camposBodega(insumo, bodega) {
+    if (!insumo) {
+      return `
+        ${campoEnvoltura("cantidadEnBodega", "Cantidad en bodega",
+          `<input id="campo-cantidadEnBodega" name="cantidadEnBodega" type="number" min="0" step="any" inputmode="decimal">`,
+          { ayuda: "Lo que hay hoy. Lo que apliques se irá descontando." })}
+        ${campoEnvoltura("unidad", "Unidad", `<select id="campo-unidad" name="unidad">${opciones(UNIDADES.map((u) => [u, u]), null, "Sin unidad")}</select>`)}
+        ${campoMinimo(null, null)}`;
+    }
+    const queda = bodega.queda === null ? "Sin cuenta" : textoCantidad(bodega.queda, bodega.unidad);
+    return `
+      ${campoEnvoltura("cantidadEnBodega", "Queda en bodega",
+        `<input id="campo-cantidadEnBodega" type="text" value="${escaparHtml(queda)}" readonly tabindex="-1">`,
+        { ayuda: `Se cambia en <a href="#/insumos/${encodeURIComponent(insumo.codigo)}/bodega">Actualizar bodega</a>.` })}
+      ${campoMinimo(insumo.minimoBodega, insumo.unidad)}`;
+  }
+
+  function formularioInsumo(insumo, bodega, urlFoto) {
     const nuevo = !insumo;
     const v = insumo || {};
     const hrefCerrar = nuevo ? "#/insumos" : `#/insumos/${encodeURIComponent(v.codigo)}`;
     const opcionesCategoria = opciones(Object.entries(CATEGORIAS).map(([clave, { nombre }]) => [clave, nombre]), v.categoria,
       nuevo ? "Elige una categoría" : null);
     const opcionesVeredicto = opciones(Object.entries(VEREDICTOS), v.veredicto);
-    const opcionesUnidad = opciones(UNIDADES.map((u) => [u, u]), v.unidad, "Sin unidad");
 
     return `
       <header class="panel-encabezado">
@@ -60,6 +84,8 @@
             `<select id="campo-tipo" name="tipo">${opciones(Object.entries(TIPOS_INSUMO), v.tipo, "Sin tipo")}</select>`)}
           ${campoEnvoltura("veredicto", "Veredicto *", `<select id="campo-veredicto" name="veredicto">${opcionesVeredicto}</select>`)}
           ${campoTexto("registro", "Registro", v.registro, { ayuda: "Tal como aparece en la etiqueta" })}
+          ${campoEnvoltura("categoriaToxicologica", "Categoría toxicológica",
+            `<select id="campo-categoriaToxicologica" name="categoriaToxicologica">${opciones(CATEGORIAS_TOXICOLOGICAS.map((c) => [c, c]), v.categoriaToxicologica, "La etiqueta no la dice")}</select>`)}
           ${campoTexto("composicion", "Composición", v.composicion, { ancho: true })}
           ${campoTexto("elaboracionLote", "Fecha de elaboración / lote", v.elaboracionLote, { ayuda: "Tal como aparece en la etiqueta" })}
           ${campoEnvoltura("vencimiento", "Vencimiento",
@@ -79,6 +105,7 @@
         <fieldset>
           <legend>Aplicación y seguridad</legend>
           ${campoTexto("dosis", "Dosis", v.dosis, { largo: true, ayuda: "Siempre la de la etiqueta. Si no la trae, escribe “Pendiente”." })}
+          ${htmlCamposDosis(v.dosisEtiqueta || [])}
           ${campoTexto("comoAplicar", "Cómo aplicar", v.comoAplicar, { largo: true })}
           ${campoTexto("carenciaReentrada", "Carencia y reentrada", v.carenciaReentrada, { largo: true })}
           ${campoTexto("precauciones", "Precauciones", v.precauciones, { largo: true })}
@@ -86,9 +113,7 @@
 
         <fieldset>
           <legend>Bodega y compra</legend>
-          ${campoEnvoltura("cantidadEnBodega", "Cantidad en bodega",
-            `<input id="campo-cantidadEnBodega" name="cantidadEnBodega" type="number" min="0" step="any" inputmode="decimal" value="${v.cantidadEnBodega ?? ""}">`)}
-          ${campoEnvoltura("unidad", "Unidad", `<select id="campo-unidad" name="unidad">${opcionesUnidad}</select>`)}
+          ${camposBodega(insumo, bodega)}
           ${campoEnvoltura("fechaCompra", "Fecha de compra",
             `<input id="campo-fechaCompra" name="fechaCompra" type="date" value="${escaparHtml(v.fechaCompra ?? "")}">`)}
           ${campoEnvoltura("precioCop", "Precio (COP)",
@@ -104,18 +129,25 @@
       </form>`;
   }
 
+  // Lo de la bodega que no se edita aquí. La fecha del conteo se guarda siempre, porque al editar cambia "actualizado"
+  const cuentaDe = (insumo) => ({
+    cantidadEnBodega: insumo.cantidadEnBodega ?? null, unidad: insumo.unidad ?? null, conteoBodega: fechaConteo(insumo)
+  });
+
   async function guardarFormularioInsumo(formulario, original, cambioFoto = null) {
     const nuevo = !original;
     const datos = leerFormulario(formulario);
     // La categoría y el código no cambian al editar; al crear, el código se calcula de nuevo al guardar
-    if (!nuevo) Object.assign(datos, { categoria: original.categoria, codigo: original.codigo });
+    // La cuenta de la bodega se toma de la base: otra pestaña pudo contarla con este formulario abierto
+    if (!nuevo) Object.assign(datos, { categoria: original.categoria, codigo: original.codigo }, cuentaDe(await leerInsumo(original.codigo) || original));
     else datos.codigo = CATEGORIAS[datos.categoria] ? await codigoSiguiente(datos.categoria) : null;
 
     const codigoExiste = nuevo && datos.codigo ? await existeCodigo(datos.codigo) : false;
-    const errores = validarInsumo(datos, { nuevo, codigoExiste });
+    const { dosis, errores: erroresDosis } = leerCamposDosis(formulario);
+    const errores = { ...validarInsumo(datos, { nuevo, codigoExiste }), ...erroresDosis };
     // Texto que el navegador no entiende como número (p. ej. "45.000") llega vacío: se avisa en vez de perderlo
     $$('input[type="number"], input[type="date"]', formulario).forEach((control) => {
-      if (control.validity.badInput) {
+      if (control.name && control.validity.badInput) {
         errores[control.name] = control.type === "date" ? "Fecha no válida." : "Escribe solo números, sin puntos ni letras.";
       }
     });
@@ -124,9 +156,13 @@
 
     const ahora = ahoraIso();
     const insumo = {
-      ...(original || { foto: null, fotoId: null, creado: ahora }),
+      ...(original || { foto: null, fotoId: null, conteoBodega: datos.cantidadEnBodega === null ? null : ahora, creado: ahora }),
       ...datos,
+      dosisEtiqueta: dosis,
       cantidadEnBodega: datos.cantidadEnBodega === null ? null : Number(datos.cantidadEnBodega),
+      // El mínimo se escribió en la unidad que tenía el insumo al abrir el formulario
+      minimoBodega: datos.minimoBodega === null ? null
+        : minimoEn({ minimoBodega: Number(datos.minimoBodega), unidad: original && original.unidad }, datos.unidad),
       precioCop: datos.precioCop === null ? null : Number(datos.precioCop),
       actualizado: ahora
     };
@@ -154,15 +190,16 @@
     });
   }
 
-  // insumo: null para crear
-  async function abrirFormulario(insumo) {
+  // insumo: null para crear. bodega: lo que calculó resumirBodega, o null
+  async function abrirFormulario(insumo, bodega = null) {
     const nuevo = !insumo;
     const hrefCerrar = nuevo ? "#/insumos" : `#/insumos/${encodeURIComponent(insumo.codigo)}`;
     const urlFoto = nuevo ? null : await urlFotoDe(insumo);
-    abrirPanel(formularioInsumo(insumo, urlFoto), `${nuevo ? "Nuevo insumo" : `Editar ${insumo.nombre}`} · Raíz`, hrefCerrar);
+    abrirPanel(formularioInsumo(insumo, bodega, urlFoto), `${nuevo ? "Nuevo insumo" : `Editar ${insumo.nombre}`} · Raíz`, hrefCerrar);
     const formulario = $("#formulario-insumo");
     $(nuevo ? "#campo-categoria" : "#campo-nombre").focus();
     if (nuevo) montarCategoria(formulario);
+    montarCamposDosis(formulario);
     const foto = montarZonaFoto(formulario);
     formulario.addEventListener("submit", async (e) => {
       e.preventDefault();

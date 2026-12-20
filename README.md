@@ -1,8 +1,8 @@
 # Raíz
 
-App para llevar la finca: insumos, árboles, huerta, animales, aplicaciones, cronograma y visitas. Funciona en el computador o el celular, **sin internet y sin instalar nada**.
+App para llevar la finca: insumos, árboles, huerta, animales, dosificación, cronograma y visitas. Funciona en el computador o el celular, **sin internet y sin instalar nada**.
 
-> Estado actual: los módulos **Insumos**, **Árboles**, **Huerta** y **Animales** y la pantalla **Respaldo y ajustes** están completos. Los demás módulos dicen "Próximamente" y llegarán en próximas versiones.
+> Estado actual: los módulos **Insumos**, **Árboles**, **Huerta**, **Animales** y **Dosificación** y la pantalla **Respaldo y ajustes** están completos. Los demás módulos dicen "Próximamente" y llegarán en próximas versiones.
 
 ## Cómo abrirla
 
@@ -20,9 +20,16 @@ La primera vez, la app carga sola los 22 insumos de la finca (FER-001 a FER-007,
 2. Cierra todas las pestañas de Raíz.
 3. Deja la versión nueva en la **misma carpeta** y ábrela como siempre. Tus datos se conservan.
 
+### La bodega y las dosis al actualizar
+
+Si ya usabas Raíz antes de que existiera Dosificación, al abrir la versión nueva:
+
+- Los insumos que traía la app reciben sus **dosis por uso** y su categoría toxicológica. Si cambiaste el texto de la dosis de alguno, ese no recibe la lista: cópiala tú de la etiqueta.
+- Los insumos que ya tenían cantidad empiezan a descontar desde la **última vez que los editaste**. Para empezar con la cuenta exacta, cuenta lo que hay y anótalo en **Actualizar bodega** (ver [La bodega](#la-bodega)).
+
 ### Los códigos nuevos de los insumos
 
-Desde esta versión, los insumos tienen un código por categoría (`FIT-001` en vez de `INS-01`). La primera vez que abres la versión nueva con tus datos viejos, la app los cambia sola:
+Los insumos tienen un código por categoría (`FIT-001` en vez de `INS-01`). Si tus datos todavía tienen los códigos viejos, la app los cambia sola la primera vez que la abres:
 
 1. Descarga un respaldo de lo que tenías (`raiz-respaldo-antes-de-migrar-AAAA-MM-DD-HHMM.json`, en Descargas).
 2. Cambia cada insumo a su código nuevo, con su categoría, subtipo y tipo. Conserva todos sus datos, su foto y su fecha de creación, y también cambia el código en los tratamientos de los árboles, la huerta y los animales.
@@ -41,12 +48,12 @@ Las fotos de la carpeta `fotos/insumos/` van con el código nuevo (`FIT-001.jpg`
 | 3 | Árboles | Lista |
 | 4 | Huerta | Lista |
 | 5 | Animales | Lista |
-| 6 | Aplicaciones | Próximamente |
+| 6 | Dosificación | Lista |
 | 7 | Cronograma | Próximamente |
 | 8 | Visitas | Próximamente |
 | — | Respaldo y ajustes | Lista (al pie del menú; en el celular, dentro de "Más") |
 
-En el computador el menú está a la izquierda. En el celular hay una barra abajo con Inicio, Insumos, Árboles, Aplicaciones y **Más**, que abre el resto.
+En el computador el menú está a la izquierda. En el celular hay una barra abajo con Inicio, Insumos, Árboles, Dosificación y **Más**, que abre el resto.
 
 ## Ver las fotos en grande
 
@@ -66,7 +73,7 @@ Cada registro del historial tiene **Editar** y **Eliminar**, en Árboles, Huerta
 
 ### Buscar y filtrar
 
-Arriba, una franja de resumen muestra los vencidos, los por vencer, los de último recurso y lo invertido en insumos, y una barra con cuántos hay de cada categoría. Toca una tarjeta o una categoría para filtrar la lista; tócala otra vez para quitar el filtro. Árboles y Huerta tienen la suya (Bueno, Regular, Malo y Con alerta; Árboles, además, la barra por especie), y Animales muestra los animales, los huevos de 7 días, los días de alimento y los lotes con alerta.
+Arriba, una franja de resumen muestra los vencidos, los por vencer, los que hay **por reponer**, los de último recurso y lo invertido en insumos, y una barra con cuántos hay de cada categoría. Toca una tarjeta o una categoría para filtrar la lista; tócala otra vez para quitar el filtro. Árboles y Huerta tienen la suya (Bueno, Regular, Malo y Con alerta; Árboles, además, la barra por especie), y Animales muestra los animales, los huevos de 7 días, los días de alimento y los lotes con alerta.
 
 La lista va agrupada por categoría, cada una con su color y su ícono, y dentro de cada grupo por código:
 
@@ -88,7 +95,7 @@ Una categoría sin insumos no aparece.
   - **Último recurso**: químicos, solo si lo orgánico no alcanza.
   - **Solo casa** y **Solo potreros**: únicamente en esos lugares.
   - **No usar**: no se deben aplicar.
-- **Solo con alerta:** muestra solo los vencidos o por vencer.
+- **Solo con alerta:** muestra solo los vencidos, los por vencer y los que están por acabarse (ver [La bodega](#la-bodega)).
 
 Los filtros se combinan y se mantienen cuando abres un insumo y vuelves.
 
@@ -96,7 +103,7 @@ Los filtros se combinan y se mantienen cuando abres un insumo y vuelves.
 
 - **Terracota (rojo):** vencido.
 - **Ámbar (amarillo):** por vencer, dentro de los días de anticipación (30 por defecto).
-- El número ámbar junto a **Insumos** en el menú dice cuántos están vencidos o por vencer.
+- El número ámbar junto a **Insumos** en el menú dice cuántos están vencidos, por vencer o por acabarse. Cada insumo cuenta una sola vez.
 - El vencimiento siempre lleva día, mes y año (`31/12/2026`). Si la etiqueta solo trae mes y año, elige el **último día de ese mes**.
 
 ### Ver un insumo
@@ -105,13 +112,29 @@ Toca una fila (o una tarjeta en el celular) para abrir su ficha. Arriba muestra 
 
 En **Dónde se usa**, los códigos de árboles, cultivos, camas e insumos que existen son enlaces: `ARB-08` abre la ficha de ese árbol.
 
-> La **dosis** es siempre la de la etiqueta. Si la etiqueta no la trae, dice "Pendiente".
+> La **dosis** es siempre la de la etiqueta. Si la etiqueta no la trae, dice "Pendiente". Debajo salen las **dosis por uso**, que son las que usa la calculadora.
+
+### La bodega
+
+La app lleva la cuenta de lo que queda de cada insumo. Para empezar, abre la ficha, toca **Actualizar bodega** y elige:
+
+- **Hay (conteo):** lo que contaste ahora. Déjalo vacío para no llevar la cuenta de ese insumo.
+- **Llegaron (compra):** se suma a lo que queda.
+
+Desde ese conteo, cada aplicación que registres con **cantidad gastada** en un árbol, un cultivo, una cama o un lote se descuenta sola, y también el alimento que saques de tus insumos. Si corriges o eliminas el registro, la cuenta se ajusta.
+
+- Lo que tenga fecha anterior al conteo no descuenta: ya estaba incluido en lo que contaste.
+- Tampoco descuenta lo que no tenga cantidad o tenga una unidad que no se puede convertir (por ejemplo, ml a kg). La ficha dice cuántas son.
+- Si dice **"Se gastó más de lo contado"**, cuenta de nuevo. Nunca te impide guardar.
+- **Avisar cuando queden**, en el formulario del insumo: al llegar a esa cantidad sale **Queda poco** y suma a las alertas. Sin ese número, un insumo en 0 dice **Agotado**, pero no es alerta.
 
 ### Crear, editar y eliminar
 
 - **Nuevo insumo:** botón **+ Nuevo insumo** o tecla `N`. Elige primero la **categoría**: el subtipo cambia según ella y la app muestra el código que le va a dar (`FIT-012`). El código se asigna al guardar y nunca se repite, aunque borres un insumo.
 - **Editar:** abre la ficha y toca **Editar**. Los campos con `*` son obligatorios: categoría, subtipo, nombre y veredicto. La categoría y el código no se pueden cambiar; si la categoría quedó mal, elimina el insumo y créalo de nuevo.
 - **Tipo** es la forma del producto (líquido, polvo, granulado, cebo…). **Vencimiento** se elige en el calendario. **Fecha de elaboración / lote** se escribe tal como aparece en la etiqueta.
+- **Dosis por uso:** copia de la etiqueta cada uso con su dosis (por ejemplo, Cítricos: 2 ml por 1 L). Si la etiqueta da un rango, escribe el mínimo y el máximo. Con eso funciona la calculadora.
+- La **cantidad** se escribe al crear el insumo. Después se cambia con **Actualizar bodega**.
 - En **Dónde se usa**, escribe los códigos de los árboles y cultivos (`ARB-01`, `CUL-03`) para que queden enlazados.
 - **Eliminar:** en la ficha, **Eliminar**. La app pide confirmación y borra el insumo junto con su foto. No se puede deshacer, salvo que importes un respaldo.
 
@@ -166,7 +189,7 @@ La banda se cambia a los 30 días de puesta. El manejo es orgánico: el control 
 - **Banda de Sáfertac:** se guarda junto con la revisión de ese día. Ponerla o cambiarla anota también el Sáfertac: no hace falta registrarlo otra vez.
 - Si un insumo está en "No usar" o vencido, sale una advertencia, pero puedes guardarlo.
 - Si ya habías registrado algo ese día, lo nuevo se suma a ese mismo día.
-- Esto **no descuenta** de la bodega.
+- La **cantidad gastada** se descuenta de [la bodega](#la-bodega).
 
 ### Alertas
 
@@ -225,7 +248,7 @@ En la ficha, **Aplicar**. Elige un insumo o una labor (riego, deshierbe, aporque
 
 - La dosis usada la escribes tú. La app solo muestra la de la etiqueta.
 - **Días de espera antes de cosechar:** copia los que dice la etiqueta para ese cultivo. La ficha mostrará **"No cosechar antes del…"**.
-- Esto **no descuenta** de la bodega.
+- La **cantidad gastada** se descuenta de [la bodega](#la-bodega).
 
 > Si dejas vacíos los días de espera, la app no avisa nada. Eso **no quiere decir** que ya se pueda cosechar: revisa la etiqueta.
 
@@ -288,17 +311,17 @@ En la ficha, **Aplicar**. Elige la clase (vacuna, desparasitante, medicamento…
 - La dosis usada la escribes tú. La app solo muestra la de la etiqueta.
 - **Días sin consumir huevos** y **días sin consumir carne:** escribe los de la etiqueta o los que dio el veterinario. La app no los calcula. Mientras duren, la ficha dice **"No consumir huevos hasta el…"** y avisa al anotar huevos o al vender, consumir o regalar animales. Si trasladas animales, el retiro va con ellos.
 - **Próxima dosis:** ese día sale el recordatorio. Se quita al aplicar de nuevo el mismo producto, o con **Ya no toca** en el historial.
-- Esto **no descuenta** de la bodega.
+- La **cantidad gastada** se descuenta de [la bodega](#la-bodega).
 
 ### Alimento
 
 En la ficha, **Alimento**, con tres opciones:
 
-- **Entró alimento:** los kilos que llegaron.
+- **Entró alimento:** los kilos que llegaron al lote. Si lo sacas de tus insumos, se descuentan de [la bodega](#la-bodega).
 - **Quedan X kg:** lo que queda al terminar ese día, para corregir la cuenta.
 - **Cambiar la ración:** los kilos al día para todo el lote. Los días anteriores siguen con la ración que tenían.
 
-Con eso la app estima lo que queda y **hasta cuándo alcanza**. Es un estimado: descuenta la ración de cada día, no lo que se comen de verdad. No descuenta de la bodega ni avisa cuando se acaba; si quieres un recordatorio, crea una tarea.
+Con eso la app estima lo que queda y **hasta cuándo alcanza**. Es un estimado: descuenta la ración de cada día, no lo que se comen de verdad. La ración diaria no toca la bodega, y la app no avisa cuando se acaba el alimento del lote; si quieres un recordatorio, crea una tarea.
 
 ### Tareas
 
@@ -308,13 +331,47 @@ Con **+ Tarea** escribes lo que no quieres olvidar, para todos los animales o pa
 
 En la ficha, **Terminar lote**. Si todavía tiene animales, primero registra la salida (o elige **Registrado por error**). El lote sale de la pantalla principal y de los recordatorios, conserva su historial y queda en **Lotes terminados**, al final. Se puede **Reabrir**.
 
+## Dosificación
+
+Tiene dos pestañas: **Calculadora** e **Historial**.
+
+### Calcular una mezcla
+
+1. Elige el **producto**.
+2. Elige el **uso** de la etiqueta. Si no está, toca **Otro** y escribe la dosis.
+3. Escribe cuántos **litros** vas a preparar, o cuántos **m²** si la dosis es por área.
+
+La app dice cuánto producto echar, si alcanza con lo que hay en la bodega y cómo prepararlo. Con **Para cuánto me alcanza** la cuenta es al revés: escribes el producto que tienes y dice para cuántos litros da.
+
+- Si la etiqueta da un **rango**, salen los dos extremos. Tú eliges cuánto usar.
+- Si el producto está vencido, es de último recurso o tiene carencia, sale el aviso.
+- Calcular no descuenta nada.
+
+> La app multiplica la dosis de la etiqueta, o la que tú escribas. **Nunca propone una dosis.**
+
+### Registrar la mezcla
+
+Toca **Usar en registro**, elige el lugar y escribe cuántos litros gastaste allí. Se abre el formulario de ese árbol, cultivo, cama o lote con el producto, la dosis y la cantidad llenos. Revisa y guarda.
+
+Al guardar vuelves a la calculadora, que dice cuánto queda de la mezcla: con **Usar en otro lugar** la repartes entre varios. Si recargas la página, la mezcla se pierde, pero lo ya registrado no. Los días de espera y de retiro los escribes tú.
+
+### Favoritas
+
+Con **Guardar como favorita** dejas lista una mezcla que repites. Sale arriba de la calculadora; tócala para llenar todo. Si la etiqueta del insumo cambió desde entonces, te lo advierte.
+
+### El historial de aplicaciones
+
+Muestra lo aplicado en árboles, huerta y animales, por mes. Puedes filtrar por fecha, insumo, lugar y actividad, y ver los **totales por insumo** de lo filtrado.
+
+Aquí no se edita: abre una aplicación y toca **Ver en…** para ir al lugar donde se corrige. **Repetir** abre la calculadora con ese producto.
+
 ## Atajos de teclado
 
 | Tecla | Qué hace |
 | --- | --- |
 | `1` … `8` | Cambia de módulo |
-| `/` | Va a la búsqueda: de árboles si estás en Árboles, de la huerta si estás en Huerta, de insumos en las demás pantallas |
-| `N` | Nuevo árbol si estás en Árboles, nuevo cultivo si estás en Huerta, nuevo lote si estás en Animales, nuevo insumo en las demás pantallas |
+| `/` | Va a la búsqueda: de árboles si estás en Árboles, de la huerta si estás en Huerta, del historial si estás en Dosificación, de insumos en las demás pantallas |
+| `N` | Nuevo árbol si estás en Árboles, nuevo cultivo si estás en Huerta, nuevo lote si estás en Animales, mezcla nueva si estás en Dosificación, nuevo insumo en las demás pantallas |
 | `Esc` | Cierra la ficha, el formulario o la ventana abierta |
 
 Mientras escribes en un campo, los atajos no funcionan (salvo `Esc`). Así, escribir "2" en la búsqueda no te saca de la pantalla.
@@ -336,7 +393,7 @@ Dentro del **navegador** de ese equipo, no en un archivo ni en internet. Por eso
 2. Toca **Exportar respaldo JSON**. Se descarga `raiz-respaldo-AAAA-MM-DD.json`.
 3. Guarda ese archivo **junto con la carpeta `fotos/`** (por ejemplo en una memoria USB o en la nube).
 
-El respaldo trae todos los insumos, los árboles con sus revisiones y tratamientos, la huerta y los animales completos, las fotos que subiste desde la app y los ajustes. Las fotos de la carpeta `fotos/` no van dentro del archivo: por eso hay que copiar la carpeta también.
+El respaldo trae todos los insumos, los árboles con sus revisiones y tratamientos, la huerta y los animales completos, las fotos que subiste desde la app, las mezclas favoritas y los ajustes. Las fotos de la carpeta `fotos/` no van dentro del archivo: por eso hay que copiar la carpeta también.
 
 ### Restaurar un respaldo
 
@@ -362,10 +419,11 @@ Para volver al estado inicial, importa un respaldo de esa época.
 
 ### Exportar a Excel
 
-- **Exportar insumos CSV** descarga `raiz-insumos-AAAA-MM-DD.csv`.
+- **Exportar insumos CSV** descarga `raiz-insumos-AAAA-MM-DD.csv`. La cantidad en bodega es lo que queda.
 - **Exportar árboles CSV** descarga `raiz-arboles-AAAA-MM-DD.csv`, con cómo está cada árbol hoy, también los dados de baja. El historial completo va en el respaldo JSON.
 - **Exportar huerta CSV** descarga `raiz-huerta-AAAA-MM-DD.csv`, con una fila por cultivo, también los terminados, y lo cosechado en total.
 - **Exportar animales CSV** descarga `raiz-animales-AAAA-MM-DD.csv`, con una fila por lote, también los terminados: cantidad, entradas y salidas por tipo, estado, huevos de 7 y 30 días y ración. El detalle de cada día va en el respaldo JSON.
+- **Exportar aplicaciones CSV** descarga `raiz-aplicaciones-AAAA-MM-DD.csv`, con una fila por cada aplicación en árboles, huerta y animales, de la más antigua a la más reciente.
 
 Ábrelos con doble clic en Excel. No incluyen fotos. Sirven para consultar o imprimir; los cambios en Excel no vuelven a la app.
 
@@ -382,6 +440,7 @@ Define cuántos días antes del vencimiento un insumo sale "por vencer". Va de 1
 | No aparecen mis insumos o mis árboles | ¿Es el mismo navegador y el mismo equipo de siempre? Si no, importa tu último respaldo. |
 | No aparece un cultivo que ya terminó | Está en el filtro **Terminados** y en **Antes hubo** de su cama. |
 | No aparece un lote que ya terminó | Está en **Lotes terminados**, al final de Animales. |
+| Lo que queda en bodega no baja al registrar | La aplicación no tiene cantidad gastada, su unidad no se puede convertir o su fecha es anterior al último conteo. La ficha del insumo dice cuál es el caso. |
 | Toco la foto de un árbol y no se abre su ficha | La foto se amplía. Toca el nombre o el resto de la fila para abrir la ficha. |
 | No me deja eliminar o corregir una entrada de animales | Con ese cambio, algún día quedarían animales de menos. Corrige o elimina antes las salidas o traslados que vienen después. |
 | Una ficha muestra un frasco, un arbolito o un ícono de animal en vez de la foto | Falta el archivo en `fotos/insumos/` o `fotos/arboles/` con ese código, o la carpeta no se copió junto con la app. |

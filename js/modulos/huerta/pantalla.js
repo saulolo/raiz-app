@@ -7,7 +7,7 @@
   const { icono } = Raiz.iconos;
   const { cerrarPanel, ponerInsigniaMenu, registrarAtajo } = Raiz.ui;
   const { navegar, tomarTurno, turnoVigente, registrar, alEnrutar } = Raiz.router;
-  const { alCambiar } = Raiz.datos;
+  const { alCambiar, mezclaEnCurso } = Raiz.datos;
   const { siguienteCodigo } = Raiz.huerta.modelo;
   const { leerHuerta, contarAlertas, leerDetalle, listarInsumos } = Raiz.huerta.repositorio;
   const { estado } = Raiz.huerta;
@@ -27,6 +27,9 @@
   const { abrirTrasplante } = Raiz.huerta.trasplante;
 
   const volverAHuerta = () => location.replace("#/huerta");
+
+  // …/aplicar/mezcla: con la mezcla en curso de la calculadora. Si no hay una para ese lugar, sale el formulario normal
+  const mezclaPara = (codigo, id) => (id === "mezcla" ? mezclaEnCurso.parteDe(codigo) : null);
 
   // Corregir una aplicación del cultivo o de la cama (codigo). Las de toda la cama se corrigen desde la cama
   async function abrirAplicacionGuardada(destino, codigo, aplicaciones, id, turno) {
@@ -49,7 +52,7 @@
       abrirFormularioCama(cama, cama.codigo);
     } else if (accion === "aplicar" && !cama.baja) {
       const insumos = await listarInsumos();
-      if (turnoVigente(turno)) abrirAplicacion({ cama }, insumos);
+      if (turnoVigente(turno)) abrirAplicacion({ cama }, insumos, null, mezclaPara(cama.codigo, id));
     } else if (accion === "aplicacion" && !cama.baja) {
       await abrirAplicacionGuardada({ cama }, cama.codigo, resumen.aplicaciones, id, turno);
     } else {
@@ -70,7 +73,7 @@
       else await abrirRevision(fila, guardada, () => turnoVigente(turno));
     } else if (accion === "aplicar" && fila.etapa !== "terminado") {
       const insumos = await listarInsumos();
-      if (turnoVigente(turno)) abrirAplicacion(fila, insumos);
+      if (turnoVigente(turno)) abrirAplicacion(fila, insumos, null, mezclaPara(fila.cultivo.codigo, id));
     } else if (accion === "aplicacion" && fila.etapa !== "terminado") {
       await abrirAplicacionGuardada(fila, fila.cultivo.codigo, fila.aplicaciones, id, turno);
     } else if (accion === "cosechar" && id && fila.etapa !== "terminado") {

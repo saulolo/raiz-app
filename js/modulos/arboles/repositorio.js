@@ -3,9 +3,10 @@
    guardar árboles y sus bajas, y guardar o eliminar lo hecho en un día. */
 (function (Raiz) {
   "use strict";
-  const { listar, obtener, guardar, guardarVarios, eliminarVarios, cambiarVarios, urlFotoGuardada, olvidarUrlFoto, planearCambioDeFoto } = Raiz.datos;
+  const { listar, obtener, guardar, eliminarVarios, cambiarVarios, urlFotoGuardada, olvidarUrlFoto, planearCambioDeFoto } = Raiz.datos;
   const { hoyIso } = Raiz.fechas;
   const { resumirArbol, tieneAlerta } = Raiz.arboles.modelo;
+  const { conBodega } = Raiz.insumos.bodega;
   const { planearDia, borrablesDeDia } = Raiz.arboles.dia;
 
   // Prioridad: fotoId (blob en la base) → foto (ruta relativa) → null (ícono de árbol)
@@ -58,28 +59,20 @@
     return Boolean(await obtener("arboles", codigo));
   }
 
-  // Guarda el árbol, su foto y, si es nuevo, su primera revisión: todo o nada.
+  // Guarda el árbol, su foto (o la borra) y, si es nuevo, su primera revisión: todo o nada.
   // cambioFoto: null (sin cambios) | { blob } (foto nueva) | { quitar: true }. ahora: ISO local
   async function guardarArbol(arbol, { cambioFoto = null, revision = null, ahora }) {
-    const fotoAnterior = arbol.fotoId;
-    const cambios = [];
-    if (cambioFoto && cambioFoto.blob) {
-      arbol.fotoId = `arbol:${arbol.codigo}`;
-      cambios.push({ almacen: "fotos", registro: { id: arbol.fotoId, blob: cambioFoto.blob, fecha: ahora } });
-    } else if (cambioFoto && cambioFoto.quitar) {
-      arbol.fotoId = null;
-      arbol.foto = null;
-    }
-    cambios.push({ almacen: "arboles", registro: arbol });
-    if (revision) cambios.push({ almacen: "revisiones", registro: revision });
-    // La foto puede cambiar con el mismo id: la URL vieja se olvida antes del aviso de cambio
-    if (cambioFoto && arbol.fotoId) olvidarUrlFoto(arbol.fotoId);
-    await guardarVarios(cambios);
-    // El árbol ya no la usa: si este borrado falla, solo queda una foto suelta
-    if (fotoAnterior && !arbol.fotoId) {
-      await eliminar("fotos", fotoAnterior);
-      olvidarUrlFoto(fotoAnterior);
-    }
+    const planFoto = planearCambioDeFoto(`arbol:${arbol.codigo}`, arbol.fotoId, cambioFoto, ahora);
+    arbol.fotoId = planFoto.fotoId;
+    if (cambioFoto && cambioFoto.quitar) arbol.foto = null;
+    await cambiarVarios({
+      guardar: [
+        ...planFoto.guardar,
+        { almacen: "arboles", registro: arbol },
+        ...(revision ? [{ almacen: "revisiones", registro: revision }] : [])
+      ],
+      eliminar: planFoto.eliminar
+    });
   }
 
   // baja: { fecha, motivo } para dar de baja, null para reactivar
@@ -104,9 +97,10 @@
     fotos.forEach(olvidarUrlFoto);
   }
 
-  // Insumos en orden alfabético, para elegir uno en un tratamiento
+  // Copias de los insumos en orden alfabético, con lo que queda en bodega, para elegir uno en un tratamiento
   async function listarInsumos() {
-    return (await listar("insumos")).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+    const [insumos, aplicaciones, alimentos] = await Promise.all([listar("insumos"), listar("aplicaciones"), listar("alimentos")]);
+    return conBodega(insumos, aplicaciones, alimentos).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
   }
 
   Raiz.arboles.repositorio = {

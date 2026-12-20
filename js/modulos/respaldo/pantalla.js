@@ -1,6 +1,6 @@
 /* js/modulos/respaldo/pantalla.js
    Pantalla "Respaldo y ajustes": días de anticipación, exportar el respaldo JSON, importarlo
-   (con copia previa de lo actual) y exportar CSV de insumos, de árboles y de la huerta.
+   (con copia previa de lo actual) y exportar CSV de insumos, árboles, huerta, animales y del historial de aplicaciones.
    De Insumos solo usa constantes del modelo (VEREDICTOS, DIAS_POR_VENCER_DEFECTO). */
 (function (Raiz) {
   "use strict";
@@ -12,7 +12,7 @@
   const { navegar, tomarTurno, turnoVigente, registrar } = Raiz.router;
   const { VEREDICTOS, DIAS_POR_VENCER_DEFECTO } = Raiz.insumos.modelo;
   const { validarRespaldo, traeArboles, traeHuerta, traeAnimales, traeCategorias, esTareaDeAnimales, leerParaRespaldo, importarEnLaBase } = Raiz.respaldo.json;
-  const { armarCsv, armarCsvArboles, armarCsvHuerta, armarCsvAnimales } = Raiz.respaldo.csv;
+  const { armarCsv, armarCsvArboles, armarCsvHuerta, armarCsvAnimales, armarCsvAplicaciones } = Raiz.respaldo.csv;
 
   const contar = (n, singular, plural) => `${n} ${n === 1 ? singular : plural}`;
 
@@ -84,12 +84,13 @@
 
         <section class="tarjeta seccion-ajuste">
           <h2>Exportar a Excel</h2>
-          <p>Descarga un archivo CSV que Excel abre con columnas y tildes correctas. No incluye fotos. Los de árboles y huerta traen cómo está cada árbol o cultivo hoy; el historial completo va en el respaldo JSON.</p>
+          <p>Descarga un archivo CSV que Excel abre con columnas y tildes correctas. No incluye fotos. Los de árboles y huerta traen cómo está cada árbol o cultivo hoy. El de aplicaciones trae todo lo aplicado en árboles, huerta y animales; el historial completo va en el respaldo JSON.</p>
           <div class="fila-botones">
             <button type="button" class="boton" id="exportar-csv">${icono("descargar")}Exportar insumos CSV</button>
             <button type="button" class="boton" id="exportar-csv-arboles">${icono("descargar")}Exportar árboles CSV</button>
             <button type="button" class="boton" id="exportar-csv-huerta">${icono("descargar")}Exportar huerta CSV</button>
             <button type="button" class="boton" id="exportar-csv-animales">${icono("descargar")}Exportar animales CSV</button>
+            <button type="button" class="boton" id="exportar-csv-aplicaciones">${icono("descargar")}Exportar aplicaciones CSV</button>
           </div>
         </section>
       </div>`;
@@ -116,6 +117,7 @@
     $("#exportar-csv-arboles").addEventListener("click", exportarCsvArboles);
     $("#exportar-csv-huerta").addEventListener("click", exportarCsvHuerta);
     $("#exportar-csv-animales").addEventListener("click", exportarCsvAnimales);
+    $("#exportar-csv-aplicaciones").addEventListener("click", exportarCsvAplicaciones);
     const importar = $("#importar-json");
     importar.addEventListener("change", async () => {
       const archivo = importar.files[0];
@@ -231,7 +233,8 @@
     descargar(new Blob([contenido], { type: "text/csv;charset=utf-8" }), nombre);
 
   async function exportarCsv() {
-    descargarCsv(armarCsv(await listar("insumos"), VEREDICTOS), `raiz-insumos-${fechaArchivo()}.csv`);
+    const [insumos, aplicaciones, alimentos] = await Promise.all([listar("insumos"), listar("aplicaciones"), listar("alimentos")]);
+    descargarCsv(armarCsv(insumos, VEREDICTOS, aplicaciones, alimentos), `raiz-insumos-${fechaArchivo()}.csv`);
   }
 
   async function exportarCsvArboles() {
@@ -251,6 +254,13 @@
     const listas = await Promise.all(almacenes.map((a) => listar(a)));
     const datos = Object.fromEntries(almacenes.map((a, i) => [a, listas[i]]));
     descargarCsv(armarCsvAnimales(datos, hoyIso()), `raiz-animales-${fechaArchivo()}.csv`);
+  }
+
+  async function exportarCsvAplicaciones() {
+    const almacenes = ["aplicaciones", "insumos", "arboles", "cultivos", "camas", "lotes"];
+    const listas = await Promise.all(almacenes.map((a) => listar(a)));
+    const datos = Object.fromEntries(almacenes.map((a, i) => [a, listas[i]]));
+    descargarCsv(armarCsvAplicaciones(datos), `raiz-aplicaciones-${fechaArchivo()}.csv`);
   }
 
   registrar(RESPALDO.ruta, { titulo: RESPALDO.nombre, icono: RESPALDO.icono, renderizar });

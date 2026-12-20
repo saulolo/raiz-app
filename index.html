@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/modulos/arboles.css">
   <link rel="stylesheet" href="css/modulos/huerta.css">
   <link rel="stylesheet" href="css/modulos/animales.css">
+  <link rel="stylesheet" href="css/modulos/dosificacion.css">
   <link rel="stylesheet" href="css/modulos/respaldo.css">
 </head>
 <body>
@@ -91,6 +92,7 @@
   <!-- Datos: base IndexedDB y semilla -->
   <script src="js/datos/base.js"></script>
   <script src="js/datos/fotos.js"></script>
+  <script src="js/datos/mezcla-en-curso.js"></script>
   <script src="js/datos/semilla.js"></script>
 
   <!-- Interfaz transversal: router antes de atajos (atajos navega con el router) -->
@@ -125,13 +127,16 @@
   <!-- Módulo Insumos: modelo (puro) → repositorio → estado → vistas → pantalla (se registra) -->
   <script src="js/modulos/insumos/modelo.js"></script>
   <script src="js/modulos/insumos/migracion.js"></script>
+  <script src="js/modulos/insumos/bodega.js"></script>
   <script src="js/modulos/insumos/repositorio.js"></script>
   <script src="js/modulos/insumos/estado.js"></script>
   <script src="js/modulos/insumos/lista.js"></script>
   <script src="js/modulos/insumos/filtros.js"></script>
   <script src="js/modulos/insumos/resumen.js"></script>
   <script src="js/modulos/insumos/ficha.js"></script>
+  <script src="js/modulos/insumos/campos-dosis.js"></script>
   <script src="js/modulos/insumos/formulario.js"></script>
+  <script src="js/modulos/insumos/formulario-bodega.js"></script>
   <script src="js/modulos/insumos/pantalla.js"></script>
 
   <!-- Módulo Árboles: mismo orden. Usa constantes y funciones puras del modelo de Insumos -->
@@ -195,6 +200,20 @@
   <script src="js/modulos/animales/formulario.js"></script>
   <script src="js/modulos/animales/revision.js"></script>
   <script src="js/modulos/animales/pantalla.js"></script>
+
+  <!-- Módulo Dosificación -->
+  <script src="js/modulos/dosificacion/calculo.js"></script>
+  <script src="js/modulos/dosificacion/modelo.js"></script>
+  <script src="js/modulos/dosificacion/estado.js"></script>
+  <script src="js/modulos/dosificacion/repositorio.js"></script>
+  <script src="js/modulos/dosificacion/resultado.js"></script>
+  <script src="js/modulos/dosificacion/calculadora.js"></script>
+  <script src="js/modulos/dosificacion/favoritas.js"></script>
+  <script src="js/modulos/dosificacion/lugares.js"></script>
+  <script src="js/modulos/dosificacion/filtros.js"></script>
+  <script src="js/modulos/dosificacion/historial.js"></script>
+  <script src="js/modulos/dosificacion/ficha.js"></script>
+  <script src="js/modulos/dosificacion/pantalla.js"></script>
 
   <!-- Módulo Respaldo: usa constantes y funciones puras de los modelos de Insumos, de Árboles y de Huerta -->
   <script src="js/modulos/respaldo/respaldo-json.js"></script>

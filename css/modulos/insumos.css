@@ -5,6 +5,10 @@
 .tabla-lista .col-tipo { color: var(--texto-suave); }
 .tabla-lista .col-bodega { text-align: right; white-space: nowrap; }
 
+.col-bodega .insignia { display: block; width: fit-content; margin: 4px 0 0 auto; }
+.insignia-agotado   { background: var(--terracota-claro); color: var(--terracota); border-color: var(--terracota); font-weight: 700; }
+.insignia-quedaPoco { background: var(--ambar-claro); color: #8A5A0B; border-color: var(--ambar); font-weight: 700; }
+
 @media (max-width: 768px) {
   .tarjeta-lista-etiquetas .bodega { font-size: 13px; color: var(--texto-suave); }
 }
@@ -36,6 +40,30 @@
 .ficha-titulo .ficha-etiquetas { gap: 10px 12px; }
 .ficha-titulo .ficha-etiquetas + .ficha-etiquetas { margin-top: 10px; }
 .ficha-subtipo { color: var(--texto-suave); font-size: 15px; }
+
+/* ---------- Dosis por uso: tabla de la ficha y renglones del formulario ---------- */
+.tabla-dosis { width: 100%; border-collapse: collapse; white-space: normal; }
+.tabla-dosis th, .tabla-dosis td { padding: 6px 0; border-top: 1px solid var(--borde); text-align: left; vertical-align: top; }
+.tabla-dosis tr:first-child th, .tabla-dosis tr:first-child td { border-top: 0; }
+.tabla-dosis th { padding-right: 14px; font-weight: 400; }
+.tabla-dosis td { font-weight: 600; }
+.tabla-dosis small { display: block; color: var(--texto-suave); font-weight: 400; }
+.renglones-dosis { display: grid; gap: 12px; margin: 8px 0 12px; }
+.renglones-dosis:empty { display: none; }
+.renglon-dosis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--crema); }
+.quitar-dosis { justify-self: end; grid-column: 1 / -1; }
+
+/* ---------- Bodega en la ficha ---------- */
+.aviso-bodega { margin: 0 0 10px; padding: 10px 12px; border-left: 4px solid var(--terracota); border-radius: 8px; background: var(--terracota-claro); color: var(--terracota); font-weight: 600; }
+.salidas-vacio { margin: 10px 0 0; color: var(--texto-suave); font-size: 13px; }
+.salidas-bodega { margin-top: 10px; }
+.salidas-bodega summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.salidas-bodega ul { margin: 6px 0 0; padding: 0; list-style: none; }
+.salidas-bodega li { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--borde); font-size: 14px; }
+.salidas-bodega a { color: var(--hoja); font-weight: 600; }
+.salida-cantidad { margin-left: auto; font-weight: 600; }
+.salida-motivo { flex-basis: 100%; color: var(--texto-suave); }
+.boton-bodega { margin-top: 12px; }
 
 /* ---------- Grupos de la lista: encabezado con ícono, nombre y cuenta, y franja del color de la categoría ---------- */
 .grupo-categoria {

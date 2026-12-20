@@ -15,8 +15,10 @@
   const franja = Raiz.insumos.resumen;
   const { abrirFicha } = Raiz.insumos.ficha;
   const { abrirFormulario } = Raiz.insumos.formulario;
+  const { abrirFormularioBodega } = Raiz.insumos.formularioBodega;
 
   // Rutas: #/insumos (lista), #/insumos/FIT-004 (ficha), #/insumos/nuevo y #/insumos/FIT-004/editar (formulario)
+  // y #/insumos/FIT-004/bodega (Actualizar bodega)
   async function renderizar(contenido, partes = []) {
     const turno = tomarTurno();
     const [codigo, accion] = partes;
@@ -55,18 +57,19 @@
       return;
     }
     const fila = filas.find((f) => f.insumo.codigo === codigo);
-    if (!fila || (accion && accion !== "editar")) {
+    if (!fila || (accion && accion !== "editar" && accion !== "bodega")) {
       location.replace("#/insumos");
       return;
     }
-    if (accion === "editar") abrirFormulario(fila.insumo);
+    if (accion === "editar") abrirFormulario(fila.insumo, fila.bodega);
+    else if (accion === "bodega") abrirFormularioBodega(fila);
     else abrirFicha(fila, enlazables);
   }
 
-  // Insignia con el número de insumos vencidos o por vencer en el ítem Insumos
+  // Insignia con el número de insumos con alerta (vencimiento o bodega) en el ítem Insumos
   async function actualizarInsigniaMenu() {
     const total = await contarAlertas();
-    const titulo = `${total} ${total === 1 ? "insumo vencido o por vencer" : "insumos vencidos o por vencer"}`;
+    const titulo = `${total} ${total === 1 ? "insumo vencido, por vencer o por reponer" : "insumos vencidos, por vencer o por reponer"}`;
     ponerInsigniaMenu("insumos", total, titulo);
   }
 
@@ -85,11 +88,11 @@
   // "N" abre el formulario de insumo nuevo
   registrarAtajo(["n", "N"], () => navegar("#/insumos/nuevo"));
 
-  // La insignia se refresca en cada cambio de ruta y cuando cambian los insumos o los ajustes
-  // (por ejemplo, los días de anticipación en Respaldo), sin que otro módulo tenga que llamarla
+  // La insignia se refresca en cada cambio de ruta y cuando cambian los insumos, lo que descuenta de la
+  // bodega o los ajustes (por ejemplo, los días de anticipación en Respaldo), sin que otro módulo tenga que llamarla
   alEnrutar(actualizarInsigniaMenu);
   alCambiar((almacenes) => {
-    if (almacenes.includes("insumos") || almacenes.includes("ajustes")) actualizarInsigniaMenu();
+    if (["insumos", "ajustes", "aplicaciones", "alimentos"].some((a) => almacenes.includes(a))) actualizarInsigniaMenu();
   });
   registrar("insumos", { titulo: "Insumos", icono: "frasco", porDefecto: true, renderizar });
 })(window.Raiz = window.Raiz || {});

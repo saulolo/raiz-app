@@ -11,7 +11,7 @@
     { tecla: "3", ruta: "arboles",      nombre: "Árboles",      icono: "arbol" },
     { tecla: "4", ruta: "huerta",       nombre: "Huerta",       icono: "brote" },
     { tecla: "5", ruta: "animales",     nombre: "Animales",     icono: "gallina" },
-    { tecla: "6", ruta: "aplicaciones", nombre: "Aplicaciones", icono: "gota" },
+    { tecla: "6", ruta: "dosificacion", nombre: "Dosificación", icono: "gota" },
     { tecla: "7", ruta: "cronograma",   nombre: "Cronograma",   icono: "calendario" },
     { tecla: "8", ruta: "visitas",      nombre: "Visitas",      icono: "libreta" }
   ];
@@ -19,7 +19,7 @@
   const RESPALDO = { ruta: "respaldo", nombre: "Respaldo y ajustes", icono: "ajustes" };
 
   // Celular: 4 módulos en la barra + "Más" con el resto
-  const BARRA_PRINCIPAL = ["inicio", "insumos", "arboles", "aplicaciones"];
+  const BARRA_PRINCIPAL = ["inicio", "insumos", "arboles", "dosificacion"];
   const BARRA_MAS = ["huerta", "animales", "cronograma", "visitas"];
 
   const moduloPorRuta = (ruta) => MODULOS.find((m) => m.ruta === ruta);

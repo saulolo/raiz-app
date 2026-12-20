@@ -4,8 +4,9 @@
 (function (Raiz) {
   "use strict";
   const { $, $$, escaparHtml } = Raiz.utilidades;
-  const { campoTexto, campoEnvoltura, grupoOpciones, opcionesLista, etiquetaInsumo } = Raiz.componentes;
+  const { campoTexto, campoEnvoltura, grupoOpciones, opcionesLista, etiquetaInsumo, montarBodega } = Raiz.componentes;
   const { VEREDICTOS, UNIDADES } = Raiz.insumos.modelo;
+  const { textosBodega } = Raiz.insumos.bodega;
   const { LABORES, advertenciasInsumo, validarAplicacion } = Raiz.arboles.modelo;
   const { LABOR_DE, OTRAS_LABORES } = Raiz.arboles.dia;
 
@@ -22,9 +23,10 @@
     return insumos.filter((i) => (propia[i.categoria] || "labor") === clave);
   }
 
-  // original: el tratamiento que se corrige, o null
-  function htmlTratamiento(n, clave, original, insumos) {
-    const de = (campo) => (original ? original[campo] : null);
+  // original: el tratamiento que se corrige, o null. mezcla: los valores de una mezcla de la calculadora para uno nuevo, o null
+  function htmlTratamiento(n, clave, original, insumos, mezcla = null) {
+    const inicial = original || mezcla;
+    const de = (campo) => (inicial ? inicial[campo] : null);
     const conInsumo = Boolean(de("codigoInsumo"));
     const pares = insumosDe(clave, insumos).map((i) => [i.codigo, `${i.nombre} · ${i.codigo} (${VEREDICTOS[i.veredicto]})`]);
     // Si ya borraron el insumo, su código sigue como opción para no perderlo
@@ -40,12 +42,13 @@
       <div data-zona="insumo" ${conInsumo ? "" : "hidden"}>
         ${lista("codigoInsumo", "Producto", "Elige un producto…", pares)}
         <div class="detalle-insumo" aria-live="polite"></div>
+        <div class="bodega-insumo" aria-live="polite"></div>
         <fieldset>
-          ${campoTexto(`dosisUsada-${n}`, "Dosis usada", de("dosisUsada"), { ancho: true, ayuda: "Escribe la que usaste. La app no la calcula." })}
+          ${campoTexto(`dosisUsada-${n}`, "Dosis usada", de("dosisUsada"), { ancho: true, ayuda: mezcla ? "Viene de la calculadora. Corrígela si usaste otra." : "Escribe la que usaste. La app no la calcula." })}
           ${numero("cantidadGastada", "Cantidad gastada")}
           ${lista("unidad", "Unidad", "Sin unidad", UNIDADES.map((u) => [u, u]))}
         </fieldset>
-        <p class="ayuda">Esto no descuenta de la bodega.</p>
+        <p class="ayuda">La cantidad gastada se descuenta de la bodega.</p>
       </div>
       <details class="mas-opciones" ${detalles ? "open" : ""}>
         <summary>Más datos (opcional)</summary>
@@ -58,8 +61,8 @@
       </details>`;
   }
 
-  // zona: el elemento con los campos de ese tratamiento. hoy: "AAAA-MM-DD"
-  function montarTratamiento(zona, n, insumos, hoy) {
+  // zona: el elemento con los campos de ese tratamiento. hoy: "AAAA-MM-DD". original: el que se corrige, o null
+  function montarTratamiento(zona, n, insumos, hoy, original) {
     $$(`input[name="modo-${n}"]`, zona).forEach((modo) => modo.addEventListener("change", () => {
       $$("[data-zona]", zona).forEach((z) => { z.hidden = z.dataset.zona !== modo.value; });
     }));
@@ -70,6 +73,10 @@
     };
     lista.addEventListener("change", pintarEtiqueta);
     pintarEtiqueta(); // puede venir un insumo ya elegido
+    montarBodega({
+      lista, unidad: $(`#campo-unidad-${n}`, zona), fecha: $("#campo-fecha", zona.closest("form")), zona: $(".bodega-insumo", zona),
+      insumos, textosBodega, original
+    });
   }
 
   // leidos: lo que devolvió leerFormulario. Lo oculto no se guarda. motivo: la plaga de la revisión, si no se escribió otra cosa

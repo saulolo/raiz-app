@@ -7,7 +7,7 @@
   const { ahoraIso, hoyIso, fechaValida, formatearFecha } = Raiz.fechas;
   const { icono } = Raiz.iconos;
   const { abrirPanel } = Raiz.ui;
-  const { urlFotoGuardada } = Raiz.datos;
+  const { urlFotoGuardada, mezclaEnCurso } = Raiz.datos;
   const { navegar } = Raiz.router;
   const { campoTexto, campoEnvoltura, leerFormulario, mostrarErrores, htmlZonaFoto, montarZonaFoto, grupoOpciones, montarPlagas, leerPlagas } = Raiz.componentes;
   const { BANDA, estadoBanda, nombresPlagas, validarRevision } = Raiz.arboles.modelo;
@@ -88,14 +88,13 @@
       </section>`;
   }
 
-  function formularioRegistro(fila, dia, bloques, { insumos, hoy, urlFoto }) {
+  function formularioRegistro(fila, dia, bloques, { insumos, hoy, urlFoto, mezcla, hrefCerrar }) {
     const { arbol } = fila;
     const revision = dia && dia.revision;
-    const hrefCerrar = hrefArbol(arbol.codigo);
     const pasos = new Map(dia ? [] : pasosDe(fila).map((p) => [p.clave, textoFechas(p)]));
     const campos = ({ clave, n, original }) => {
       if (clave === "revisar") return camposRevision(fila, revision, hoy, urlFoto);
-      return clave === "banda" ? camposBanda(fila, revision) : htmlTratamiento(n, clave, original, insumos);
+      return clave === "banda" ? camposBanda(fila, revision) : htmlTratamiento(n, clave, original, insumos, mezcla && actividadDe(mezcla.valores) === clave ? mezcla.valores : null);
     };
     return `
       <header class="panel-encabezado">
@@ -179,7 +178,7 @@
     return { leido: { fecha, revision, tratamientos }, errores };
   }
 
-  async function guardarFormulario(formulario, fila, dia, bloques, foto) {
+  async function guardarFormulario(formulario, fila, dia, bloques, foto, mezcla) {
     const { leido, errores } = leerRegistro(formulario, fila, bloques);
     mostrarErrores(formulario, errores);
     // Un campo con error puede estar en "Más datos": se abre para que se vea
@@ -193,25 +192,30 @@
     }
     await foto.lista();
     await guardarDia(fila, dia, leido, foto.cambio(), ahoraIso());
-    navegar(hrefArbol(fila.arbol.codigo));
+    // Si desmarcaron su actividad, la mezcla no se usó aquí
+    if (mezcla && leido.tratamientos.some((t) => t.marcado && t.clave === actividadDe(mezcla.valores))) mezclaEnCurso.registrada(fila.arbol.codigo);
+    navegar(mezcla ? mezcla.volver : hrefArbol(fila.arbol.codigo));
   }
 
   // fila: un árbol de listarFilas. insumos: en el orden en que se muestran. dia: uno de agruparPorDia para corregirlo, o null.
+  // mezcla: la parte de este árbol de la mezcla en curso, o null; su actividad sale marcada y llena, y al terminar vuelve a la calculadora.
   // marcadas: actividades que salen ya marcadas. vigente(): falso si ya se abrió otra ruta mientras se leía la foto
-  async function abrirRegistro(fila, insumos, { dia = null, marcadas = [], vigente = () => true } = {}) {
+  async function abrirRegistro(fila, insumos, { dia = null, marcadas = [], mezcla = null, vigente = () => true } = {}) {
     const { arbol } = fila;
     const revision = dia && dia.revision;
     const urlFoto = revision && revision.fotoId ? await urlFotoGuardada(revision.fotoId) : null;
     if (!vigente()) return;
     const hoy = hoyIso();
-    const bloques = armarBloques(dia, marcadas);
-    abrirPanel(formularioRegistro(fila, dia, bloques, { insumos, hoy, urlFoto }), `${dia ? "Editar" : "Registrar"} ${arbol.nombre} · Raíz`, hrefArbol(arbol.codigo));
+    const bloques = armarBloques(dia, mezcla ? [actividadDe(mezcla.valores)] : marcadas);
+    const hrefCerrar = mezcla ? mezcla.volver : hrefArbol(arbol.codigo);
+    abrirPanel(formularioRegistro(fila, dia, bloques, { insumos, hoy, urlFoto, mezcla, hrefCerrar }), `${dia ? "Editar" : "Registrar"} ${arbol.nombre} · Raíz`, hrefCerrar);
     const formulario = $("#formulario-registro");
     const foto = montarZonaFoto(formulario, OPCIONES_FOTO);
     montarPlagas(formulario);
     montarProximaRevision(formulario);
     montarCasillas(formulario);
-    bloques.filter((b) => "original" in b).forEach(({ n }) => montarTratamiento($(`[data-bloque="${n}"]`, formulario), n, insumos, hoy));
+    bloques.filter((b) => "original" in b).forEach(({ n, original }) =>
+      montarTratamiento($(`[data-bloque="${n}"]`, formulario), n, insumos, hoy, original));
 
     const guardar = $('button[type="submit"]', formulario);
     formulario.addEventListener("submit", async (e) => {
@@ -219,7 +223,7 @@
       if (guardar.disabled) return; // un doble toque no guarda dos veces
       guardar.disabled = true;
       try {
-        await guardarFormulario(formulario, fila, dia, bloques, foto);
+        await guardarFormulario(formulario, fila, dia, bloques, foto, mezcla);
       } catch (error) {
         console.error("Raíz: no se pudo guardar el registro.", error);
         const general = $("#error-general", formulario);

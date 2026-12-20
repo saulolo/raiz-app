@@ -1,6 +1,6 @@
 /* js/modulos/animales/alimento.js
    Alimento de un lote en el panel, con tres opciones: entró alimento, cuánto queda (conteo) y cambiar la ración.
-   Con una entrada o un conteo ya guardado (original), lo corrige. Es una cuenta aparte: no descuenta de la bodega. */
+   Con una entrada o un conteo ya guardado (original), lo corrige. La cuenta del lote va aparte; una entrada de Insumos también descuenta de la bodega. */
 (function (Raiz) {
   "use strict";
   const { $, $$, escaparHtml } = Raiz.utilidades;
@@ -8,8 +8,9 @@
   const { icono } = Raiz.iconos;
   const { abrirPanel } = Raiz.ui;
   const { navegar } = Raiz.router;
-  const { campoTexto, campoEnvoltura, leerFormulario, mostrarErrores, grupoOpciones } = Raiz.componentes;
+  const { campoTexto, campoEnvoltura, leerFormulario, mostrarErrores, grupoOpciones, montarBodega } = Raiz.componentes;
   const { VEREDICTOS } = Raiz.insumos.modelo;
+  const { textosBodega } = Raiz.insumos.bodega;
   const { racionVigente, cambiarRacion } = Raiz.animales.produccion;
   const { validarAlimento } = Raiz.animales.validaciones;
   const { guardarAlimento, guardarRaciones } = Raiz.animales.repositorio;
@@ -38,6 +39,8 @@
         </div>
         <div id="zona-de-insumo" ${deInsumo ? "" : "hidden"}>
           ${campoEnvoltura("codigoInsumo", "Insumo *", `<select id="campo-codigoInsumo" name="codigoInsumo"><option value="">Elige un insumo…</option>${borrado}${opciones}</select>`)}
+          <div id="bodega-insumo" class="bodega-insumo" aria-live="polite"></div>
+          <p class="ayuda">Los kilos que entran al lote se descuentan de la bodega.</p>
         </div>
       </div>`;
   }
@@ -70,7 +73,6 @@
           ${campoEnvoltura("desde", "Desde *", `<input id="campo-desde" name="desde" type="date" max="${hoy}" value="${hoy}">`,
             { ayuda: "Los días anteriores siguen con la ración que tenían." })}
         </fieldset>
-        <p class="ayuda">Esto no descuenta de la bodega.</p>
         <div class="formulario-acciones">
           <a class="boton" href="${hrefCerrar}">Cancelar</a>
           <button type="submit" class="boton boton-primario">Guardar</button>
@@ -137,6 +139,10 @@
     abrirPanel(formularioAlimento(fila, insumos, hoyIso(), original), `${original ? "Editar alimento" : "Alimento"} · ${lote.nombre} · Raíz`, hrefLote(lote.codigo));
     const formulario = $("#formulario-alimento");
     montarCampos(formulario);
+    montarBodega({
+      lista: $("#campo-codigoInsumo", formulario), fecha: $("#campo-fecha", formulario), zona: $("#bodega-insumo", formulario),
+      insumos, textosBodega, original
+    });
     $(original ? "#campo-kg" : 'input[name="opcion"]', formulario).focus();
 
     const guardar = $('button[type="submit"]', formulario);

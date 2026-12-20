@@ -7,9 +7,11 @@
   const { ahoraIso, hoyIso, formatearFecha } = Raiz.fechas;
   const { icono } = Raiz.iconos;
   const { abrirPanel } = Raiz.ui;
+  const { mezclaEnCurso } = Raiz.datos;
   const { navegar } = Raiz.router;
   const { campoEnvoltura, mostrarErrores, grupoOpciones, camposAplicacion, montarCamposAplicacion, leerAplicacion } = Raiz.componentes;
   const { VEREDICTOS, UNIDADES } = Raiz.insumos.modelo;
+  const { textosBodega } = Raiz.insumos.bodega;
   const { advertenciasInsumo } = Raiz.arboles.modelo;
   const { LABORES_HUERTA, nombreCultivo } = Raiz.huerta.modelo;
   const { validarAplicacion } = Raiz.huerta.validaciones;
@@ -24,7 +26,7 @@
 
   // Solo se elige dónde si el cultivo está en una cama: en semillero es el cultivo, y desde la ficha de la cama, toda la cama.
   // Al editar no se cambia dónde
-  function formularioAplicacion({ cultivo, cama, titulo, hrefCerrar, original }, insumos, hoy) {
+  function formularioAplicacion({ cultivo, cama, titulo, hrefCerrar, original, mezcla }, insumos, hoy) {
     return `
       <header class="panel-encabezado">
         <a class="boton-icono" href="${hrefCerrar}" aria-label="Cerrar sin guardar">${icono("cerrar")}</a>
@@ -33,7 +35,7 @@
       <form id="formulario-aplicacion" class="formulario formulario-rapido" novalidate>
         <p class="error-general" id="error-general" role="alert" hidden></p>
         ${cultivo && cama && !original ? campoDonde() : ""}
-        ${camposAplicacion({ insumos, veredictos: VEREDICTOS, unidades: UNIDADES, labores: LABORES_HUERTA, hoy, conInsumo: campoEspera(original && original.diasCarencia), original })}
+        ${camposAplicacion({ insumos, veredictos: VEREDICTOS, unidades: UNIDADES, labores: LABORES_HUERTA, hoy, conInsumo: campoEspera(original && original.diasCarencia), original, mezcla: mezcla && mezcla.valores })}
         <div class="formulario-acciones">
           <a class="boton" href="${hrefCerrar}">Cancelar</a>
           <button type="submit" class="boton boton-primario">Guardar</button>
@@ -41,7 +43,7 @@
       </form>`;
   }
 
-  async function guardarFormulario(formulario, { cultivo, cama, hrefCerrar, original }) {
+  async function guardarFormulario(formulario, { cultivo, cama, hrefCerrar, original, mezcla }) {
     const { tipo, datos: { donde, ...leidos }, errores: ilegibles } = leerAplicacion(formulario);
     const datos = { ...leidos, diasCarencia: tipo === "insumo" ? leidos.diasCarencia : null };
     if (tipo === "labor") delete ilegibles.diasCarencia; // quedó oculto y no se guarda
@@ -59,25 +61,29 @@
       aguaLitros: numero(datos.aguaLitros),
       diasCarencia: numero(datos.diasCarencia)
     });
+    if (mezcla) mezclaEnCurso.registrada(codigo);
     navegar(hrefCerrar);
   }
 
   // cultivo: null para aplicar a toda la cama. cama: null si el cultivo está en semillero. insumos: en el orden en que se muestran.
-  // original: la aplicación que se corrige, o null
-  function abrirAplicacion({ cultivo = null, cama = null }, insumos, original = null) {
+  // original: la aplicación que se corrige, o null. mezcla: la parte de este lugar de la mezcla en curso, o null; con ella,
+  // los campos salen llenos y al terminar vuelve a la calculadora
+  function abrirAplicacion({ cultivo = null, cama = null }, insumos, original = null, mezcla = null) {
     const hoy = hoyIso();
     const destino = {
       cultivo,
       cama,
       original,
+      mezcla,
       titulo: original ? `Editar aplicación del ${formatearFecha(original.fecha)}`
         : cultivo ? `Aplicar a ${cultivo.codigo} · ${nombreCultivo(cultivo)}` : `Aplicar a toda la cama ${cama.codigo} · ${cama.nombre}`,
-      hrefCerrar: hrefHuerta((cultivo || cama).codigo)
+      hrefCerrar: mezcla ? mezcla.volver : hrefHuerta((cultivo || cama).codigo)
     };
     abrirPanel(formularioAplicacion(destino, insumos, hoy), `${destino.titulo} · Raíz`, destino.hrefCerrar);
     const formulario = $("#formulario-aplicacion");
     montarCamposAplicacion(formulario, {
-      insumos, veredictos: VEREDICTOS, advertir: (insumo) => advertenciasInsumo(insumo, hoy), conCarencia: true
+      insumos, veredictos: VEREDICTOS, advertir: (insumo) => advertenciasInsumo(insumo, hoy), conCarencia: true,
+      textosBodega, original
     });
 
     const guardar = $('button[type="submit"]', formulario);

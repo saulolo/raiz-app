@@ -105,6 +105,28 @@
       </div>`;
   }
 
+  // Lo que queda en bodega del insumo elegido, junto a su lista. lista, unidad (o null si no se elige) y fecha: los controles.
+  // zona: donde se escribe. insumos: copias con su bodega. textosBodega(insumo, { fecha, original }) → textos, del módulo.
+  // original: el registro que se corrige, o null. La unidad vacía toma la del insumo; abrir uno guardado no la cambia
+  function montarBodega({ lista, unidad = null, fecha, zona, insumos, textosBodega, original = null }) {
+    let puesta = ""; // la que se llenó sola: si se elige otro insumo, sigue al nuevo
+    const elegido = () => insumos.find((i) => i.codigo === lista.value);
+    const pintar = () => {
+      const insumo = elegido();
+      zona.innerHTML = insumo ? textosBodega(insumo, { fecha: fecha.value, original }).map((t) => `<p>${escaparHtml(t)}</p>`).join("") : "";
+    };
+    const llenarUnidad = () => {
+      const insumo = elegido();
+      if (!unidad || !insumo || (unidad.value && unidad.value !== puesta)) return;
+      puesta = insumo.unidad || "";
+      unidad.value = puesta;
+    };
+    lista.addEventListener("change", () => { llenarUnidad(); pintar(); });
+    fecha.addEventListener("input", pintar);
+    if (!original) llenarUnidad();
+    pintar();
+  }
+
   // La labor, o el nombre escrito de un producto que no está en Insumos
   const zonaLabor = (labores, labor) => `
         <div id="zona-labor" ${labor ? "" : "hidden"}>
@@ -134,13 +156,14 @@
   // animales: { clases: { clave: "Etiqueta" }, conHuevos, previa: { clase, codigoInsumo, producto } | null }. Con él se elige la clase y
   // entre un insumo y otro producto, en vez de una labor; salen los retiros y la próxima dosis, y no sale el agua.
   // gruposInsumos: [{ etiqueta, insumos, vacio }] para mostrar los insumos en grupos, en ese orden (Animales: Salud animal primero)
-  // original: la aplicación que se edita, o null
-  function camposAplicacion({ insumos, veredictos, unidades, labores = [], hoy, conInsumo = "", animales = null, gruposInsumos = null, original = null }) {
-    const de = (campo) => (original ? original[campo] : null);
+  // original: la aplicación que se edita, o null. mezcla: los valores de una mezcla de la calculadora, para llenar una nueva, o null
+  function camposAplicacion({ insumos, veredictos, unidades, labores = [], hoy, conInsumo = "", animales = null, gruposInsumos = null, original = null, mezcla = null }) {
+    const inicial = original || mezcla;
+    const de = (campo) => (inicial ? inicial[campo] ?? null : null);
     const texto = (i) => [i.codigo, `${i.nombre} · ${i.codigo} (${veredictos[i.veredicto]})`];
     const deInsumos = insumos.map(texto);
     const grupos = gruposInsumos && gruposInsumos.map((g) => ({ etiqueta: g.etiqueta, vacio: g.vacio, pares: g.insumos.map(texto) }));
-    const previa = original || (animales && animales.previa) || { clase: null, codigoInsumo: null, producto: null };
+    const previa = inicial || (animales && animales.previa) || { clase: null, codigoInsumo: null, producto: null };
     return `
         ${animales ? `
         ${grupoOpciones("clase", "Clase", animales.clases, [previa.clase])}
@@ -150,13 +173,15 @@
           ${campoEnvoltura("codigoInsumo", "Insumo",
             `<select id="campo-codigoInsumo" name="codigoInsumo">${opcionesInsumos(deInsumos, grupos, previa.codigoInsumo)}</select>`)}
           <div id="detalle-insumo" aria-live="polite"></div>
+          <div id="bodega-insumo" class="bodega-insumo" aria-live="polite"></div>
+          <p class="ayuda">La cantidad gastada se descuenta de la bodega.</p>
           ${conInsumo}
         </div>
         ${animales ? zonaProducto(previa.producto) : zonaLabor(labores, de("labor"))}
         <fieldset>
           ${campoEnvoltura("fecha", "Fecha", `<input id="campo-fecha" name="fecha" type="date" max="${hoy}" value="${de("fecha") || hoy}">`)}
           ${campoTexto("plagaOMotivo", animales ? "Motivo" : "Plaga o motivo", de("plagaOMotivo"))}
-          ${campoTexto("dosisUsada", "Dosis usada", de("dosisUsada"), { ancho: true, ayuda: "Escribe la que usaste. La app no la calcula." })}
+          ${campoTexto("dosisUsada", "Dosis usada", de("dosisUsada"), { ancho: true, ayuda: mezcla ? "Viene de la calculadora. Corrígela si usaste otra." : "Escribe la que usaste. La app no la calcula." })}
           ${campoNumero("cantidadGastada", "Cantidad gastada", de("cantidadGastada"))}
           ${campoEnvoltura("unidad", "Unidad",
             `<select id="campo-unidad" name="unidad">${opcionesLista("Sin unidad", unidades.map((u) => [u, u]), de("unidad"))}</select>`)}
@@ -164,13 +189,12 @@
           ${campoTexto("quienAplico", "Quién aplicó", de("quienAplico"))}
           ${campoTexto("observaciones", "Observaciones", de("observaciones"), { largo: true })}
         </fieldset>
-        ${animales ? camposSalud(animales, de) : ""}
-        <p class="ayuda">Esto no descuenta de la bodega.</p>`;
+        ${animales ? camposSalud(animales, de) : ""}`;
   }
 
   // Muestra los campos de insumo, de labor o de otro producto, y la etiqueta del insumo elegido. advertir(insumo) → textos.
-  // conCarencia: mostrar también la carencia de la etiqueta
-  function montarCamposAplicacion(formulario, { insumos, veredictos, advertir, conCarencia = false }) {
+  // conCarencia: mostrar también la carencia de la etiqueta. textosBodega y original: ver montarBodega
+  function montarCamposAplicacion(formulario, { insumos, veredictos, advertir, conCarencia = false, textosBodega, original = null }) {
     $$('input[name="tipo"]', formulario).forEach((opcion) => opcion.addEventListener("change", () => {
       ["insumo", "labor", "producto"].forEach((tipo) => {
         const zona = $(`#zona-${tipo}`, formulario);
@@ -184,6 +208,10 @@
     };
     lista.addEventListener("change", pintarEtiqueta);
     pintarEtiqueta(); // puede venir un insumo ya elegido
+    montarBodega({
+      lista, unidad: $("#campo-unidad", formulario), fecha: $("#campo-fecha", formulario), zona: $("#bodega-insumo", formulario),
+      insumos, textosBodega, original
+    });
   }
 
   // → { tipo, datos, errores }. Lo elegido en la otra opción queda oculto y no se guarda.
@@ -206,5 +234,5 @@
     return { tipo, datos, errores };
   }
 
-  Object.assign(Raiz.componentes, { enlaceInsumo, historialAplicaciones, listaInsumosAplicados, camposAplicacion, montarCamposAplicacion, leerAplicacion, opcionesLista, etiquetaInsumo });
+  Object.assign(Raiz.componentes, { enlaceInsumo, historialAplicaciones, listaInsumosAplicados, camposAplicacion, montarCamposAplicacion, leerAplicacion, opcionesLista, etiquetaInsumo, montarBodega });
 })(window.Raiz = window.Raiz || {});

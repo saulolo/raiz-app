@@ -1,0 +1,75 @@
+/* css/modulos/tipos-huerto.css
+   Catálogo de tipos de huerto, dentro de Huerta: camino, encabezado, tarjetas y página de un subtipo con sus pestañas. */
+
+.camino-huerto { margin-bottom: 8px; }
+.camino-huerto a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
+.camino-huerto a:hover { text-decoration: underline; }
+.camino-huerto ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; }
+.camino-huerto li { display: flex; align-items: center; min-width: 0; overflow-wrap: anywhere; }
+.camino-huerto li + li::before { content: "/"; margin: 0 8px; color: var(--texto-suave); }
+.camino-huerto [aria-current] { color: var(--texto-suave); }
+
+.encabezado-tipos { margin-bottom: 20px; }
+.encabezado-tipos .titulo-pantalla { margin: 0 0 4px; }
+.encabezado-tipos p { margin: 0; color: var(--texto-suave); }
+
+/* ---------- Tarjetas ---------- */
+.tarjetas-huerto {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tarjetas-huerto > li { display: flex; min-width: 0; }
+.tarjeta-huerto { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow: hidden; color: var(--texto); text-decoration: none; }
+.ilustracion-huerto { display: block; width: 100%; height: auto; }
+.tarjeta-huerto-cuerpo { display: flex; flex: 1; flex-direction: column; padding: 14px 16px 16px; overflow-wrap: anywhere; }
+.tarjeta-huerto h2 { margin: 0; font-size: 18px; }
+.tarjeta-huerto p { margin: 4px 0 0; color: var(--texto-suave); }
+.tarjeta-huerto-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 12px; font-size: 13px; font-weight: 600; }
+
+a.tarjeta-huerto { transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
+a.tarjeta-huerto:hover { border-color: var(--hoja); box-shadow: 0 6px 16px rgba(60, 40, 20, .12); transform: translateY(-2px); }
+a.tarjeta-huerto:hover h2 { color: var(--hoja); }
+a.tarjeta-huerto:focus-visible { outline: 2px solid var(--hoja); outline-offset: 2px; }
+
+/* Atenuada, pero con el texto legible */
+.tarjeta-huerto-sin-pagina { background: none; box-shadow: none; }
+.tarjeta-huerto-sin-pagina .ilustracion-huerto { filter: grayscale(.7); opacity: .55; }
+.tarjeta-huerto-sin-pagina h2,
+.tarjeta-huerto-sin-pagina .tarjeta-huerto-pie { color: var(--texto-suave); }
+
+/* ---------- Página de un subtipo ---------- */
+.encabezado-subtipo { display: flex; align-items: center; gap: 24px; margin-bottom: 20px; overflow: hidden; }
+.encabezado-subtipo .ilustracion-huerto { flex: none; width: 280px; }
+.encabezado-subtipo > div { min-width: 0; padding: 16px 24px 16px 0; overflow-wrap: anywhere; }
+.encabezado-subtipo h1 { margin: 0; font-size: 24px; }
+.encabezado-subtipo p { margin: 6px 0 0; color: var(--texto-suave); }
+
+.pestanas-huerto { display: flex; gap: 4px; margin-bottom: 18px; border-bottom: 1px solid var(--borde); }
+.pestanas-huerto a { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-bottom: -1px; padding: 0 16px; border-bottom: 3px solid transparent; color: var(--texto-suave); font-weight: 600; text-decoration: none; }
+.pestanas-huerto .icono { width: 18px; height: 18px; }
+.pestanas-huerto a:hover { color: var(--texto); }
+.pestanas-huerto a[aria-current] { border-color: var(--hoja); color: var(--hoja); }
+.pestanas-huerto a:focus-visible { outline: 2px solid var(--hoja); outline-offset: -2px; }
+
+.en-construccion { padding: 40px 24px; text-align: center; }
+.en-construccion .icono { width: 56px; height: 56px; color: var(--oliva); stroke-width: 1.4; }
+.en-construccion h2 { margin: 12px 0 4px; font-size: 20px; }
+.en-construccion p { margin: 0; color: var(--texto-suave); }
+
+@media (prefers-reduced-motion: reduce) {
+  a.tarjeta-huerto { transition: none; }
+  a.tarjeta-huerto:hover { transform: none; }
+}
+
+@media (max-width: 768px) {
+  .tarjetas-huerto { grid-template-columns: minmax(0, 1fr); }
+  .encabezado-subtipo { display: block; }
+  .encabezado-subtipo .ilustracion-huerto { width: 100%; }
+  .encabezado-subtipo > div { padding: 14px 16px 16px; }
+  .pestanas-huerto { gap: 0; }
+  .pestanas-huerto a { flex: 1 1 auto; padding: 0 6px; }
+}

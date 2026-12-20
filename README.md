@@ -263,6 +263,12 @@ En la ficha, **Aplicar**. Elige un insumo o una labor (riego, deshierbe, aporque
 
 Con **+ Tarea** escribes lo que no quieres olvidar, para toda la huerta, una cama o un cultivo. Si se repite, la próxima fecha se cuenta **desde el día en que la marcas como Hecha**.
 
+### Tipos de huerto
+
+El botón **Tipos de huerto**, arriba en Huerta, abre un catálogo con las formas de hacer un huerto: elevado, en suelo, en recipientes, vertical y protegido. Toca un tipo para ver sus subtipos.
+
+Por ahora solo se abre **Huerto elevado → Bancal de madera**, y sus tres pestañas (**Guía**, **Calculadora** y **Mis bancales**) dicen "En construcción". Lo demás dice "Próximamente". El catálogo es solo para consultar: no cambia tus camas ni tus cultivos.
+
 ### Dar de baja una cama
 
 En la ficha de la cama, **Dar de baja**. Primero hay que terminar sus cultivos. La cama queda al final de la pantalla y se puede **Reactivar**.
@@ -444,7 +450,7 @@ Define cuántos días antes del vencimiento un insumo sale "por vencer". Va de 1
 | Toco la foto de un árbol y no se abre su ficha | La foto se amplía. Toca el nombre o el resto de la fila para abrir la ficha. |
 | No me deja eliminar o corregir una entrada de animales | Con ese cambio, algún día quedarían animales de menos. Corrige o elimina antes las salidas o traslados que vienen después. |
 | Una ficha muestra un frasco, un arbolito o un ícono de animal en vez de la foto | Falta el archivo en `fotos/insumos/` o `fotos/arboles/` con ese código, o la carpeta no se copió junto con la app. |
-| Cambié un archivo de `datos/` y la app no muestra el cambio | Esos archivos solo se usan la primera vez. Haz el cambio desde la app (Editar). |
+| Cambié un archivo de `datos/` y la app no muestra el cambio | Los de insumos y árboles solo se usan la primera vez. Haz el cambio desde la app (Editar). |
 
 ## Carpetas
 

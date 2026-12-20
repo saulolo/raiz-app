@@ -25,6 +25,7 @@
   const { abrirAplicacion } = Raiz.huerta.aplicacion;
   const { abrirCosecha } = Raiz.huerta.cosecha;
   const { abrirTrasplante } = Raiz.huerta.trasplante;
+  const { renderizarTipos } = Raiz.huerta.tiposVistas;
 
   const volverAHuerta = () => location.replace("#/huerta");
 
@@ -112,8 +113,12 @@
     return true;
   }
 
-  // Rutas: #/huerta, #/huerta/cama-nueva, #/huerta/nuevo (o …/nuevo/CAM-01), las de tareas y las de una cama o un cultivo. Cualquier otra vuelve a #/huerta
+  // Rutas: #/huerta, #/huerta/tipos… (el catálogo, que se dibuja aparte), #/huerta/cama-nueva, #/huerta/nuevo (o …/nuevo/CAM-01), las de tareas y las de una cama o un cultivo. Cualquier otra vuelve a #/huerta
   async function renderizar(contenido, partes = []) {
+    if (partes[0] === "tipos") {
+      renderizarTipos(contenido, partes.slice(1));
+      return;
+    }
     const turno = tomarTurno();
     const huerta = await leerHuerta();
     if (!turnoVigente(turno)) return;
@@ -122,6 +127,7 @@
       <header class="encabezado-lista">
         <h1 class="titulo-pantalla">${icono("brote")}Huerta</h1>
         <p class="contador" id="contador-huerta" aria-live="polite"></p>
+        <a class="boton" href="#/huerta/tipos">Tipos de huerto</a>
         <a class="boton" href="#/huerta/tarea-nueva">+ Tarea</a>
         <a class="boton" href="#/huerta/cama-nueva">+ Cama</a>
         <a class="boton boton-primario" href="#/huerta/nuevo">+ Nuevo cultivo</a>

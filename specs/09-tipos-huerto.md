@@ -1,6 +1,6 @@
 # SPEC 09 — Estructura de Huerta por tipos de huerto
 
-> **Estado:** Aprobado
+> **Estado:** Implementada
 > **Depende de:** SPEC 02 y SPEC 04 (implementadas)
 > **Fecha:** 2026-12-20
 > **Objetivo:** Agregar a Huerta un catálogo visual de tipos y subtipos de huerto que lleve hasta la página del bancal de madera, con sus tres pestañas "En construcción".

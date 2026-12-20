@@ -7,7 +7,7 @@
   const { validarRespaldo, armarRespaldo, prepararImportacion, migrarRespaldo } = Raiz.respaldo.json;
   const { planearMigracion } = Raiz.insumos.migracion;
   const {
-    celdaCsv, armarCsv, armarCsvArboles, armarCsvHuerta, armarCsvAnimales, COLUMNAS_CSV, COLUMNAS_CSV_ARBOLES, COLUMNAS_CSV_HUERTA, COLUMNAS_CSV_ANIMALES
+    celdaCsv, armarCsv, armarCsvArboles, armarCsvHuerta, armarCsvAnimales, armarCsvAplicaciones, COLUMNAS_CSV, COLUMNAS_CSV_ARBOLES, COLUMNAS_CSV_HUERTA, COLUMNAS_CSV_ANIMALES
   } = Raiz.respaldo.csv;
   const { VEREDICTOS } = Raiz.insumos.modelo;
 
@@ -493,6 +493,49 @@
       probar("el veredicto sale con su etiqueta, no con la clave", () => {
         esperarQue(lineas.find((l) => l.startsWith("FIT-004;"))).contenga(";Último recurso;");
         esperarQue(csv).noContenga(";ultimoRecurso;");
+      });
+      probar("la bodega sale con lo que queda, el día del conteo y el mínimo; sin cuenta, vacía", () => {
+        const insumos = INSUMOS_SEMILLA.map((i) => (i.codigo !== "FIT-002" ? { ...i, cantidadEnBodega: null } : {
+          ...i, cantidadEnBodega: 2, unidad: "L", conteoBodega: "2026-12-01T08:00:00", minimoBodega: 0.25, categoriaToxicologica: "III"
+        }));
+        const aplicaciones = [{ id: "A", codigoInsumo: "FIT-002", arbolOCultivo: "ARB-01", fecha: "2026-12-10", creado: "2026-12-10T08:00:00", cantidadGastada: 300, unidad: "ml" }];
+        const titulos = lineas[0].split(";");
+        const columnas = ["Categoría toxicológica", "Cantidad en bodega", "Unidad", "Contado el", "Avisar cuando queden"];
+        const datosDe = (codigo) => {
+          const celdas = armarCsv(insumos.filter((i) => i.codigo === codigo).map((i) => ({ // sin textos largos, que pueden traer ";"
+            codigo, cantidadEnBodega: i.cantidadEnBodega, unidad: i.unidad, conteoBodega: i.conteoBodega, minimoBodega: i.minimoBodega, categoriaToxicologica: i.categoriaToxicologica
+          })), VEREDICTOS, aplicaciones).split("\r\n")[1].split(";");
+          return columnas.map((c) => celdas[titulos.indexOf(c)]);
+        };
+        esperarQue(datosDe("FIT-002")).seaIgualA(["III", "1,7", "L", "2026-12-01", "0,25"]);
+        esperarQue(datosDe("FIT-004").slice(1, 2).concat(datosDe("FIT-004").slice(3))).seaIgualA(["", "", ""]);
+      });
+    });
+
+    describir("armarCsvAplicaciones", () => {
+      const base = { insumos: INSUMOS_SEMILLA, arboles: [{ codigo: "ARB-02", nombre: "Limón; el de atrás" }], cultivos: [], camas: [], lotes: [{ codigo: "LOT-01", nombre: "Ponedoras" }] };
+      const csv = armarCsvAplicaciones({
+        ...base,
+        aplicaciones: [
+          { id: "B", fecha: "2026-12-14", creado: "2026-12-14T08:00:00", arbolOCultivo: "LOT-01", codigoInsumo: null, labor: null, producto: "Newcastle", clase: "vacuna", plagaOMotivo: null, dosisUsada: "1 gota",
+            cantidadGastada: null, unidad: null, aguaLitros: null, diasCarencia: null, diasRetiroHuevos: 0, diasRetiroCarne: 21, proximaDosis: "2027-01-14", quienAplico: "Saúl", observaciones: null },
+          { id: "A", fecha: "2026-12-01", creado: "2026-12-01T08:00:00", arbolOCultivo: "ARB-02", codigoInsumo: "FIT-002", labor: null, plagaOMotivo: "Pulgón", dosisUsada: "2 ml por 1 L",
+            cantidadGastada: 12.5, unidad: "ml", aguaLitros: 6.25, diasCarencia: 3, quienAplico: null, observaciones: "Con viento" }
+        ]
+      });
+      const lineas = csv.slice(1).split("\r\n");
+      probar("empieza con BOM y trae las columnas de la spec", () => {
+        esperarQue(csv.charCodeAt(0)).sea(0xFEFF);
+        esperarQue(lineas[0]).sea("Fecha;Módulo;Código del lugar;Lugar;Actividad;Código del insumo;Insumo, labor o producto;Motivo;Dosis usada;Cantidad gastada;Unidad;Agua (L);Días de espera para cosechar;Días sin consumir huevos;Días sin consumir carne;Próxima dosis;Aplicó;Observaciones");
+      });
+      probar("una fila por aplicación, de la más antigua a la más reciente, con coma decimal", () => {
+        esperarQue(lineas.slice(1)).seaIgualA([
+          '2026-12-01;Árboles;ARB-02;"Limón; el de atrás";Manejo de plagas;FIT-002;Alisín;Pulgón;2 ml por 1 L;12,5;ml;6,25;3;;;;;Con viento',
+          "2026-12-14;Animales;LOT-01;Ponedoras;Salud animal;;Newcastle;;1 gota;;;;;0;21;2027-01-14;Saúl;", ""
+        ]);
+      });
+      probar("sin aplicaciones solo trae los títulos", () => {
+        esperarQue(armarCsvAplicaciones({ ...base, aplicaciones: [] }).split("\r\n").length).sea(2);
       });
     });
   });

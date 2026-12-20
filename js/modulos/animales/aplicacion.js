@@ -1,15 +1,17 @@
 /* js/modulos/animales/aplicacion.js
    Registrar o corregir en el panel una vacuna, un medicamento u otro producto aplicado a un lote, de Insumos o con nombre escrito.
-   Los días de retiro y la dosis los escribe el usuario: la app no los calcula. Nada se descuenta de la bodega. */
+   Los días de retiro y la dosis los escribe el usuario: la app no los calcula. */
 (function (Raiz) {
   "use strict";
   const { $, escaparHtml } = Raiz.utilidades;
   const { ahoraIso, hoyIso, formatearFecha } = Raiz.fechas;
   const { icono } = Raiz.iconos;
   const { abrirPanel, confirmar } = Raiz.ui;
+  const { mezclaEnCurso } = Raiz.datos;
   const { navegar } = Raiz.router;
   const { mostrarErrores, camposAplicacion, montarCamposAplicacion, leerAplicacion } = Raiz.componentes;
   const { CATEGORIAS, VEREDICTOS, UNIDADES } = Raiz.insumos.modelo;
+  const { textosBodega } = Raiz.insumos.bodega;
   const { advertenciasInsumo } = Raiz.arboles.modelo;
   const { CLASES_APLICACION, nombreProducto } = Raiz.animales.modelo;
   const { validarAplicacion } = Raiz.animales.validaciones;
@@ -26,8 +28,8 @@
   const conHuevos = (lote, original) => lote.anotarHuevos || Boolean(original && original.diasRetiroHuevos !== null);
 
   // previa: { clase, codigoInsumo, producto } de un recordatorio de dosis, o null
-  function formularioAplicacion({ lote }, insumos, previa, hoy, original) {
-    const hrefCerrar = hrefLote(lote.codigo);
+  function formularioAplicacion({ lote }, insumos, previa, hoy, original, mezcla) {
+    const hrefCerrar = mezcla ? mezcla.volver : hrefLote(lote.codigo);
     return `
       <header class="panel-encabezado">
         <a class="boton-icono" href="${hrefCerrar}" aria-label="Cerrar sin guardar">${icono("cerrar")}</a>
@@ -36,7 +38,7 @@
       <form id="formulario-aplicacion" class="formulario formulario-rapido" novalidate>
         <p class="error-general" id="error-general" role="alert" hidden></p>
         ${camposAplicacion({
-          insumos, veredictos: VEREDICTOS, unidades: UNIDADES, hoy, gruposInsumos: gruposDeInsumos(insumos), original,
+          insumos, veredictos: VEREDICTOS, unidades: UNIDADES, hoy, gruposInsumos: gruposDeInsumos(insumos), original, mezcla: mezcla && mezcla.valores,
           animales: { clases: CLASES_APLICACION, conHuevos: conHuevos(lote, original), previa }
         })}
         <div class="formulario-acciones">
@@ -46,7 +48,7 @@
       </form>`;
   }
 
-  async function guardarFormulario(formulario, lote, original) {
+  async function guardarFormulario(formulario, lote, original, mezcla) {
     const { tipo, datos: leidos, errores: ilegibles } = leerAplicacion(formulario);
     const datos = { ...leidos, clase: leidos.clase || null, diasRetiroHuevos: conHuevos(lote, original) ? leidos.diasRetiroHuevos : null };
     const errores = { ...validarAplicacion(datos, { tipo: tipo || null, hoy: hoyIso() }), ...ilegibles };
@@ -74,20 +76,23 @@
       diasRetiroCarne: numero(datos.diasRetiroCarne),
       proximaDosis: datos.proximaDosis
     });
-    navegar(hrefLote(lote.codigo));
+    if (mezcla) mezclaEnCurso.registrada(lote.codigo);
+    navegar(mezcla ? mezcla.volver : hrefLote(lote.codigo));
   }
 
   // fila: un lote activo. insumos: en el orden en que se muestran. pendiente: la aplicación de un recordatorio de dosis, o null:
   // con ella vienen puestos la clase y el producto, y la dosis y los retiros quedan vacíos.
-  // original: la aplicación que se corrige, o null
-  function abrirAplicacion(fila, insumos, pendiente = null, original = null) {
+  // original: la aplicación que se corrige, o null. mezcla: la parte de este lote de la mezcla en curso, o null; con ella,
+  // los campos salen llenos (menos la clase) y al terminar vuelve a la calculadora
+  function abrirAplicacion(fila, insumos, pendiente = null, original = null, mezcla = null) {
     const { lote } = fila;
     const hoy = hoyIso();
     const previa = pendiente && { clase: pendiente.clase, codigoInsumo: pendiente.codigoInsumo, producto: pendiente.producto };
-    abrirPanel(formularioAplicacion(fila, insumos, previa, hoy, original), `${original ? "Editar aplicación de" : "Aplicar a"} ${lote.nombre} · Raíz`, hrefLote(lote.codigo));
+    abrirPanel(formularioAplicacion(fila, insumos, previa, hoy, original, mezcla), `${original ? "Editar aplicación de" : "Aplicar a"} ${lote.nombre} · Raíz`, mezcla ? mezcla.volver : hrefLote(lote.codigo));
     const formulario = $("#formulario-aplicacion");
     montarCamposAplicacion(formulario, {
-      insumos, veredictos: VEREDICTOS, advertir: (insumo) => advertenciasInsumo(insumo, hoy), conCarencia: true
+      insumos, veredictos: VEREDICTOS, advertir: (insumo) => advertenciasInsumo(insumo, hoy), conCarencia: true,
+      textosBodega, original
     });
 
     const guardar = $('button[type="submit"]', formulario);
@@ -96,7 +101,7 @@
       if (guardar.disabled) return; // un doble toque no guarda dos veces
       guardar.disabled = true;
       try {
-        await guardarFormulario(formulario, lote, original);
+        await guardarFormulario(formulario, lote, original, mezcla);
       } catch (error) {
         console.error("Raíz: no se pudo guardar la aplicación.", error);
         const general = $("#error-general", formulario);

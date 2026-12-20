@@ -7,7 +7,7 @@
   const { icono } = Raiz.iconos;
   const { cerrarPanel, ponerInsigniaMenu, registrarAtajo } = Raiz.ui;
   const { navegar, tomarTurno, turnoVigente, registrar, alEnrutar } = Raiz.router;
-  const { alCambiar } = Raiz.datos;
+  const { alCambiar, mezclaEnCurso } = Raiz.datos;
   const { listarFilas, contarAlertas, leerDetalle, listarInsumos } = Raiz.arboles.repositorio;
   const { estado } = Raiz.arboles;
   const { pintarResultados } = Raiz.arboles.lista;
@@ -18,7 +18,8 @@
   const { agruparPorDia } = Raiz.arboles.dia;
   const { ACTIVIDADES, abrirRegistro } = Raiz.arboles.registro;
 
-  // Rutas: #/arboles (lista), #/arboles/nuevo, #/arboles/ARB-05 (ficha), …/editar, …/registrar, …/registrar/<actividad> (ya marcada)
+  // Rutas: #/arboles (lista), #/arboles/nuevo, #/arboles/ARB-05 (ficha), …/editar, …/registrar, …/registrar/<actividad> (ya marcada),
+  // …/registrar/mezcla (con la mezcla en curso de la calculadora; si no hay, el formulario normal)
   // y …/dia/AAAA-MM-DD (corregir lo de un día). Cualquier otra vuelve a la lista
   async function renderizar(contenido, partes = []) {
     const turno = tomarTurno();
@@ -59,9 +60,9 @@
       await abrirFormulario(fila.arbol, []);
       return;
     }
-    if (accion === "registrar" && fila && !fila.arbol.baja && (!id || ACTIVIDADES[id])) {
+    if (accion === "registrar" && fila && !fila.arbol.baja && (!id || id === "mezcla" || ACTIVIDADES[id])) {
       const insumos = await listarInsumos();
-      if (turnoVigente(turno)) abrirRegistro(fila, insumos, { marcadas: id ? [id] : [] });
+      if (turnoVigente(turno)) abrirRegistro(fila, insumos, { marcadas: id ? [id] : [], mezcla: id === "mezcla" ? mezclaEnCurso.parteDe(codigo) : null });
       return;
     }
     // Lo guardado se corrige también en un árbol dado de baja

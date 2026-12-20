@@ -5,6 +5,7 @@
   "use strict";
   const { listar, obtener, guardar, guardarVarios, eliminar, eliminarVarios, cambiarVarios, urlFotoGuardada, olvidarUrlFoto, planearCambioDeFoto } = Raiz.datos;
   const { hoyIso } = Raiz.fechas;
+  const { conBodega } = Raiz.insumos.bodega;
   const { resumirHuerta, siguienteCodigo, marcarHecha, contarAlertas: contarEnHuerta } = Raiz.huerta.modelo;
 
   const ALMACENES = ["camas", "cultivos", "revisionesCultivo", "aplicaciones", "cosechas", "tareas"];
@@ -27,8 +28,11 @@
   // Número de la insignia del menú: cultivos con alerta y tareas que ya tocan
   const contarAlertas = async () => contarEnHuerta(await leerSinFotos(), hoyIso());
 
-  // Insumos en orden alfabético, para elegir uno en una aplicación
-  const listarInsumos = async () => (await listar("insumos")).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  // Copias de los insumos en orden alfabético, con lo que queda en bodega, para elegir uno en una aplicación
+  async function listarInsumos() {
+    const [insumos, aplicaciones, alimentos] = await Promise.all([listar("insumos"), listar("aplicaciones"), listar("alimentos")]);
+    return conBodega(insumos, aplicaciones, alimentos).sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  }
 
   // Lo que una ficha necesita además de su resumen: { insumos: Map código → insumo, urlsFotos: Map fotoId → URL }.
   // revisiones: las del cultivo; una cama no tiene

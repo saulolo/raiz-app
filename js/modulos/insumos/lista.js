@@ -8,6 +8,7 @@
   const { htmlFoto, insigniaVencimiento, htmlContador } = Raiz.componentes;
   const { navegar } = Raiz.router;
   const { CATEGORIAS, VEREDICTOS, nombreSubtipo, nombreTipo, pasaFiltros } = Raiz.insumos.modelo;
+  const { textoCantidad } = Raiz.insumos.bodega;
   const { estado } = Raiz.insumos;
 
   const chipVeredicto = (veredicto) => Raiz.componentes.chipVeredicto(veredicto, VEREDICTOS[veredicto]);
@@ -19,11 +20,11 @@
     return `<span class="chip-categoria cat-${categoria}">${icono(datos.icono)}${escaparHtml(datos.nombre)}</span>`;
   }
 
-  function textoBodega(insumo) {
-    if (insumo.cantidadEnBodega === null || insumo.cantidadEnBodega === undefined) return "—";
-    const cantidad = Number(insumo.cantidadEnBodega).toLocaleString("es-CO");
-    return insumo.unidad ? `${cantidad} ${escaparHtml(insumo.unidad)}` : cantidad;
-  }
+  // Lo que queda: "1,7 kg", o "—" si no se lleva la cuenta
+  const textoBodega = ({ queda, unidad }) => (queda === null ? "—" : escaparHtml(textoCantidad(queda, unidad)));
+
+  const AVISOS_BODEGA = { agotado: "Agotado", quedaPoco: "Queda poco" };
+  const insigniaBodega = ({ aviso }) => (aviso ? `<span class="insignia insignia-${aviso}">${AVISOS_BODEGA[aviso]}</span>` : "");
 
   const subtipoDe = (insumo) => nombreSubtipo(insumo.categoria, insumo.subtipo) || "";
 
@@ -44,7 +45,7 @@
             </tr>
           </thead>
           <tbody>
-            ${filas.map(({ insumo, estado: vencimiento, urlFoto }) => `
+            ${filas.map(({ insumo, estado: vencimiento, bodega, urlFoto }) => `
               <tr data-codigo="${escaparHtml(insumo.codigo)}" tabindex="0" class="fila-${vencimiento}">
                 <td class="col-foto">${htmlFoto(urlFoto, "miniatura", insumo.nombre)}</td>
                 <td class="col-codigo">${escaparHtml(insumo.codigo)}</td>
@@ -53,7 +54,7 @@
                 <td class="col-tipo">${escaparHtml(nombreTipo(insumo.tipo) || "")}</td>
                 <td>${chipVeredicto(insumo.veredicto)}</td>
                 <td>${insigniaVencimiento(insumo, vencimiento)}</td>
-                <td class="col-bodega">${textoBodega(insumo)}</td>
+                <td class="col-bodega">${textoBodega(bodega)}${insigniaBodega(bodega)}</td>
               </tr>`).join("")}
           </tbody>
         </table>
@@ -63,7 +64,7 @@
   function tarjetasInsumos(filas) {
     return `
       <ul class="tarjetas-lista">
-        ${filas.map(({ insumo, estado: vencimiento, urlFoto }) => `
+        ${filas.map(({ insumo, estado: vencimiento, bodega, urlFoto }) => `
           <li>
             <a class="tarjeta tarjeta-lista" href="#/insumos/${encodeURIComponent(insumo.codigo)}">
               ${htmlFoto(urlFoto, "miniatura", insumo.nombre)}
@@ -76,7 +77,8 @@
                 <div class="tarjeta-lista-etiquetas">
                   ${chipVeredicto(insumo.veredicto)}
                   ${insigniaVencimiento(insumo, vencimiento)}
-                  <span class="bodega">Bodega: ${textoBodega(insumo)}</span>
+                  <span class="bodega">Bodega: ${textoBodega(bodega)}</span>
+                  ${insigniaBodega(bodega)}
                 </div>
               </div>
             </a>
@@ -122,5 +124,5 @@
     });
   }
 
-  Raiz.insumos.lista = { chipVeredicto, chipCategoria, textoBodega, pintarResultados };
+  Raiz.insumos.lista = { chipVeredicto, chipCategoria, insigniaBodega, pintarResultados };
 })(window.Raiz = window.Raiz || {});

@@ -1,6 +1,7 @@
 /* js/datos/semilla.js
    Siembra los insumos (datos/insumos.js) y los árboles (datos/arboles.js), cada grupo una sola vez,
-   y completa el nombre científico de los árboles sembrados antes de que existiera ese campo. */
+   y completa los campos que no existían cuando se sembraron: el nombre científico de los árboles, y la dosis por uso y la
+   categoría toxicológica de los insumos. */
 (function (Raiz) {
   "use strict";
   const { ahoraIso } = Raiz.fechas;
@@ -102,20 +103,43 @@
       .map((a) => ({ ...a, nombreCientifico: porCodigo.get(a.codigo).nombreCientifico }));
   }
 
-  async function completarArboles() {
-    if (typeof ARBOLES_SEMILLA === "undefined") return;
-    const cambios = completarNombresCientificos(await listar("arboles"), ARBOLES_SEMILLA);
-    if (cambios.length) await guardarVarios(cambios.map((registro) => ({ almacen: "arboles", registro })));
+  // Insumos de la semilla guardados sin dosisEtiqueta o sin categoriaToxicologica (undefined), ya con ellas. Solo si
+  // conservan su nombre y, para la dosis, el texto de la etiqueta: si lo cambiaron, la de la semilla puede no servir.
+  // No cambia "actualizado": en los insumos de antes es la fecha de su conteo de bodega
+  function completarDosis(insumos, semilla) {
+    const porCodigo = new Map(semilla.map((s) => [s.codigo, s]));
+    return insumos.flatMap((insumo) => {
+      const suya = porCodigo.get(insumo.codigo);
+      if (!suya || suya.nombre !== insumo.nombre) return [];
+      const faltan = {};
+      if (insumo.dosisEtiqueta === undefined && insumo.dosis === suya.dosis) faltan.dosisEtiqueta = suya.dosisEtiqueta;
+      if (insumo.categoriaToxicologica === undefined) faltan.categoriaToxicologica = suya.categoriaToxicologica;
+      return Object.keys(faltan).length ? [{ ...insumo, ...faltan }] : [];
+    });
+  }
+
+  async function completarCampos() {
+    const cambios = [];
+    if (typeof ARBOLES_SEMILLA !== "undefined") {
+      cambios.push(...completarNombresCientificos(await listar("arboles"), ARBOLES_SEMILLA).map((registro) => ({ almacen: "arboles", registro })));
+    }
+    if (typeof INSUMOS_SEMILLA !== "undefined") {
+      cambios.push(...completarDosis(await listar("insumos"), INSUMOS_SEMILLA).map((registro) => ({ almacen: "insumos", registro })));
+    }
+    if (cambios.length) await guardarVarios(cambios);
   }
 
   async function sembrarSiHaceFalta() {
     await sembrarInsumos();
     await sembrarArboles();
-    // Si falla, la app abre igual y lo intenta en el próximo arranque
-    const completar = () => completarArboles().catch((error) => console.error("Raíz: no se completaron los nombres científicos.", error));
-    await completar();
-    alReemplazarTodo(completar); // un respaldo anterior tampoco trae el campo
   }
 
-  Object.assign(Raiz.datos, { partirArbol, completarNombresCientificos, sembrarSiHaceFalta });
+  // Va después de migrar los insumos, porque los busca por su código nuevo. Si falla, la app abre igual y lo intenta en el próximo arranque
+  async function completarSemilla() {
+    const completar = () => completarCampos().catch((error) => console.error("Raíz: no se completaron los campos nuevos de la semilla.", error));
+    await completar();
+    alReemplazarTodo(completar); // un respaldo anterior tampoco trae los campos
+  }
+
+  Object.assign(Raiz.datos, { partirArbol, completarNombresCientificos, completarDosis, sembrarSiHaceFalta, completarSemilla });
 })(window.Raiz = window.Raiz || {});

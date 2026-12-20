@@ -736,6 +736,8 @@ button.tarjeta-resumen:disabled { cursor: default; opacity: .75; }
 .etiqueta-insumo { margin-top: 12px; padding: 14px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--crema); }
 .etiqueta-insumo .grupo-ficha { margin: 12px 0 0; }
 .etiqueta-insumo .datos-ficha { background: var(--superficie); }
+.bodega-insumo:not(:empty) { margin: 12px 0 0; font-weight: 600; }
+.bodega-insumo p { margin: 0 0 4px; }
 .formulario-rapido fieldset { margin: 0; }
 .formulario-rapido > .ayuda { margin: 0; font-size: 13px; }
 

@@ -1,5 +1,5 @@
 /* js/app.js
-   Raíz · app de la finca. Solo el arranque: abrir base → sembrar → migrar insumos → navegación → atajos → enrutar.
+   Raíz · app de la finca. Solo el arranque: abrir base → sembrar → migrar insumos → completar campos → navegación → atajos → enrutar.
    El código de cada parte vive en js/ (ver el orden de carga en index.html). */
 (function (Raiz) {
   "use strict";
@@ -22,6 +22,7 @@
     }
     await Raiz.datos.sembrarSiHaceFalta();
     await Raiz.respaldo.migrarInsumosSiHaceFalta();
+    await Raiz.datos.completarSemilla();
     Raiz.ui.iniciarAtajos();
     Raiz.componentes.montarFotoAmpliada();
     Raiz.router.iniciar();

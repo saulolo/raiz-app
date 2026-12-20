@@ -1,5 +1,5 @@
 /* js/modulos/insumos/resumen.js
-   Franja de resumen de Insumos: tarjetas (vencidos, por vencer y último recurso filtran la lista; lo invertido, no) y
+   Franja de resumen de Insumos: tarjetas (vencidos, por vencer, por reponer y último recurso filtran la lista; lo invertido, no) y
    barra de categorías que filtra por categoría. Los números cuentan todos los insumos, no solo los filtrados. */
 (function (Raiz) {
   "use strict";
@@ -12,6 +12,7 @@
   const ACTIVA = {
     vencido: (f) => f.vencimiento === "vencido",
     porVencer: (f) => f.vencimiento === "porVencer",
+    porReponer: (f) => f.soloReponer,
     ultimoRecurso: (f) => f.veredicto === "ultimoRecurso"
   };
 
@@ -23,6 +24,7 @@
         ${htmlTarjetasResumen([
           { clave: "vencido", etiqueta: r.vencidos === 1 ? "Vencido" : "Vencidos", valor: r.vencidos, tono: r.vencidos ? "alerta" : "bien" },
           { clave: "porVencer", etiqueta: "Por vencer", valor: r.porVencer, tono: r.porVencer ? "aviso" : "bien" },
+          { clave: "porReponer", etiqueta: "Por reponer", valor: r.porReponer, tono: r.porReponer ? "aviso" : "bien", ayuda: "Agotados, o con el mínimo que elegiste" },
           { clave: "ultimoRecurso", etiqueta: "Último recurso", valor: r.ultimoRecurso, ayuda: "Químicos: solo si lo orgánico no alcanza" },
           { clave: "valorCompra", etiqueta: "Invertido en insumos", valor: r.valorCompra, formato: "dinero", filtra: false, tono: "bien",
             ayuda: `Suma del precio de compra: ${r.conPrecio} de ${r.total} insumos tienen precio` }
@@ -47,7 +49,8 @@
         const filtros = estado.filtros;
         const activa = ACTIVA[clave](filtros);
         if (clave === "ultimoRecurso") return elegirVeredicto(contenedor, activa ? "todos" : "ultimoRecurso");
-        filtros.vencimiento = activa ? "todos" : clave;
+        if (clave === "porReponer") filtros.soloReponer = !activa;
+        else filtros.vencimiento = activa ? "todos" : clave;
         pintar();
       },
       alTramo(categoria) {

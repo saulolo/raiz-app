@@ -1,0 +1,100 @@
+/* css/modulos/dosificacion.css
+   Dosificación: las dos vistas, pasos de la calculadora, resultado, favoritas, lugares e historial. */
+
+.encabezado-lista #mezcla-nueva { margin-left: auto; }
+
+/* ---------- Calculadora | Historial ---------- */
+.vistas-dosificacion { display: flex; gap: 4px; margin-bottom: 18px; border-bottom: 1px solid var(--borde); }
+.vistas-dosificacion a { display: flex; align-items: center; min-height: 44px; margin-bottom: -1px; padding: 0 16px; border-bottom: 3px solid transparent; color: var(--texto-suave); font-weight: 600; text-decoration: none; }
+.vistas-dosificacion a:hover { color: var(--texto); }
+.vistas-dosificacion a[aria-current] { border-color: var(--hoja); color: var(--hoja); }
+
+.calculadora { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.calculadora [hidden] { display: none; }
+
+/* ---------- Pasos ---------- */
+.pasos-mezcla { padding: 4px 20px; }
+.paso-mezcla { padding: 18px 0; }
+.paso-mezcla + .paso-mezcla { border-top: 1px solid var(--borde); }
+.paso-mezcla h2 { margin: 0 0 10px; font-size: 17px; }
+.paso-mezcla > div { display: grid; gap: 14px; }
+.paso-mezcla .ayuda { margin: 0; font-size: 13px; }
+.etiqueta-producto:empty { display: none; }
+.etiqueta-producto p { margin: 0 0 4px; overflow-wrap: anywhere; }
+.dosis-a-mano { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.atajos-litros { display: flex; gap: 8px; margin-top: 10px; }
+.atajos-litros .boton { min-height: 44px; min-width: 64px; }
+
+/* ---------- Resultado ---------- */
+.resultado-zona { position: sticky; top: 16px; padding: 18px 20px 20px; }
+body.con-aviso .resultado-zona { top: calc(var(--alto-aviso, 44px) + 16px); }
+.avisos-mezcla { margin: 0 0 18px; }
+.avisos-mezcla small { display: block; margin-top: 2px; color: var(--texto); font-size: 13px; font-weight: 400; white-space: pre-line; }
+.resultado-mezcla p { margin: 0; }
+.resultado-cifra { color: var(--hoja); font-size: 34px; font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.resultado-contexto { font-size: 17px; font-weight: 600; }
+.resultado-mezcla .resultado-nota { margin-top: 6px; color: var(--texto-suave); }
+.resultado-mezcla .resultado-bodega,
+.resultado-mezcla .advertencia { margin-top: 12px; }
+.resultado-falta { color: var(--texto-suave); font-size: 17px; }
+
+.resultado-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.resultado-acciones .boton { min-height: 44px; }
+.resultado-acciones .boton:disabled { opacity: .5; cursor: not-allowed; }
+
+/* ---------- Favoritas ---------- */
+.favoritas { margin-bottom: 20px; }
+.favoritas h2 { margin: 0 0 8px; font-size: 17px; }
+.favoritas ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.favorita { display: flex; align-items: center; min-width: 0; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); }
+.favorita:not(.favorita-sin-insumo):hover { border-color: var(--tierra); }
+.favorita-abrir { flex: 1; min-width: 0; min-height: 56px; padding: 10px 6px 10px 14px; border: 0; border-radius: var(--radio); background: none; color: var(--texto); font: inherit; text-align: left; overflow-wrap: anywhere; }
+button.favorita-abrir { cursor: pointer; }
+button.favorita-abrir:focus-visible { outline: 2px solid var(--hoja); }
+.favorita small { display: block; color: var(--texto-suave); font-size: 13px; }
+.favorita-sin-insumo { background: var(--terracota-claro); }
+.favorita-sin-insumo small { color: var(--terracota); font-weight: 600; }
+.favorita .boton-icono { flex: none; width: 44px; height: 44px; }
+.aviso-favorita { margin: 0 0 12px; }
+
+/* ---------- Usar en registro ---------- */
+.mezcla-en-curso { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-bottom: 16px; padding: 14px 20px; border-left: 4px solid var(--hoja); }
+.mezcla-en-curso p { margin: 0; }
+.mezcla-en-curso small { display: block; color: var(--texto-suave); font-size: 13px; }
+.mezcla-elegida { margin: 0; padding: 12px 14px; border-radius: var(--radio); background: var(--crema); }
+.grupo-lugares { display: grid; gap: 8px; margin-top: 14px; }
+.grupo-lugares .etiqueta-grupo { margin: 0; }
+.opcion-lugar span { flex-direction: column; align-items: flex-start; }
+.opcion-lugar small { color: var(--texto-suave); font-size: 13px; }
+.opcion-lugar input:checked + span small { color: inherit; }
+
+/* ---------- Historial ---------- */
+.filtros-historial .filtro-select select { max-width: 240px; }
+.filtros-historial input[type="date"] { padding: 6px 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--superficie); color: var(--texto); font: inherit; font-size: 13px; }
+.totales-insumo { margin-bottom: 22px; padding: 4px 18px; }
+.totales-insumo summary { padding: 10px 0; color: var(--tierra); font-weight: 600; cursor: pointer; }
+.totales-insumo ul { margin: 0 0 10px; padding: 0; list-style: none; }
+.totales-insumo li { display: flex; justify-content: space-between; gap: 6px 16px; padding: 9px 0; border-top: 1px solid var(--borde); }
+.totales-insumo li > span { min-width: 0; overflow-wrap: anywhere; }
+.totales-insumo small { display: block; color: var(--texto-suave); font-size: 13px; }
+.totales-cantidad { text-align: right; }
+.mes-historial + .mes-historial { margin-top: 24px; }
+.mes-historial h2 { margin: 0 0 10px; font-size: 17px; }
+.mes-historial h2 span { color: var(--texto-suave); font-size: 14px; font-weight: 400; }
+.tabla-historial .codigo { color: var(--texto-suave); font-size: 13px; font-weight: 400; white-space: nowrap; }
+.tabla-historial .col-fecha { white-space: nowrap; }
+.tabla-historial .cantidad { display: block; }
+.mes-historial .tarjeta-lista-cuerpo { min-width: 0; overflow-wrap: anywhere; }
+.mes-historial .tarjeta-lista-detalle { margin: 2px 0 0; }
+.tarjeta-lista-gasto { margin: 6px 0 0; font-weight: 600; }
+
+@media (max-width: 768px) {
+  .filtros-historial .filtro-select { flex-basis: 100%; min-width: 0; }
+  .filtros-historial .filtro-select > span { flex: 0 0 74px; }
+  .filtros-historial .filtro-select select, .filtros-historial input[type="date"] { flex: 1; max-width: none; min-width: 0; min-height: 40px; }
+}
+
+@media (max-width: 1100px) {
+  .calculadora { grid-template-columns: minmax(0, 1fr); }
+  .resultado-zona { position: static; }
+}

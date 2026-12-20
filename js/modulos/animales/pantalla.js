@@ -8,7 +8,7 @@
   const { icono } = Raiz.iconos;
   const { cerrarPanel, ponerInsigniaMenu, registrarAtajo } = Raiz.ui;
   const { navegar, tomarTurno, turnoVigente, registrar, alEnrutar } = Raiz.router;
-  const { alCambiar } = Raiz.datos;
+  const { alCambiar, mezclaEnCurso } = Raiz.datos;
   const { textoTotales, lotesDestino } = Raiz.animales.modelo;
   const { leerAnimales, contarAlertas, leerDetalle, leerParaRetiros, listarInsumos } = Raiz.animales.repositorio;
   const { htmlLotes } = Raiz.animales.lista;
@@ -27,7 +27,8 @@
   const volverAAnimales = () => location.replace("#/animales");
 
   // #/animales/LOT-01, …/editar, …/mover, …/revisar, …/aplicar, …/alimento y …/huevos (solo si anota huevos). Un lote terminado solo se puede ver.
-  // …/revisar/<id>, …/aplicacion/<id>, …/mover/<id>, …/huevos/<id> y …/alimento/<id>: corregir un registro guardado. …/aplicar/<id>: desde el recordatorio de dosis de esa aplicación, que trae la clase y el producto puestos
+  // …/revisar/<id>, …/aplicacion/<id>, …/mover/<id>, …/huevos/<id> y …/alimento/<id>: corregir un registro guardado. …/aplicar/<id>: desde el recordatorio de dosis de esa aplicación, que trae la clase y el producto puestos.
+  // …/aplicar/mezcla: con la mezcla en curso de la calculadora; si no hay una para ese lote, sale el formulario normal
   async function abrirLote(fila, [accion, extra], animales, turno) {
     // El registro de esa lista que pide la ruta: undefined si no existe, null si no pide ninguno
     const guardado = (registros) => (extra ? registros.find((r) => r.id === extra) : null);
@@ -52,13 +53,14 @@
       if (extra && !guardada) volverAAnimales();
       else await abrirRevision(fila, guardada, () => turnoVigente(turno));
     } else if (accion === "aplicar" && !fila.lote.cierre) {
-      const pendiente = extra ? fila.recordatorios.find((r) => r.tipo === "dosis" && r.aplicacion.id === extra) : null;
-      if (extra && !pendiente) {
+      const deMezcla = extra === "mezcla";
+      const pendiente = extra && !deMezcla ? fila.recordatorios.find((r) => r.tipo === "dosis" && r.aplicacion.id === extra) : null;
+      if (extra && !deMezcla && !pendiente) {
         location.replace(`#/animales/${encodeURIComponent(fila.lote.codigo)}/aplicar`);
         return;
       }
       const insumos = await listarInsumos();
-      if (turnoVigente(turno)) abrirAplicacion(fila, insumos, pendiente && pendiente.aplicacion);
+      if (turnoVigente(turno)) abrirAplicacion(fila, insumos, pendiente && pendiente.aplicacion, null, deMezcla ? mezclaEnCurso.parteDe(fila.lote.codigo) : null);
     } else if (accion === "aplicacion" && !fila.lote.cierre) {
       const guardada = fila.aplicaciones.find((a) => a.id === extra);
       const insumos = await listarInsumos();

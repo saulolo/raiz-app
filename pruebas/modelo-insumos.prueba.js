@@ -7,7 +7,7 @@
   const { describir, probar, esperarQue } = MiniPruebas;
   const {
     CATEGORIAS, SUBTIPOS, TIPOS_INSUMO, VEREDICTOS, nombreCategoria, nombreSubtipo, nombreTipo,
-    fechaVencimiento, estadoVencimiento, tieneAlerta, numeroCodigo, siguienteCodigo, validarInsumo, pasaFiltros, resumirInsumos
+    fechaVencimiento, estadoVencimiento, tieneAlerta, filaConAlerta, porReponer, textoDosis, validarDosis, numeroCodigo, siguienteCodigo, validarInsumo, pasaFiltros, resumirInsumos
   } = Raiz.insumos.modelo;
 
   const HOY = new Date(2026, 11, 14);
@@ -28,7 +28,67 @@
     precioCop: null, lugarCompra: null, notas: null, ...cambios
   });
 
+  describir("Dosis de la etiqueta", () => {
+    const deSemilla = (codigo) => INSUMOS_SEMILLA.find((i) => i.codigo === codigo);
+    const dosis = (cambios = {}) => ({ uso: "Cítricos", minimo: 2, maximo: null, unidad: "ml", por: 1, medida: "L", nota: null, ...cambios });
+    const campos = (...renglones) => validarDosis(renglones).map((e) => Object.keys(e).join());
+
+    probar("la semilla trae la tabla de SPEC 08: 14 dosis en 7 insumos, todas válidas", () => {
+      const conDosis = INSUMOS_SEMILLA.filter((i) => i.dosisEtiqueta.length);
+      esperarQue(conDosis.map((i) => `${i.codigo} ${i.dosisEtiqueta.length}`)).seaIgualA(["FIT-002 4", "FIT-004 1", "FIT-005 2", "FIT-006 2", "FIT-007 1", "FIT-008 1", "DES-001 3"]);
+      esperarQue(conDosis.flatMap((i) => validarDosis(i.dosisEtiqueta)).every((e) => !Object.keys(e).length)).seaVerdadero();
+    });
+    probar("textos de la tabla", () => {
+      esperarQue(["FIT-002", "FIT-004", "FIT-005", "FIT-006", "FIT-007", "FIT-008", "DES-001"].map((c) => deSemilla(c).dosisEtiqueta.map(textoDosis).join(" | "))).seaIgualA([
+        "2 ml por 1 L | 1 ml por 1 L | 2 ml por 1 L | 1 ml por 1 L", "3 a 5 g por 1 m²", "0,25 ml por 1 L | 0,6 ml por 1 L",
+        "300 ml por 100 L | 250 a 500 ml por 100 L", "0,5 a 1 ml por 1 L", "30 g por 1 m²", "10 g por 10 L | 10 g por 10 L | 5 g por 10 L"
+      ]);
+    });
+    probar("categorías toxicológicas: IV en 2, III en 5 y null en las demás, también Lorsban", () => {
+      const con = (c) => INSUMOS_SEMILLA.filter((i) => i.categoriaToxicologica === c).map((i) => i.codigo);
+      esperarQue([con("IV"), con("III"), con(null).length]).seaIgualA([["FIT-002", "FIT-006"], ["FIT-004", "FIT-005", "FIT-007", "FIT-010", "DES-002"], 15]);
+      esperarQue(deSemilla("FIT-008").categoriaToxicologica).seaNulo();
+    });
+    probar("un renglón sin uso, con 0, sin cantidad o con el máximo mal tiene error", () => {
+      esperarQue(campos(dosis(), dosis({ uso: "Rango", maximo: 3 }))).seaIgualA(["", ""]);
+      esperarQue([campos(dosis({ uso: null })), campos(dosis({ minimo: 0 })), campos(dosis({ minimo: null })), campos(dosis({ por: 0 })),
+        campos(dosis({ maximo: 1 })), campos(dosis({ maximo: 2 })), campos(dosis({ unidad: "unidad" })), campos(dosis({ medida: "ha" }))].flat())
+        .seaIgualA(["uso", "minimo", "minimo", "por", "maximo", "maximo", "unidad", "medida"]);
+    });
+    probar("el uso no se repite, aunque cambien tildes o mayúsculas", () => {
+      esperarQue(campos(dosis(), dosis({ uso: "citricos" }))).seaIgualA(["", "uso"]);
+    });
+
+    const { completarDosis } = Raiz.datos;
+    const guardado = (codigo, cambios = {}) => {
+      const { dosisEtiqueta, categoriaToxicologica, ...viejo } = deSemilla(codigo);
+      return { ...viejo, actualizado: "2026-12-14T08:00:00", ...cambios };
+    };
+    probar("los insumos de antes reciben los dos campos, sin cambiar nada más", () => {
+      const viejos = INSUMOS_SEMILLA.map((i) => guardado(i.codigo));
+      esperarQue(completarDosis(viejos, INSUMOS_SEMILLA)).seaIgualA(INSUMOS_SEMILLA.map((i) => ({ ...i, actualizado: "2026-12-14T08:00:00" })));
+    });
+    probar("con el texto de la dosis editado solo recibe la categoría; con otro nombre, nada", () => {
+      const [uno, ...mas] = completarDosis([guardado("FIT-002", { dosis: "Otra" }), guardado("FIT-004", { nombre: "Otro" }), guardado("FIT-005", { codigo: "FIT-050" })], INSUMOS_SEMILLA);
+      esperarQue([uno.codigo, uno.categoriaToxicologica, uno.dosisEtiqueta, mas.length]).seaIgualA(["FIT-002", "IV", undefined, 0]);
+    });
+    probar("una lista vacía y una categoría null se respetan", () => {
+      esperarQue(completarDosis([guardado("FIT-002", { dosisEtiqueta: [], categoriaToxicologica: null })], INSUMOS_SEMILLA)).seaIgualA([]);
+    });
+    probar("los insumos INS-NN también los reciben después de la migración de códigos", () => {
+      const { guardar } = Raiz.insumos.migracion.planearMigracion({ insumos: INSUMOS_VIEJOS.map((i) => ({ ...i, fotoId: null, creado: "2026-12-01T08:00:00", actualizado: "2026-12-01T08:00:00" })) }, "2026-12-14T10:00:00");
+      const migrados = guardar.filter((g) => g.almacen === "insumos").map((g) => g.registro);
+      const completos = new Map(completarDosis(migrados, INSUMOS_SEMILLA).map((i) => [i.codigo, i.dosisEtiqueta]));
+      esperarQue(INSUMOS_SEMILLA.filter((i) => JSON.stringify(completos.get(i.codigo)) !== JSON.stringify(i.dosisEtiqueta)).map((i) => i.codigo)).seaIgualA([]);
+    });
+  });
+
   describir("Modelo de Insumos", () => {
+    probar("con cantidad, la unidad es obligatoria solo al crear", () => {
+      const errores = (nuevo, cambios) => Object.keys(validarInsumo(datosValidos(cambios), { nuevo }));
+      esperarQue([errores(true, { cantidadEnBodega: "2" }), errores(true, { cantidadEnBodega: "2", unidad: "kg" }), errores(true, { unidad: "kg" }), errores(false, { cantidadEnBodega: 2 })])
+        .seaIgualA([["unidad"], [], [], []]);
+    });
     describir("Semilla", () => {
       probar("trae 22 insumos con los códigos nuevos y sin DES-003", () => {
         esperarQue(INSUMOS_SEMILLA.length).sea(22);
@@ -279,6 +339,20 @@
       probar("la barra trae las 6 categorías en orden: FER 7, FIT 11 y DES 4", () => {
         esperarQue(resumen.porCategoria.map((c) => `${c.categoria} ${c.total}`))
           .seaIgualA(["FER 7", "FIT 11", "ALI 0", "VET 0", "DES 4", "SEM 0"]);
+      });
+      probar("avisos de bodega: alerta, «Solo con alerta» y «Por reponer»", () => {
+        const fila = (codigo, estado, aviso, alerta) => ({ insumo: { ...INSUMOS_SEMILLA[0], codigo }, estado, bodega: { aviso, alerta } });
+        const filas = [
+          fila("A", "vigente", "agotado", false), fila("B", "vigente", "agotado", true), fila("C", "vigente", "quedaPoco", true),
+          fila("D", "vencido", "quedaPoco", true), fila("E", "porVencer", null, false), fila("F", "vigente", null, false)
+        ];
+        const pasan = (filtros) => filas.filter((f) => pasaFiltros(f, { ...SIN_FILTROS, ...filtros })).map((f) => f.insumo.codigo).join("");
+        esperarQue([pasan({ soloAlerta: true }), pasan({ soloReponer: true }), pasan({ soloReponer: true, vencimiento: "vencido" })]).seaIgualA(["BCDE", "ABCD", "D"]);
+        esperarQue([filas.filter(filaConAlerta).length, filas.filter(porReponer).length, resumirInsumos(filas).porReponer]).seaIgualA([4, 4, 4]);
+      });
+      probar("el mínimo acepta 0 y vacío, pero no negativos ni texto", () => {
+        const error = (minimoBodega) => "minimoBodega" in validarInsumo(datosValidos({ minimoBodega }), { nuevo: true });
+        esperarQue([null, undefined, "0", "0.5", "-1", "x"].map(error)).seaIgualA([false, false, false, false, true, true]);
       });
       probar("el filtro vencimiento deja pasar lo que cuentan las tarjetas", () => {
         esperarQue(codigosQuePasan({ vencimiento: "vencido" })).seaIgualA(vencidos);

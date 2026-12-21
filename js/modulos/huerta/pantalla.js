@@ -26,6 +26,7 @@
   const { abrirCosecha } = Raiz.huerta.cosecha;
   const { abrirTrasplante } = Raiz.huerta.trasplante;
   const { renderizarTipos } = Raiz.huerta.tiposVistas;
+  const { renderizarAsociaciones } = Raiz.huerta.asociacionesVista;
 
   const volverAHuerta = () => location.replace("#/huerta");
 
@@ -113,10 +114,14 @@
     return true;
   }
 
-  // Rutas: #/huerta, #/huerta/tipos… (el catálogo, que se dibuja aparte), #/huerta/cama-nueva, #/huerta/nuevo (o …/nuevo/CAM-01), las de tareas y las de una cama o un cultivo. Cualquier otra vuelve a #/huerta
+  // Rutas: #/huerta, #/huerta/tipos… y #/huerta/asociaciones… (catálogos que se dibujan aparte), #/huerta/cama-nueva, #/huerta/nuevo (o …/nuevo/CAM-01), las de tareas y las de una cama o un cultivo. Cualquier otra vuelve a #/huerta
   async function renderizar(contenido, partes = []) {
     if (partes[0] === "tipos") {
       renderizarTipos(contenido, partes.slice(1));
+      return;
+    }
+    if (partes[0] === "asociaciones") {
+      renderizarAsociaciones(contenido, partes.slice(1));
       return;
     }
     const turno = tomarTurno();
@@ -128,6 +133,7 @@
         <h1 class="titulo-pantalla">${icono("brote")}Huerta</h1>
         <p class="contador" id="contador-huerta" aria-live="polite"></p>
         <a class="boton" href="#/huerta/tipos">Tipos de huerto</a>
+        <a class="boton" href="#/huerta/asociaciones">Asociaciones</a>
         <a class="boton" href="#/huerta/tarea-nueva">+ Tarea</a>
         <a class="boton" href="#/huerta/cama-nueva">+ Cama</a>
         <a class="boton boton-primario" href="#/huerta/nuevo">+ Nuevo cultivo</a>
@@ -177,7 +183,8 @@
 
   // "/" enfoca el buscador. Con el panel abierto, vuelve a la pantalla principal y lo enfoca al pintar
   registrarAtajo("/", () => {
-    const buscador = $("#buscar-huerta");
+    // En Asociaciones, "/" va a su buscador
+    const buscador = $("#buscar-huerta") || $("#buscar-asociaciones");
     if (buscador && !$("#panel")) {
       buscador.focus();
       buscador.select();

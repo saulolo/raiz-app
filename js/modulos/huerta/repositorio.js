@@ -1,9 +1,10 @@
 /* js/modulos/huerta/repositorio.js
    La huerta en la base: leerla completa y ya resumida, con las fotos de los cultivos, el detalle de un cultivo, y guardar cultivos,
-   revisiones, aplicaciones, cosechas, cierres, tareas, camas y sus bajas. */
+   revisiones, aplicaciones, cosechas, cierres, tareas, camas y sus bajas; y los enlaces de Referencias de las guías. */
 (function (Raiz) {
   "use strict";
-  const { listar, obtener, guardar, guardarVarios, eliminar, eliminarVarios, cambiarVarios, urlFotoGuardada, olvidarUrlFoto, planearCambioDeFoto } = Raiz.datos;
+  const { listar, obtener, guardar, guardarVarios, eliminar, eliminarVarios, cambiarVarios, urlFotoGuardada, olvidarUrlFoto, planearCambioDeFoto,
+    leerAjuste, guardarAjuste } = Raiz.datos;
   const { hoyIso } = Raiz.fechas;
   const { conBodega } = Raiz.insumos.bodega;
   const { resumirHuerta, siguienteCodigo, marcarHecha, contarAlertas: contarEnHuerta } = Raiz.huerta.modelo;
@@ -133,7 +134,13 @@
   // baja: { fecha, motivo } para dar de baja, null para reactivar
   const guardarBajaCama = (cama, baja, ahora) => guardar("camas", { ...cama, baja, actualizado: ahora });
 
+  // Referencias de las guías: un solo ajuste { subtipo: [{ id, titulo, url, creado }] }, que va en el respaldo
+  const AJUSTE_ENLACES = "enlacesGuias";
+  const leerEnlacesGuias = async () => (await leerAjuste(AJUSTE_ENLACES, {})) || {};
+  const guardarEnlacesGuias = (valor) => guardarAjuste(AJUSTE_ENLACES, valor);
+
   Raiz.huerta.repositorio = {
+    leerEnlacesGuias, guardarEnlacesGuias,
     leerHuerta, contarAlertas, leerDetalle, listarInsumos, proponerCodigoCultivo, guardarCultivo,
     guardarRevision, editarRevision, eliminarRevision, guardarAplicacion, eliminarAplicacion,
     guardarCosecha, editarCosecha, eliminarCosecha, guardarCierre,

@@ -267,7 +267,31 @@ Con **+ Tarea** escribes lo que no quieres olvidar, para toda la huerta, una cam
 
 El botón **Tipos de huerto**, arriba en Huerta, abre un catálogo con las formas de hacer un huerto: elevado, en suelo, en recipientes, vertical y protegido. Toca un tipo para ver sus subtipos.
 
-Por ahora solo se abre **Huerto elevado → Bancal de madera**, y sus tres pestañas (**Guía**, **Calculadora** y **Mis bancales**) dicen "En construcción". Lo demás dice "Próximamente". El catálogo es solo para consultar: no cambia tus camas ni tus cultivos.
+Por ahora se abren dos subtipos de **Huerto elevado**: **Bancal de madera** y **Mesa de cultivo**. Lo demás dice "Próximamente". Cada uno tiene tres pestañas: **Guía**, **Calculadora** y **Mis bancales**. La calculadora y Mis bancales todavía dicen "En construcción", y la guía del bancal de madera también. El catálogo es solo para consultar: no cambia tus camas ni tus cultivos.
+
+### La guía de la mesa de cultivo
+
+En **Mesa de cultivo → Guía** está el manual completo para hacer un huerto elevado sobre patas: qué es, diseño y medidas, materiales y lista de compras, construcción paso a paso, torre de lombrices, relleno por capas, riego, cubierta con arcos, siembra, mantenimiento y rotación, peso y seguridad, y errores comunes con su lista de chequeo. Al final están tus referencias y las fuentes.
+
+- **Índice:** en una pantalla ancha va a la izquierda y marca la sección en la que vas. En el celular es un desplegable arriba. Toca una sección para bajar a ella.
+- **Volver a una sección:** cada sección tiene su propia dirección, así que puedes guardarla o volver con Atrás.
+- **Cómo inmunizar la madera:** está en Materiales, en un recuadro que se abre al tocarlo.
+- Las figuras llevan sus medidas y nombres encima del dibujo.
+- **Referencias:** la sección antes de las fuentes es tuya. Toca **+ Agregar enlace**, escribe el nombre y pega el enlace (por ejemplo, un video de YouTube). Cada enlace abre en otra pestaña y se puede editar o eliminar. Se guardan en este equipo y van en el respaldo JSON.
+
+### Asociaciones de cultivos
+
+El botón **Asociaciones**, arriba en Huerta, abre una guía para planear los bancales con manejo orgánico: qué plantas se ayudan, cuáles conviene separar y qué plantas protegen. Tiene siete pestañas:
+
+- **Cultivos:** las 60 plantas, con buscador y filtros por familia, plástico y ciclo. Toca una para ver su ficha: cuántas van por cuadro de 30 × 30 cm, su ciclo, sus **buenos vecinos** y lo que hay que **evitar** junto a ella, con el motivo. "Tradición" quiere decir que es solo tradición, sin ensayos.
+- **Compatibilidad:** elige dos plantas y te dice si se ayudan, si conviene separarlas o si no se sabe. Desde la ficha de una planta, **Comparar con otra planta** la trae ya elegida.
+- **Bancales:** 10 bancales de ejemplo de 0,9 × 2,4 m, dibujados cuadro por cuadro con el norte arriba. Cada cuadro dice qué planta va y cuántas; las protectoras van en verde. Debajo está la lista de todo lo que lleva.
+- **Protectoras:** las plantas que cuidan a las demás, dentro y fuera del bancal, con lo que hacen y dónde van.
+- **Sucesiones:** cultivos que se siembran juntos y se cosechan uno después del otro.
+- **Manejo:** la rotación, con las plantas de cada grupo, cómo controlar las babosas y el manejo bajo plástico.
+- **Qué está probado:** qué efectos tienen estudios detrás y cuáles son práctica o tradición, con las fuentes al final.
+
+Es solo para consultar: no cambia tus camas ni tus cultivos.
 
 ### Dar de baja una cama
 

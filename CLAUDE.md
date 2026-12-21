@@ -37,6 +37,8 @@ Documentación técnica de Raíz, la app de gestión de una finca en Montebello 
 | `fotos/insumos/`, `fotos/arboles/` | Fotos por código (`FIT-001.jpg`, `ARB-01.jpg`). **No van al repositorio** (`.gitignore`): solo se versionan las carpetas con `.gitkeep`. Al clonar no hay fotos y la app muestra el ícono de reemplazo |
 | `.gitignore` | Fotos, respaldos y CSV exportados (datos personales), IDE, sistema operativo y archivos de prueba |
 | `specs/` | Specs numeradas y `.spec-config.yml` |
+| `ci/` | Chequeos de Node sin dependencias, para CI y para el equipo (ver [Integración continua](#integración-continua)). La app no los carga |
+| `.github/workflows/ci.yml` | En cada PR a `main`, el trabajo `probar` corre los tres chequeos de `ci/` |
 
 Si cambias `datos/insumos.json` o `datos/arboles.json`, regenera su `.js` con el mismo contenido. Ten en cuenta que no afecta a usuarios que ya sembraron. Con `datos/tipos-huerto.json`, `datos/guias/mesa-cultivo.json` y `datos/asociaciones-cultivos.json` se hace lo mismo, y ese cambio sí lo ven todos. Agregar una planta o un bancal de ejemplo es solo editar `asociaciones-cultivos.json` y su `.js`: el código no nombra plantas, familias ni bancales.
 
@@ -535,6 +537,21 @@ Router por hash (`#/modulo/sub/accion`). Una ruta sin pantalla registrada rediri
   - Prueba también con nombres largos y con palabras largas sin espacios. Dentro de un `flex`, lo que lleva texto de datos necesita `min-width: 0` y `overflow-wrap: anywhere`; los `<select>` también necesitan el `min-width: 0`.
 - **Excel:** si está instalado, abre el CSV por COM con `Workbooks.Open(…, Local = true)`, que usa la configuración regional igual que el doble clic.
 
+## Integración continua
+
+Tres scripts de Node (24 o más), sin dependencias. Terminan en 0 si todo está bien y en 1 si algo falla, y dicen qué archivo y por qué. Córrelos antes de abrir un PR:
+
+```
+node ci/revisar-datos.js        cada .json de datos/ igual a su .js
+node ci/revisar-reglas.js       js/ sin comentarios: nada de alert( confirm( prompt( fetch( import ni export, y ≤ 300 líneas;
+                                index.html sin type="module" y con todos sus archivos, con las mismas mayúsculas
+node ci/revisar-navegador.js    Chrome por CDP: pruebas/index.html en ✓ y la app con una fila por insumo de la semilla, sin errores
+```
+
+- `revisar-navegador.js` recibe una carpeta (por defecto, la del proyecto, por `file://`) o una dirección `http(s)`. Con `--solo-app` se salta las pruebas. Busca Chrome o Edge; la variable `CHROME` indica otra ruta. Solo se permiten los errores de carga de `fotos/` y `favicon.ico`.
+- `ci/` es de herramientas: ahí sí se usa `fetch()`.
+- `.github/workflows/ci.yml` corre los tres en cada PR a `main` (trabajo `probar`, en `ubuntu-latest` con Node 24). Las acciones van fijadas por SHA completo, con la versión en un comentario.
+
 ## Flujo de trabajo con specs
 
 - Cada cambio grande va en una spec de `specs/NN-slug.md`. Estados posibles: Borrador → En revisión → Aprobado → Implementado.
@@ -554,6 +571,7 @@ Router por hash (`#/modulo/sub/accion`). Una ruta sin pantalla registrada rediri
 | 08 | Módulo Dosificación: calculadora, mezcla repartida en los registros, favoritas e historial de aplicaciones; dosis por uso en Insumos y bodega que se descuenta sola | Implementada |
 | 09 | Tipos de huerto en Huerta: catálogo de tipos y subtipos con ilustraciones y página del bancal de madera, con tres pestañas "En construcción" | Implementada |
 | 10 | Guía de la mesa de cultivo (manual completo con figuras, índice y fuentes) y Asociaciones de cultivos en Huerta (cultivos, compatibilidad, 10 bancales de ejemplo, protectoras, sucesiones, manejo y evidencia) | Implementada |
+| 11 | Despliegue continuo: chequeos de `ci/` y CI en cada PR, publicación en GitHub Pages al fusionar, protección de `main`, imagen Docker en GHCR con Trivy y Dependabot | Aprobada, en curso (PR 1: CI) |
 | Próximas | Guía del bancal de madera, calculadora y registro de bancales; avisos de asociación en los cultivos `CUL-NN`; Inicio con resumen, Cronograma, Visitas | — |
 
 En el contexto de la finca, la plaga principal es la arriera en los cítricos. El manejo es orgánico y lo químico se usa solo como último recurso. El detalle está en `datos/LEEME.md`.

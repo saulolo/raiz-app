@@ -6,6 +6,7 @@
   const { icono } = Raiz.iconos;
   const { PESTANAS_HUERTO, tipoDisponible, leerRutaTipos } = Raiz.huerta.tiposModelo;
   const { ilustracionHuerto } = Raiz.huerta.tiposIlustraciones;
+  const { guiaDe, seccionesDeGuias, htmlGuia, montarGuia, guiaPintada, irASeccion } = Raiz.huerta.guiaVista;
 
   const RUTA_TIPOS = "#/huerta/tipos";
 
@@ -71,10 +72,25 @@
     document.title = `${tipo.nombre} · Raíz`;
   }
 
-  // Página de un subtipo. Las pestañas son enlaces a su ruta: así funcionan Atrás, recargar y los enlaces directos
-  function pintarSubtipo(contenido, { tipo, subtipo, pestana }) {
+  const enConstruccion = (pestana) => `
+    <section class="tarjeta en-construccion">
+      ${icono(pestana.icono)}
+      <h2>En construcción</h2>
+      <p>${escaparHtml(pestana.frase)}</p>
+    </section>`;
+
+  // Página de un subtipo. Las pestañas son enlaces a su ruta: así funcionan Atrás, recargar y los enlaces directos.
+  // La Guía de un subtipo con guía la pinta; las demás pestañas dicen "En construcción".
+  // Si la guía ya está en pantalla, cambiar de sección solo baja a ella: no la vuelve a pintar
+  function pintarSubtipo(contenido, { tipo, subtipo, pestana, seccion }) {
     const hrefTipo = `${RUTA_TIPOS}/${tipo.clave}`;
     const desdePestana = Boolean(document.activeElement.closest(".pestanas-huerto"));
+    const guia = pestana.clave === "guia" ? guiaDe(subtipo.clave) : null;
+    document.title = `${subtipo.nombre} · Raíz`;
+    if (guia && guiaPintada(contenido, subtipo.clave)) {
+      irASeccion(seccion);
+      return;
+    }
     contenido.innerHTML = `
       ${camino([...CAMINO_TIPOS, { nombre: tipo.nombre, href: hrefTipo }, { nombre: subtipo.nombre }])}
       <header class="tarjeta encabezado-subtipo">
@@ -88,19 +104,15 @@
         ${PESTANAS_HUERTO.map(({ clave, nombre, icono: dibujo }) => `
           <a href="${hrefTipo}/${subtipo.clave}/${clave}"${clave === pestana.clave ? ` aria-current="page"` : ""}>${icono(dibujo)}${escaparHtml(nombre)}</a>`).join("")}
       </nav>
-      <section class="tarjeta en-construccion">
-        ${icono(pestana.icono)}
-        <h2>En construcción</h2>
-        <p>${escaparHtml(pestana.frase)}</p>
-      </section>`;
+      ${guia ? htmlGuia(guia, tipo, `${hrefTipo}/${subtipo.clave}/guia`) : enConstruccion(pestana)}`;
+    if (guia) montarGuia(contenido, guia, seccion);
     // Al cambiar de pestaña con el teclado, el foco sigue en la que se abrió
     if (desdePestana) $(".pestanas-huerto [aria-current]", contenido).focus();
-    document.title = `${subtipo.nombre} · Raíz`;
   }
 
   // partes: lo que sigue a #/huerta/tipos. Lo que no existe o no tiene página vuelve a los tipos
   function renderizarTipos(contenido, partes) {
-    const ruta = leerRutaTipos(TIPOS_HUERTO, partes);
+    const ruta = leerRutaTipos(TIPOS_HUERTO, partes, seccionesDeGuias());
     if (!ruta) location.replace(RUTA_TIPOS);
     else if (ruta.subtipo) pintarSubtipo(contenido, ruta);
     else if (ruta.tipo) pintarSubtipos(contenido, ruta.tipo);

@@ -20,19 +20,26 @@
   // Un tipo se puede abrir si al menos uno de sus subtipos tiene página. Se calcula, no se guarda
   const tipoDisponible = (tipo) => tipo.subtipos.some((s) => s.disponible);
 
-  // partes: lo que sigue a #/huerta/tipos, por ejemplo ["elevado", "bancal-madera", "guia"]
-  // → { tipo, subtipo, pestana }, con null en lo que la ruta no trae; o null si algo no existe o todavía no tiene página
-  function leerRutaTipos(tipos, partes) {
-    const [claveTipo, claveSubtipo, clavePestana, sobra] = partes;
+  // partes: lo que sigue a #/huerta/tipos, por ejemplo ["elevado", "mesa-cultivo", "guia", "riego"]
+  // secciones: { claveSubtipo: [claves de las secciones de su guía] }, solo de los subtipos que tienen guía
+  // → { tipo, subtipo, pestana, seccion }, con null en lo que la ruta no trae; o null si algo no existe o todavía no tiene página.
+  // Una sección solo vale en la Guía de un subtipo con guía
+  function leerRutaTipos(tipos, partes, secciones = {}) {
+    const [claveTipo, claveSubtipo, clavePestana, claveSeccion, sobra] = partes;
     if (sobra) return null;
-    if (!claveTipo) return { tipo: null, subtipo: null, pestana: null };
+    const ruta = { tipo: null, subtipo: null, pestana: null, seccion: null };
+    if (!claveTipo) return ruta;
     const tipo = buscarTipo(tipos, claveTipo);
     if (!tipo || !tipoDisponible(tipo)) return null;
-    if (!claveSubtipo) return { tipo, subtipo: null, pestana: null };
+    if (!claveSubtipo) return { ...ruta, tipo };
     const subtipo = buscarSubtipo(tipo, claveSubtipo);
     if (!subtipo || !subtipo.disponible) return null;
     const pestana = clavePestana ? buscarPorClave(PESTANAS_HUERTO, clavePestana) : PESTANAS_HUERTO[0];
-    return pestana && { tipo, subtipo, pestana };
+    if (!pestana) return null;
+    if (!claveSeccion) return { ...ruta, tipo, subtipo, pestana };
+    const claves = secciones[subtipo.clave] || [];
+    if (pestana.clave !== "guia" || !claves.includes(claveSeccion)) return null;
+    return { tipo, subtipo, pestana, seccion: claveSeccion };
   }
 
   Raiz.huerta = Raiz.huerta || {};

@@ -18,7 +18,7 @@ const TIPOS_HUERTO = [
         "clave": "mesa-cultivo",
         "nombre": "Mesa de cultivo",
         "descripcion": "Cajón con patas, para trabajar de pie.",
-        "disponible": false
+        "disponible": true
       },
       {
         "clave": "bancal-piedra",

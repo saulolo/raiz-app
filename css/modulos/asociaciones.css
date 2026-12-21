@@ -1,0 +1,307 @@
+/* css/modulos/asociaciones.css
+   Asociaciones de cultivos (#/huerta/asociaciones…): pestañas y lo propio de cada pestaña.
+   Usa el camino, el encabezado y las pestañas de tipos-huerto.css. Solo colores de :root, blanco y transparencias. */
+
+/* ---------- Pestañas: son 7; si no caben, se desplazan de lado dentro de su barra ---------- */
+.pestanas-asociaciones { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: thin; }
+.pestanas-asociaciones a { flex: none; margin-bottom: 0; white-space: nowrap; } /* sin el -1px de tipos-huerto.css: si no, el subrayado se recorta */
+
+@media (max-width: 768px) {
+  .pestanas-asociaciones a { flex: none; padding: 0 12px; }
+}
+
+/* ---------- Cultivos: contador y tarjetas ---------- */
+.resultados-asociaciones > .contador { display: inline-block; margin: 0 0 12px; }
+.tarjetas-plantas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tarjeta-planta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 14px 16px;
+  color: var(--texto);
+  text-decoration: none;
+}
+.tarjeta-planta:hover { border-color: var(--hoja); }
+.tarjeta-planta:focus-visible { outline: 2px solid var(--hoja); outline-offset: 2px; }
+.tarjeta-planta-nombre { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
+.tarjeta-planta-familia { color: var(--texto-suave); font-size: 13px; overflow-wrap: anywhere; }
+.tarjeta-planta-insignias,
+.ficha-planta .ficha-etiquetas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+
+/* Plástico y protectora: el valor sale del dato; solo estas tres claves tienen color propio */
+.insignia-plastico-si { background: var(--ambar-claro); color: var(--texto); border-color: var(--ambar); }
+.insignia-plastico-no { color: var(--texto); background: var(--crema); border-color: var(--borde); }
+.insignia-plastico-enLluvias { background: var(--ambar-claro); color: var(--texto); border-color: var(--borde); }
+.insignia-protectora { background: var(--hoja-claro); color: var(--hoja); border-color: var(--hoja); font-weight: 700; }
+.insignia-tradicion { background: var(--ambar-claro); color: var(--texto); border-color: var(--ambar); }
+
+/* ---------- Ficha de una planta ---------- */
+.ficha-planta-nota { margin: 4px 0 12px; }
+.ficha-planta-ayuda { margin: 8px 0 18px; color: var(--texto-suave); font-size: 13px; }
+.lista-vecinos { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; }
+.lista-vecinos a,
+.lista-evitar a { color: var(--hoja); font-weight: 600; }
+.lista-evitar { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lista-evitar li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.motivo-evitar { flex-basis: 100%; color: var(--texto-suave); font-size: 14px; }
+
+@media (max-width: 768px) {
+  .tarjetas-plantas { grid-template-columns: 1fr; gap: 8px; }
+}
+
+/* ---------- Compatibilidad ---------- */
+.compatibilidad { max-width: 720px; }
+.compatibilidad-elegir { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 18px; }
+.campo-compatibilidad { display: flex; flex: 1 1 220px; flex-direction: column; gap: 6px; min-width: 0; font-weight: 600; }
+.campo-compatibilidad select {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-weight: 400;
+}
+.campo-compatibilidad select:focus { outline: 2px solid var(--hoja); outline-offset: 1px; border-color: var(--hoja); }
+.boton-intercambiar { min-height: 44px; }
+
+.resultado-compatibilidad {
+  margin: 0;
+  padding: 18px 20px;
+  border: 1px solid var(--borde);
+  border-left-width: 6px;
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+.resultado-vacio { color: var(--texto-suave); }
+.resultado-plantas { margin: 0 0 4px; }
+.resultado-plantas a { color: var(--texto); font-weight: 600; }
+.resultado-veredicto { margin: 0; font-size: 26px; font-weight: 800; line-height: 1.2; }
+.motivos-compatibilidad { display: grid; gap: 6px; margin: 12px 0 0; padding-left: 20px; }
+.resultado-ayudan { border-color: var(--hoja); background: var(--hoja-claro); }
+.resultado-ayudan .resultado-veredicto { color: var(--hoja); }
+.resultado-evitar { border-color: var(--terracota); background: var(--terracota-claro); }
+.resultado-evitar .resultado-veredicto { color: var(--terracota); }
+.resultado-evitarTradicion { border-color: var(--ambar); background: var(--ambar-claro); }
+.resultado-evitarTradicion .resultado-veredicto { color: var(--texto); }
+.resultado-sinRelacion .resultado-veredicto { color: var(--texto-suave); }
+
+@media (max-width: 768px) {
+  .compatibilidad-elegir { flex-direction: column; align-items: stretch; }
+  .campo-compatibilidad { flex: none; }
+  .boton-intercambiar { align-self: flex-start; }
+}
+
+/* ---------- Bancales: tarjetas ---------- */
+.tarjetas-bancales {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tarjeta-bancal { display: flex; gap: 14px; height: 100%; padding: 14px 16px; color: var(--texto); text-decoration: none; }
+.tarjeta-bancal:hover { border-color: var(--hoja); }
+.tarjeta-bancal:focus-visible { outline: 2px solid var(--hoja); outline-offset: 2px; }
+.tarjeta-bancal-numero {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--hoja-claro);
+  color: var(--hoja);
+  font-size: 18px;
+  font-weight: 800;
+}
+.tarjeta-bancal-cuerpo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+
+/* ---------- Un bancal ---------- */
+.bancal-volver { margin: 0 0 10px; }
+.bancal-volver a { color: var(--hoja); font-weight: 600; }
+.bancal-encabezado h2 { margin: 0 0 8px; font-size: 24px; line-height: 1.2; overflow-wrap: anywhere; }
+.bancal-encabezado h2:focus { outline: none; }
+.bancal-nota { max-width: 70ch; margin: 12px 0 0; }
+.bancal-detalle {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  margin-top: 18px;
+}
+.bancal-dibujo { margin: 0; }
+.bancal-norte { margin: 0 0 6px; padding-left: 24px; color: var(--texto-suave); font-size: 13px; font-weight: 700; text-align: center; }
+.cuadricula-bancal {
+  display: grid;
+  gap: 3px;
+  padding: 6px;
+  border: 3px solid var(--tierra);
+  border-radius: 8px;
+  background: var(--tierra);
+}
+.cuadricula-columna,
+.cuadricula-fila {
+  display: grid;
+  place-items: center;
+  color: var(--crema);
+  font-size: 12px;
+  font-weight: 700;
+}
+.cuadricula-columna { padding-bottom: 2px; }
+.cuadro {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 6px 22px 6px 7px;
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 12px;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.cuadro:hover { border-color: var(--tierra); }
+.cuadro:focus-visible { outline: 3px solid var(--hoja); outline-offset: 1px; }
+.cuadro-protectora { border-color: var(--hoja); background: var(--hoja-claro); }
+.cuadro-nombre { font-weight: 700; overflow-wrap: anywhere; hyphens: auto; }
+.cuadro-variedad { color: var(--texto-suave); overflow-wrap: anywhere; }
+.cuadro-cantidad {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  color: var(--hoja);
+  font-size: 13px;
+  font-weight: 800;
+}
+.bancal-dibujo figcaption { margin-top: 8px; color: var(--texto-suave); font-size: 13px; }
+
+.totales-bancal { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.totales-bancal li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--borde);
+}
+.totales-bancal a { color: var(--hoja); font-weight: 600; overflow-wrap: anywhere; }
+.totales-variedad { color: var(--texto-suave); font-size: 14px; }
+.totales-cantidad { margin-left: auto; font-weight: 700; }
+.totales-bancal-total { display: flex; justify-content: space-between; margin: 10px 0 0; font-size: 16px; }
+.bancal-paginas { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; margin-top: 24px; }
+.bancal-paginas .boton { max-width: 100%; overflow-wrap: anywhere; }
+
+@media (max-width: 900px) {
+  .bancal-detalle { grid-template-columns: minmax(0, 1fr); }
+  .bancal-dibujo { max-width: 460px; }
+}
+@media (max-width: 768px) {
+  .tarjetas-bancales { grid-template-columns: 1fr; gap: 8px; }
+  .cuadro { padding: 5px 18px 5px 5px; font-size: 11px; }
+}
+
+/* ---------- Protectoras, Sucesiones, Manejo y Qué está probado ---------- */
+.seccion-asociaciones { margin-bottom: 16px; padding: 18px 20px; }
+.seccion-asociaciones h2 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; font-size: 19px; }
+.seccion-asociaciones h3 { margin: 18px 0 8px; font-size: 16px; }
+.seccion-asociaciones p { max-width: 75ch; }
+.seccion-asociaciones a { color: var(--hoja); font-weight: 600; overflow-wrap: anywhere; }
+.seccion-cuenta {
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--hoja-claro);
+  color: var(--hoja);
+  font-size: 13px;
+}
+.seccion-ayuda { margin: 0 0 14px; color: var(--texto-suave); font-size: 14px; }
+
+.lista-protectoras {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lista-protectoras li { padding: 12px 14px; border: 1px solid var(--borde); border-left: 4px solid var(--hoja); border-radius: 8px; background: var(--crema); }
+.lista-protectoras p { margin: 0 0 4px; }
+.protectora-nombre { font-size: 16px; }
+.protectora-donde { color: var(--texto-suave); font-size: 14px; }
+.protectora-donde span { font-weight: 700; }
+
+.lista-efectos { display: grid; gap: 10px; margin: 0; }
+.lista-efectos div { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr); gap: 4px 16px; }
+.lista-efectos dt { font-weight: 700; }
+.lista-efectos dd { margin: 0; }
+
+.sucesion { padding: 14px 0; border-top: 1px solid var(--borde); }
+.sucesion h3 { margin-top: 0; }
+.sucesion p { margin: 8px 0 0; }
+.pasos-sucesion { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; counter-reset: paso; }
+.pasos-sucesion li {
+  display: inline-flex;
+  flex-direction: column;
+  padding: 6px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+  counter-increment: paso;
+}
+.pasos-sucesion li::before { content: counter(paso) "."; color: var(--texto-suave); font-size: 12px; font-weight: 700; }
+.pasos-sucesion span { color: var(--texto-suave); font-size: 13px; }
+
+.pasos-rotacion { display: grid; gap: 6px; margin: 0 0 12px; padding-left: 22px; }
+.grupos-rotacion { display: grid; gap: 8px; margin: 0; }
+.grupos-rotacion div { display: grid; grid-template-columns: minmax(0, 180px) minmax(0, 1fr); gap: 4px 16px; padding-bottom: 8px; border-bottom: 1px solid var(--borde); }
+.grupos-rotacion dt { font-weight: 700; }
+.grupos-rotacion dd { margin: 0; }
+.lista-manejo { display: grid; gap: 6px; margin: 0; padding-left: 22px; }
+
+.insignia-nivel-probado { background: var(--hoja-claro); color: var(--hoja); border-color: var(--hoja); font-weight: 700; }
+.insignia-nivel-practica { color: var(--texto); background: var(--crema); border-color: var(--borde); }
+.insignia-nivel-pequeno { background: var(--ambar-claro); color: var(--texto); border-color: var(--borde); }
+.insignia-nivel-tradicion { background: var(--ambar-claro); color: var(--texto); border-color: var(--ambar); }
+.seccion-ayuda .insignia-nivel { margin-right: 4px; }
+
+.tabla-evidencia { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tabla-evidencia th,
+.tabla-evidencia td { padding: 10px 10px 10px 0; border-bottom: 1px solid var(--borde); text-align: left; vertical-align: top; }
+.tabla-evidencia thead th { color: var(--texto-suave); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.tabla-evidencia tbody th { width: 18%; }
+.tabla-evidencia td:nth-child(3),
+.tabla-evidencia td:nth-child(4) { white-space: nowrap; }
+
+.lista-fuentes { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.lista-fuentes li { display: flex; gap: 10px; padding: 4px; border-radius: 6px; }
+.lista-fuentes li:focus { outline: 2px solid var(--hoja); }
+.fuente-codigo { flex: none; min-width: 28px; font-weight: 800; }
+
+@media (max-width: 768px) {
+  .seccion-asociaciones { padding: 16px; }
+  .lista-protectoras { grid-template-columns: 1fr; }
+  .lista-efectos div,
+  .grupos-rotacion div { grid-template-columns: minmax(0, 1fr); }
+  /* La tabla pasa a una tarjeta por fila */
+  .tabla-evidencia thead { display: none; }
+  .tabla-evidencia tr { display: block; padding: 12px 0; border-bottom: 1px solid var(--borde); }
+  .tabla-evidencia th,
+  .tabla-evidencia td { display: block; padding: 2px 0; border: 0; }
+  .tabla-evidencia tbody th { width: auto; font-size: 16px; }
+  .tabla-evidencia td[data-etiqueta] { display: inline-block; margin: 6px 12px 0 0; }
+  .tabla-evidencia td[data-etiqueta]::before { content: attr(data-etiqueta) ": "; color: var(--texto-suave); font-size: 13px; }
+}

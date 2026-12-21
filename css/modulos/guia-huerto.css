@@ -1,0 +1,353 @@
+/* css/modulos/guia-huerto.css
+   Guía de un subtipo de huerto (pestaña Guía): portada, introducción, secciones, tablas, listas, pasos, recuadros y figuras.
+   Solo colores de :root, blanco y transparencias. */
+
+/* --guia-arriba: lo que tapa la parte de arriba de la ventana (el aviso fijo de la app, si está) */
+.guia { --guia-arriba: 0px; --guia-alto-desplegable: 48px; }
+body.con-aviso .guia { --guia-arriba: var(--alto-aviso, 44px); }
+
+/* ---------- Índice: desplegable "Contenido" fijo arriba (ventana de menos de 1100 px) ---------- */
+.guia-indice { position: sticky; top: var(--guia-arriba); z-index: 10; margin: 0 0 16px; }
+.guia-indice-boton {
+  position: relative; display: flex; align-items: center; gap: 8px;
+  width: 100%; min-height: var(--guia-alto-desplegable); padding: 0 44px 0 16px;
+  border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); box-shadow: var(--sombra);
+  color: var(--texto); font: inherit; font-weight: 700; text-align: left; cursor: pointer;
+}
+.guia-indice-boton::after {
+  content: ""; position: absolute; right: 18px; top: 50%; width: 8px; height: 8px;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-70%) rotate(45deg);
+}
+.guia-indice.abierta .guia-indice-boton::after { transform: translateY(-30%) rotate(-135deg); }
+.guia-indice-boton:focus-visible { outline: 2px solid var(--hoja); outline-offset: 2px; }
+.guia-indice-rotulo { flex: none; }
+.guia-indice-actual { min-width: 0; overflow: hidden; color: var(--texto-suave); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.guia-indice-actual:not(:empty)::before { content: "· "; }
+.guia-indice-titulo { display: none; }
+.guia-indice-lista {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; display: none;
+  max-height: min(60vh, 520px); margin: 0; padding: 6px; overflow-y: auto; list-style: none;
+  border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); box-shadow: 0 8px 24px rgba(46, 42, 36, .18);
+}
+.guia-indice.abierta .guia-indice-lista { display: block; }
+.guia-indice-lista a { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 12px; border-radius: 8px; color: var(--texto); text-decoration: none; overflow-wrap: anywhere; }
+.guia-indice-lista a:hover { background: var(--crema); }
+.guia-indice-lista a[aria-current] { background: var(--hoja-claro); font-weight: 700; }
+.guia-indice-lista a:focus-visible { outline: 2px solid var(--hoja); outline-offset: -2px; }
+.guia-indice-numero { flex: none; width: 22px; color: var(--tierra); font-weight: 800; text-align: right; }
+
+/* El título de la sección queda a la vista: debajo del aviso y del desplegable */
+.guia-seccion { scroll-margin-top: calc(var(--guia-arriba) + var(--guia-alto-desplegable) + 16px); }
+
+/* ---------- Índice: columna fija a la izquierda (ventana de 1100 px o más) ---------- */
+@media (min-width: 1100px) {
+  .guia { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 0 28px; align-items: start; }
+  .guia-indice {
+    top: calc(var(--guia-arriba) + 16px); display: flex; flex-direction: column;
+    max-height: calc(100vh - var(--guia-arriba) - 32px); margin: 0; padding: 14px 8px 8px;
+    border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); box-shadow: var(--sombra);
+  }
+  .guia-indice-boton { display: none; }
+  .guia-indice-titulo { display: block; margin: 0 8px 8px; color: var(--texto-suave); font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+  .guia-indice-lista { position: static; display: block; min-height: 0; max-height: none; padding: 0; border: 0; background: none; box-shadow: none; }
+  .guia-indice-lista a { min-height: 0; padding: 7px 8px; font-size: 14px; }
+  .guia-seccion { scroll-margin-top: calc(var(--guia-arriba) + 16px); }
+}
+
+.guia-contenido {
+  container-type: inline-size;
+  min-width: 0;
+  max-width: 860px;
+  overflow-wrap: anywhere;
+}
+.guia-contenido h3 { margin: 18px 0 8px; font-size: 17px; color: var(--hoja); }
+.guia-contenido h4 { margin: 0 0 4px; font-size: 16px; }
+.guia-contenido .guia-bloque-titulo { margin: 14px 0 6px; }
+.guia-contenido p { margin: 0 0 8px; }
+
+/* ---------- Portada ---------- */
+.guia-portada { margin-bottom: 24px; overflow: hidden; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); box-shadow: var(--sombra); }
+.guia-portada-banda { padding: 20px 24px 24px; background: var(--hoja); color: #fff; }
+.guia-portada-arriba { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; font-size: 12px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; }
+.guia-marca { display: inline-flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; letter-spacing: 0; text-transform: none; }
+.guia-hoja { display: inline-block; flex: none; width: 18px; height: 18px; border-radius: 0 70% 0 70%; background: var(--ambar); }
+.guia-portada h2 { margin: 20px 0 6px; font-size: 44px; font-weight: 800; line-height: 1; }
+.guia-portada-subtitulo { margin: 0; font-size: 18px; }
+.guia-portada .guia-marco { border: 0; border-radius: 0; }
+
+/* ---------- Secciones ---------- */
+.guia-introduccion,
+.guia-seccion { margin-bottom: 24px; padding: 20px 24px 22px; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); box-shadow: var(--sombra); }
+.guia-introduccion > h3:first-child { margin-top: 0; }
+.guia-seccion-titulo { display: flex; align-items: center; gap: 14px; margin: 0 0 16px; font-size: 26px; line-height: 1.15; outline: none; }
+.guia-seccion-titulo:focus-visible { outline: 2px solid var(--hoja); outline-offset: 4px; border-radius: 4px; }
+.guia-seccion-numero {
+  display: flex; flex: none; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: var(--hoja); color: #fff; font-size: 20px; font-weight: 800;
+}
+
+.guia-parrafo-principal { font-size: 17px; }
+.guia-parrafo-pequeno { font-size: 14px; color: var(--texto-suave); }
+
+.guia-columnas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 24px; }
+@container (min-width: 640px) {
+  .guia-columnas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.guia-columnas > div > :first-child { margin-top: 12px; }
+
+.guia-grupo { margin: 12px 0; padding: 2px 16px 12px; border: 1px solid var(--borde); border-radius: 10px; background: #fff; }
+/* Grupo plegable: cerrado por defecto; el título es el botón */
+.guia-plegable { padding: 0; }
+.guia-plegable-titulo {
+  position: relative; display: flex; align-items: center; min-height: 48px; padding: 10px 44px 10px 16px;
+  color: var(--hoja); font-size: 17px; font-weight: 800; list-style: none; cursor: pointer; border-radius: 10px;
+}
+.guia-plegable-titulo::-webkit-details-marker { display: none; }
+.guia-plegable-titulo::after {
+  content: ""; position: absolute; right: 20px; top: 50%; width: 8px; height: 8px;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-70%) rotate(45deg);
+}
+.guia-plegable[open] > .guia-plegable-titulo::after { transform: translateY(-30%) rotate(-135deg); }
+.guia-plegable-titulo:hover { background: var(--crema); }
+.guia-plegable-titulo:focus-visible { outline: 2px solid var(--hoja); outline-offset: 2px; }
+.guia-plegable[open] > .guia-plegable-titulo { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.guia-plegable-contenido { padding: 0 16px 12px; }
+
+/* ---------- Figuras ----------
+   La caja es el contenedor (@container): con 560 px o más, las etiquetas van sobre la figura (--guia-sobre-figura: si,
+   que lee guia-figura.js para dibujar las líneas); con menos, o sin imagen, van en una lista numerada debajo.
+   --ancho es el ancho de la imagen original: 100cqw / --ancho es la escala, como en el PDF */
+.guia-figura { margin: 8px 0 18px; }
+.guia-figura-caja { container-type: inline-size; }
+.guia-figura-interior { position: relative; }
+.guia-marco { position: relative; overflow: hidden; border: 1px solid var(--borde); border-radius: 10px; background: var(--crema); }
+.guia-marco .guia-imagen { display: block; width: 100%; height: 100%; max-height: none; aspect-ratio: auto; object-fit: cover; border: 0; border-radius: 0; background: none; }
+.guia-marco .foto-vacia { display: flex; }
+.guia-marco .foto-vacia .icono { width: 64px; height: 64px; stroke-width: 1.3; }
+.guia-figura figcaption { margin-top: 6px; color: var(--texto-suave); font-size: 14px; font-style: italic; text-align: center; }
+
+/* Toda la imagen es el botón de ampliar: tapa la imagen, así que no sale la foto flotante */
+.guia-ampliar { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; cursor: zoom-in; }
+.guia-ampliar:focus-visible { outline: 3px solid var(--hoja); outline-offset: -3px; border-radius: 10px; }
+
+/* Puntos: numerados con la lista; pequeños y sin número con los recuadros */
+.guia-punto {
+  position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); z-index: 4;
+  display: flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border: 2px solid #fff; border-radius: 50%;
+  background: var(--ambar); color: var(--texto); font-size: 12px; font-weight: 800;
+  transform: translate(-50%, -50%); pointer-events: none;
+}
+
+/* Cotas: sobre la imagen en todos los anchos */
+.guia-lineas-cotas { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; }
+.guia-lineas-cotas line { stroke: var(--ambar); stroke-width: 3; stroke-dasharray: 9 5; }
+.guia-lineas-cotas circle { fill: var(--ambar); }
+.guia-cotas { margin: 0; padding: 0; list-style: none; }
+.guia-cotas li {
+  position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); z-index: 3;
+  padding: 1px 10px; border-radius: 999px; background: var(--ambar); color: var(--texto);
+  font-size: max(12px, calc(100cqw * 28 / var(--ancho))); font-weight: 800; line-height: 1.35; white-space: nowrap;
+  transform: translate(-50%, -50%); pointer-events: none;
+}
+
+/* Lista numerada (figura angosta o sin imagen) */
+.guia-etiquetas { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.guia-etiquetas li { display: flex; align-items: flex-start; gap: 10px; cursor: zoom-in; }
+.guia-etiqueta-numero {
+  display: flex; flex: none; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 50%; background: var(--ambar); color: var(--texto); font-size: 12px; font-weight: 800;
+}
+.guia-etiqueta-texto { min-width: 0; padding-top: 1px; }
+.guia-etiqueta-texto strong { display: block; }
+.guia-etiqueta-texto span { display: block; color: var(--texto-suave); font-size: 14px; }
+.guia-lineas { display: none; }
+
+@container (min-width: 560px) {
+  .guia-figura-caja:not(:has(.foto-vacia)) .guia-punto { width: 16px; height: 16px; font-size: 0; }
+  .guia-figura-caja:not(:has(.foto-vacia)) .guia-etiqueta-numero { display: none; }
+  .guia-figura-caja:not(:has(.foto-vacia)) .guia-etiquetas { --guia-sobre-figura: si; }
+  .guia-figura-caja:not(:has(.foto-vacia)) .guia-lineas { position: absolute; inset: 0; z-index: 3; display: block; width: 100%; height: 100%; pointer-events: none; }
+  .guia-lineas polyline { fill: none; stroke: var(--texto); stroke-width: 2; }
+
+  /* Recuadros (también los 2 de medidas): en su lugar del PDF, con la letra a la escala de la figura */
+  :is(.guia-figura-recuadros, .guia-figura-medidas) .guia-figura-caja:not(:has(.foto-vacia)) .guia-etiquetas {
+    position: absolute; inset: 0; z-index: 5; display: block; margin: 0; pointer-events: none;
+  }
+  :is(.guia-figura-recuadros, .guia-figura-medidas) .guia-figura-caja:not(:has(.foto-vacia)) .guia-etiquetas li {
+    position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); display: block;
+    padding: calc(100cqw * 12 / var(--ancho)) calc(100cqw * 20 / var(--ancho));
+    border: 1px solid var(--borde); border-radius: 8px; background: #fff; box-shadow: 0 2px 6px rgba(46, 42, 36, .18);
+    line-height: 1.25; white-space: nowrap; pointer-events: auto;
+  }
+  :is(.guia-figura-recuadros, .guia-figura-medidas) .guia-figura-caja:not(:has(.foto-vacia)) .guia-etiqueta-texto strong { font-size: max(12px, calc(100cqw * 30 / var(--ancho))); }
+  :is(.guia-figura-recuadros, .guia-figura-medidas) .guia-figura-caja:not(:has(.foto-vacia)) .guia-etiqueta-texto span { font-size: max(12px, calc(100cqw * 24 / var(--ancho))); }
+
+  /* Columna: textos a un lado de la imagen, a la altura de su punto (la altura la pone guia-figura.js) */
+  .guia-figura-columna .guia-figura-caja:not(:has(.foto-vacia)) .guia-figura-interior { display: grid; grid-template-columns: minmax(0, 1fr) minmax(160px, 34%); gap: 0 28px; }
+  .guia-figura-columna.guia-lado-izquierda .guia-figura-caja:not(:has(.foto-vacia)) .guia-figura-interior { grid-template-columns: minmax(160px, 30%) minmax(0, 1fr); }
+  .guia-figura-columna.guia-lado-izquierda .guia-figura-caja:not(:has(.foto-vacia)) .guia-etiquetas { grid-column: 1; grid-row: 1; text-align: right; }
+  .guia-figura-columna.guia-lado-izquierda .guia-figura-caja:not(:has(.foto-vacia)) .guia-marco { grid-column: 2; grid-row: 1; }
+  .guia-figura-columna .guia-figura-caja:not(:has(.foto-vacia)) .guia-etiquetas { position: relative; display: block; margin: 0; }
+  .guia-figura-columna .guia-figura-caja:not(:has(.foto-vacia)) .guia-etiquetas li { position: absolute; left: 0; right: 0; display: block; }
+}
+
+/* Sin imagen: el ícono, sin nada encima; las cotas quedan arriba para que se sigan leyendo */
+.guia-marco:has(.foto-vacia) :is(.guia-punto, .guia-lineas-cotas, .guia-ampliar) { display: none; }
+.guia-marco:has(.foto-vacia) .guia-cotas { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.guia-marco:has(.foto-vacia) .guia-cotas li { position: static; transform: none; }
+.guia-figura-caja:has(.foto-vacia) .guia-etiquetas li { cursor: default; }
+
+/* ---------- Tablas: si no caben, se desplazan dentro de su marco ---------- */
+.guia-tabla { max-width: 100%; margin: 10px 0 16px; overflow-x: auto; border: 1px solid var(--borde); border-radius: 10px; }
+.guia-tabla:focus-visible { outline: 2px solid var(--hoja); outline-offset: 2px; }
+.guia-tabla table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px; overflow-wrap: normal; }
+.guia-tabla th { padding: 8px 12px; background: var(--tierra); color: #fff; font-weight: 700; text-align: left; }
+.guia-tabla td { padding: 8px 12px; border-top: 1px solid var(--borde); background: var(--superficie); vertical-align: top; }
+.guia-tabla tbody tr:nth-child(odd) td { background: var(--crema); }
+.guia-tabla td:first-child { font-weight: 700; }
+
+/* ---------- Listas: viñetas, nunca casillas ---------- */
+.guia-lista { margin: 0 0 12px; padding: 0; list-style: none; }
+.guia-lista li { position: relative; margin-bottom: 6px; padding-left: 22px; }
+.guia-lista-puntos li::before,
+.guia-lista-compras li::before,
+.guia-lista-chequeo li::before {
+  content: ""; position: absolute; left: 2px; top: .5em;
+  width: 10px; height: 10px; border-radius: 50%; background: var(--hoja);
+}
+.guia-lista-compras li,
+.guia-lista-chequeo li { margin: 0; padding-top: 5px; padding-bottom: 5px; border-bottom: 1px solid var(--borde); }
+.guia-lista-compras li::before,
+.guia-lista-chequeo li::before { top: calc(5px + .5em); }
+.guia-lista-numerada { padding-left: 24px; list-style: decimal; }
+.guia-lista-numerada li { padding-left: 4px; }
+.guia-lista-numerada li::marker { color: var(--terracota); font-weight: 800; }
+
+/* ---------- Pasos ---------- */
+.guia-pasos { display: grid; gap: 10px; margin: 8px 0 18px; padding: 0; list-style: none; }
+.guia-paso { display: flex; gap: 14px; padding: 12px 16px; border: 1px solid var(--borde); border-radius: 10px; background: #fff; }
+.guia-paso > div { min-width: 0; }
+.guia-paso p:last-child { margin-bottom: 0; }
+.guia-paso-numero {
+  display: flex; flex: none; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--ambar); color: var(--texto); font-size: 18px; font-weight: 800;
+}
+
+/* ---------- Recuadros ---------- */
+.guia-recuadro { margin: 12px 0; padding: 12px 16px; border-radius: 10px; border: 1px solid var(--borde); background: #fff; }
+.guia-recuadro p:last-child { margin-bottom: 0; }
+.guia-recuadro-titulo { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-weight: 800; }
+.guia-recuadro-titulo .icono { width: 20px; height: 20px; color: var(--hoja); }
+.guia-recomendacion { border: 0; border-left: 6px solid var(--hoja); background: var(--hoja-claro); }
+.guia-advertencia { border: 0; border-left: 6px solid var(--ambar); background: var(--ambar-claro); }
+.guia-signo {
+  display: inline-flex; flex: none; align-items: center; justify-content: center;
+  width: 20px; height: 20px; border-radius: 50%; background: var(--ambar); color: var(--texto); font-size: 13px; font-weight: 800;
+}
+
+/* ---------- Fichas ---------- */
+.guia-fichas { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.guia-fichas li { padding: 3px 12px; border: 1px solid var(--borde); border-radius: 999px; background: #fff; font-size: 14px; font-weight: 600; }
+.guia-fichas-cultivos li { border-color: transparent; background: var(--hoja-claro); }
+
+/* ---------- Rotación: franja de color por grupo ---------- */
+.guia-rotacion + p { margin-top: 12px; }
+.guia-rotacion { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin: 8px 0 0; padding: 0; list-style: none; }
+@container (min-width: 640px) {
+  .guia-rotacion { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.guia-rotacion li { padding: 10px 12px; border: 1px solid var(--borde); border-top: 6px solid var(--terracota); border-radius: 10px; background: #fff; font-size: 14px; }
+.guia-rotacion li:nth-child(2) { border-top-color: var(--ambar); }
+.guia-rotacion li:nth-child(3) { border-top-color: var(--hoja); }
+.guia-rotacion li:nth-child(4) { border-top-color: var(--tierra); }
+.guia-rotacion strong { display: block; margin-bottom: 2px; font-size: 15px; }
+
+/* ---------- Chequeo ---------- */
+.guia-chequeo { margin: 12px 0; padding: 2px 16px 12px; border: 1px solid var(--borde); border-radius: 10px; background: #fff; }
+
+/* ---------- Introducción ---------- */
+.guia-leyenda { display: grid; gap: 8px; margin: 8px 0 18px; padding: 0; list-style: none; font-size: 14px; }
+.guia-leyenda li { display: flex; align-items: baseline; gap: 8px; }
+.guia-muestra { flex: none; padding: 1px 8px; border-radius: 6px; font-size: 12px; font-weight: 800; }
+.guia-muestra-recomendacion { border-left: 4px solid var(--hoja); background: var(--hoja-claro); }
+.guia-muestra-advertencia { display: inline-flex; justify-content: center; width: 20px; padding: 1px 0; border-radius: 50%; background: var(--ambar); }
+
+.guia-referencia { padding: 16px 20px; border-radius: 10px; background: var(--tierra); color: #fff; }
+.guia-contenido .guia-referencia h3 { margin-top: 0; color: #fff; }
+.guia-referencia ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+@container (min-width: 560px) {
+  .guia-referencia ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.guia-referencia li { padding: 8px; border: 1px solid rgba(255, 255, 255, .45); border-radius: 8px; text-align: center; }
+.guia-referencia strong { display: block; font-size: 22px; }
+.guia-referencia span { font-size: 13px; }
+.guia-referencia p { margin: 0; font-size: 14px; }
+
+/* ---------- Fuentes ---------- */
+.guia-fuentes { display: grid; gap: 8px; margin: 0 0 18px; font-size: 14px; }
+.guia-fuentes div { display: flex; align-items: baseline; gap: 10px; }
+.guia-fuentes dt { flex: none; width: 40px; padding: 1px 0; border-radius: 5px; background: var(--tierra); color: #fff; font-size: 12px; font-weight: 800; text-align: center; }
+.guia-fuentes dd { margin: 0; min-width: 0; }
+/* ---------- Referencias: enlaces que guarda el usuario ---------- */
+.guia-enlaces { margin: 0 0 18px; }
+.guia-enlaces-lista { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; }
+.guia-enlace {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  background: var(--superficie);
+}
+.guia-enlace-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--hoja-claro);
+  color: var(--hoja);
+}
+.guia-enlace-icono .icono { width: 20px; height: 20px; }
+.guia-enlace-texto { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.guia-enlace-texto a { color: var(--hoja); font-weight: 700; }
+.guia-enlace-texto small { color: var(--texto-suave); font-size: 13px; }
+.guia-enlace .historial-editar,
+.guia-enlace .historial-eliminar {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--superficie);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.guia-enlace .historial-editar { color: var(--hoja); }
+.guia-enlace .historial-editar:hover { border-color: var(--hoja); background: var(--hoja-claro); }
+.formulario-enlace { display: grid; gap: 4px; margin-top: 12px; }
+.guia-contenido .guia-cierre { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 24px 0 4px; color: var(--hoja); font-size: 17px; font-weight: 800; }
+
+@media (max-width: 768px) {
+  .guia-portada-banda { padding: 16px 16px 20px; }
+  .guia-portada h2 { font-size: 34px; }
+  .guia-portada-subtitulo { font-size: 16px; }
+  .guia-introduccion,
+  .guia-seccion { padding: 16px 14px 18px; }
+  .guia-seccion-titulo { gap: 10px; font-size: 22px; }
+  .guia-seccion-numero { width: 38px; height: 38px; font-size: 17px; }
+  .guia-paso { gap: 10px; padding: 10px 12px; }
+  /* Editar y Eliminar bajan a su propio renglón, debajo del nombre */
+  .guia-enlace { flex-wrap: wrap; }
+  .guia-enlace-texto { flex-basis: calc(100% - 48px); }
+  .guia-enlace .historial-botones { margin-left: 48px; }
+}

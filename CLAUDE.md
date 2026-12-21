@@ -28,17 +28,23 @@ Documentación técnica de Raíz, la app de gestión de una finca en Montebello 
 | `datos/arboles.js` | Copia de `arboles.json` como `const ARBOLES_SEMILLA = [...]`. Solo se usa en el primer arranque |
 | `datos/tipos-huerto.json` | Fuente de referencia de los tipos y subtipos de huerto. La app **no** la lee |
 | `datos/tipos-huerto.js` | Copia de `tipos-huerto.json` como `const TIPOS_HUERTO = [...]`. No es semilla: la app lo lee de aquí siempre y no lo guarda en la base |
+| `datos/guias/mesa-cultivo.json` | Contenido de la guía de la mesa de cultivo (secciones, bloques, figuras y fuentes). La app **no** la lee |
+| `datos/guias/mesa-cultivo.js` | Copia como `const GUIA_MESA_CULTIVO = {...}`. Solo lectura, como `TIPOS_HUERTO` |
+| `datos/asociaciones-cultivos.json` | Asociaciones de cultivos: 60 plantas con vecinos y lo que evitan, 10 bancales de ejemplo, sucesiones, rotación, babosas, plástico, evidencia y fuentes. La app **no** la lee |
+| `datos/asociaciones-cultivos.js` | Copia como `const ASOCIACIONES_CULTIVOS = {...}`. Solo lectura |
+| `imagenes/guias/mesa-cultivo/` | Las 11 imágenes de la guía (`portada.jpg`, `corte.jpg`…). Sí van al repositorio |
+| `references/` | Paquetes de referencia de donde salieron la guía (`guia-huerto-elevado-patas/`) y las asociaciones (`asociaciones-cultivos/`). La app no los carga |
 | `fotos/insumos/`, `fotos/arboles/` | Fotos por código (`FIT-001.jpg`, `ARB-01.jpg`). **No van al repositorio** (`.gitignore`): solo se versionan las carpetas con `.gitkeep`. Al clonar no hay fotos y la app muestra el ícono de reemplazo |
 | `.gitignore` | Fotos, respaldos y CSV exportados (datos personales), IDE, sistema operativo y archivos de prueba |
 | `specs/` | Specs numeradas y `.spec-config.yml` |
 
-Si cambias `datos/insumos.json` o `datos/arboles.json`, regenera su `.js` con el mismo contenido. Ten en cuenta que no afecta a usuarios que ya sembraron. Con `datos/tipos-huerto.json` se hace lo mismo, y ese cambio sí lo ven todos.
+Si cambias `datos/insumos.json` o `datos/arboles.json`, regenera su `.js` con el mismo contenido. Ten en cuenta que no afecta a usuarios que ya sembraron. Con `datos/tipos-huerto.json`, `datos/guias/mesa-cultivo.json` y `datos/asociaciones-cultivos.json` se hace lo mismo, y ese cambio sí lo ven todos. Agregar una planta o un bancal de ejemplo es solo editar `asociaciones-cultivos.json` y su `.js`: el código no nombra plantas, familias ni bancales.
 
 ## Arquitectura
 
 ### Espacio de nombres y plantilla de archivo
 
-Los archivos se comunican solo por **un global, `window.Raiz`**, con un subespacio fijo por carpeta. Los otros globales de la app son `INSUMOS_SEMILLA`, `ARBOLES_SEMILLA` y `TIPOS_HUERTO` (de `datos/*.js`).
+Los archivos se comunican solo por **un global, `window.Raiz`**, con un subespacio fijo por carpeta. Los otros globales de la app son `INSUMOS_SEMILLA`, `ARBOLES_SEMILLA`, `TIPOS_HUERTO`, `GUIA_MESA_CULTIVO` y `ASOCIACIONES_CULTIVOS` (de `datos/*.js` y `datos/guias/*.js`).
 
 | Subespacio | Carpeta |
 | --- | --- |
@@ -64,13 +70,13 @@ Cada archivo es una función autoejecutable que **toma sus dependencias al inici
 })(window.Raiz = window.Raiz || {});
 ```
 
-Los archivos **puros** (`modelo.js`, `validaciones.js`, `produccion.js`, `insumos/migracion.js`, `insumos/bodega.js`, `dosificacion/calculo.js`, `arboles/rutina.js`, `arboles/dia.js`, `huerta/tipos-modelo.js`, `posicion-flotante.js`, `vista-zoom.js`, `exportar-csv.js`, `respaldo-json.js`) cierran con `globalThis.Raiz` en vez de `window.Raiz`, para no depender del navegador.
+Los archivos **puros** (`modelo.js`, `validaciones.js`, `produccion.js`, `insumos/migracion.js`, `insumos/bodega.js`, `dosificacion/calculo.js`, `arboles/rutina.js`, `arboles/dia.js`, `huerta/tipos-modelo.js`, `huerta/guia-modelo.js`, `huerta/asociaciones-modelo.js`, `posicion-flotante.js`, `vista-zoom.js`, `exportar-csv.js`, `respaldo-json.js`) cierran con `globalThis.Raiz` en vez de `window.Raiz`, para no depender del navegador.
 
 ### Reglas
 
 - **Dependencias en una sola dirección:** `nucleo` ← `datos` ← `ui` y `componentes` ← `modulos` ← `app.js`. Un archivo solo usa lo que se cargó antes que él.
 - **Los módulos no se llaman entre sí.** Se comunican por el router (rutas) y por la base (`Raiz.datos.alCambiar`). Única excepción: un módulo puede usar **constantes y funciones puras** del `modelo.js` de otro que cargó antes (Árboles usa `VEREDICTOS`, `UNIDADES` y `estadoVencimiento` de Insumos; Huerta usa constantes de Insumos y `ESTADOS`, `PRIORIDADES` y funciones puras de Árboles; Animales usa `CATEGORIAS`, `VEREDICTOS` y `UNIDADES` de Insumos, `ESTADOS`, `PRIORIDADES`, `ordenarRecientes`, `advertenciasInsumo`, `validarRevision` y `validarAplicacion` de Árboles, y `DIAS_PROXIMOS`, `siguienteCodigo`, `cuandoEs`, `textoAlerta`, `ordenarTareas`, `agruparTareas`, `marcarHecha` y `validarTarea` de Huerta; Árboles, Huerta y Animales usan `conBodega` y `textosBodega` de `insumos/bodega.js`; Dosificación usa constantes y funciones puras de Insumos (`modelo.js` y `bodega.js`), `ordenarRecientes` y `actividadDe` (de `dia.js`) de Árboles, `nombreCultivo` de Huerta y `CLASES_APLICACION` de Animales; Respaldo usa `conBodega`, `filasHistorial` y las listas del historial de Dosificación, constantes de Insumos, `planearMigracion` y `quedanCodigosViejos` de su `migracion.js`, `resumirArbol` y `TAREAS` (de `rutina.js`) de Árboles, `resumirHuerta` de Huerta y `resumirAnimales` y funciones puras de Animales para los CSV). Nunca vistas, repositorios ni funciones con efectos. Dosificación entrega la mezcla a los formularios por `Raiz.datos.mezclaEnCurso` y navega a su ruta `/mezcla`: no llama a sus vistas.
-- **Funciones puras** en `modelo.js`, `validaciones.js`, `produccion.js`, `rutina.js`, `dia.js`, `tipos-modelo.js`, `bodega.js`, `calculo.js` y en las partes puras de respaldo: reciben datos y devuelven datos. No tocan el DOM, la base ni la fecha del sistema: "hoy" llega por parámetro. Son las que se prueban en `pruebas/`.
+- **Funciones puras** en `modelo.js`, `validaciones.js`, `produccion.js`, `rutina.js`, `dia.js`, `tipos-modelo.js`, `guia-modelo.js`, `asociaciones-modelo.js`, `bodega.js`, `calculo.js` y en las partes puras de respaldo: reciben datos y devuelven datos. No tocan el DOM, la base ni la fecha del sistema: "hoy" llega por parámetro. Son las que se prueban en `pruebas/`.
 - **Componentes de interfaz:** una función que devuelve HTML (siempre con `escaparHtml`) y, si tiene eventos, una función `montar…(contenedor)` que los conecta. No guardan estado global.
 - **Pantallas:** cada módulo se registra con `Raiz.router.registrar(ruta, { titulo, icono, renderizar(contenedor, partes), porDefecto? })`. El router no conoce los módulos.
 - **Tamaño:** ningún archivo de `js/` pasa de ~300 líneas. Si crece, se parte.
@@ -85,6 +91,8 @@ Los archivos **puros** (`modelo.js`, `validaciones.js`, `produccion.js`, `insumo
 datos/insumos.js            INSUMOS_SEMILLA (global)
 datos/arboles.js            ARBOLES_SEMILLA (global)
 datos/tipos-huerto.js       TIPOS_HUERTO (global): catálogo de solo lectura
+datos/guias/mesa-cultivo.js GUIA_MESA_CULTIVO (global): la guía de la mesa de cultivo, de solo lectura
+datos/asociaciones-cultivos.js  ASOCIACIONES_CULTIVOS (global): asociaciones de cultivos, de solo lectura
 js/nucleo/
   utilidades.js             $, $$, escaparHtml, normalizar, dosDigitos
   fechas.js                 ahoraIso, hoySinHora, formatearFecha, formatearFechaHora, fechaValida, sumarDias, diasEntre,
@@ -204,10 +212,28 @@ js/modulos/
     aplicacion.js           abrirAplicacion (a un cultivo o a toda la cama)
     cosecha.js              abrirCosecha (con aviso de carencia)
     trasplante.js           abrirTrasplante
-    tipos-modelo.js         PURO: PESTANAS_HUERTO, buscarTipo, buscarSubtipo, tipoDisponible, leerRutaTipos (null si algo no
-                            existe o no tiene página)
+    tipos-modelo.js         PURO: PESTANAS_HUERTO, buscarTipo, buscarSubtipo, tipoDisponible, leerRutaTipos(tipos, partes,
+                            secciones) (null si algo no existe o no tiene página; la sección solo vale en la Guía de un subtipo
+                            con guía)
     tipos-ilustraciones.js  ilustracionHuerto(clave): los dibujos SVG de tipos y subtipos
-    tipos-vistas.js         renderizarTipos: pantallas de tipos, de subtipos y página de un subtipo con sus pestañas
+    guia-modelo.js          PURO: partirTexto (marcas **negrilla** y *cursiva*), clavesSecciones, textoPlano; enlaces de Referencias:
+                            normalizarUrl, urlSegura, dominioDe, esVideo, enlacesDe, validarEnlace, agregarEnlace, cambiarEnlace,
+                            quitarEnlace
+    guia-figura.js          HTML de una figura con sus etiquetas (puntos, recuadros y cotas en fracciones de la imagen)
+    guia-bloques.js         HTML de cada tipo de bloque de la guía (párrafo, lista, pasos, tabla, recuadros, grupo plegable…)
+    guia-enlaces.js         montarEnlaces: Referencias, los videos y páginas que guarda el usuario (agregar, editar y eliminar)
+    guia-vista.js           guiaDe, seccionesDeGuias, htmlGuia, montarGuia, guiaPintada, irASeccion: portada, índice (lateral o
+                            desplegable), secciones, scroll y sección actual
+    tipos-vistas.js         renderizarTipos: pantallas de tipos, de subtipos y página de un subtipo con sus pestañas (la Guía, si
+                            el subtipo tiene guía)
+    asociaciones-modelo.js  PURO: PESTANAS_ASOCIACIONES, leerRutaAsociaciones, relacion (simétrica; gana evitar), vecinosDe,
+                            evitarDe, buscarPlantas, opcionesFiltros, textoPorCuadro, celdasBancal, totalesBancal,
+                            conflictosBancal, protectoras, ordenSucesion, revisarDatos
+    asociaciones-vista.js   renderizarAsociaciones, registrarPestana: camino, encabezado y las 7 pestañas
+    asociaciones-cultivos.js    pestaña Cultivos: buscador, filtros, tarjetas y ficha de una planta en el panel; hrefPlanta
+    asociaciones-compatibilidad.js  pestaña Compatibilidad: dos plantas y su relación
+    asociaciones-bancales.js    pestaña Bancales: tarjetas y un bancal dibujado cuadro por cuadro
+    asociaciones-textos.js  pestañas Protectoras, Sucesiones, Manejo y Qué está probado
     pantalla.js             orquesta según la ruta; se registra; insignia del menú; atajos / y N propios
   animales/
     modelo.js               PURO: ESPECIES_ANIMALES, TIPOS_MOVIMIENTO, PROBLEMAS_ANIMALES, CLASES_APLICACION, MOTIVOS_CIERRE_LOTE,
@@ -286,6 +312,8 @@ Ejemplo: Visitas (`#/visitas`), que hoy muestra "Próximamente". Huerta y Animal
 | `css/modulos/arboles.css` | Lo propio de Árboles: lista, colores por especie (`.esp-limon`…), rutina, formulario "Registrar" e historial por día |
 | `css/modulos/huerta.css` | Bloques de camas, cultivos, etapas y lo cosechado |
 | `css/modulos/tipos-huerto.css` | Catálogo de tipos de huerto: camino, tarjetas, encabezado y pestañas |
+| `css/modulos/guia-huerto.css` | Guía de un subtipo: portada, índice, secciones, figuras con etiquetas, tablas, recuadros, desplegable y Referencias |
+| `css/modulos/asociaciones.css` | Asociaciones de cultivos: pestañas que se desplazan, tarjetas, ficha, compatibilidad, cuadrícula del bancal y textos |
 | `css/modulos/animales.css` | Tarjetas de los lotes, resumen de la ficha y botón "Ya no toca" |
 | `css/modulos/dosificacion.css` | Pestañas, pasos y resultado de la calculadora, favoritas, lugares e historial |
 | `css/modulos/respaldo.css` | Respaldo y ajustes |
@@ -313,7 +341,7 @@ Base IndexedDB `raiz`, versión `4` (`js/datos/base.js`):
 | `alimentos` | `id` | Entradas de alimento (`tipo: "entrada"`) y conteos de lo que queda (`"conteo"`) |
 | `tareas` | `codigo` | Tareas escritas, de Huerta (`TAR-NN`) y de Animales (`TAN-NN`). `referencia` es `CUL-NN`, `CAM-NN` o `null` (toda la huerta), o `LOT-NN` o `"animales"` (todos los animales); `fecha: null` es terminada |
 | `fotos` | `id` | `{ id, blob, fecha }`, fotos subidas desde la app. Ids `insumo:FIT-004`, `arbol:ARB-05`, `revision:<id>`, `cultivo:CUL-01`, `revisionCultivo:<id>`, `lote:LOT-01` y `revisionLote:<id>` |
-| `ajustes` | `clave` | `{ clave, valor }`: `diasPorVencer`, `semillaCargada`, `semillaArbolesCargada`, `ultimoRespaldo`, `ultimosCodigosInsumo` (`{ FER: 8, … }`, el mayor número usado por categoría) `migracionInsumos` (fecha de la migración) y `mezclasFavoritas` (array) |
+| `ajustes` | `clave` | `{ clave, valor }`: `diasPorVencer`, `semillaCargada`, `semillaArbolesCargada`, `ultimoRespaldo`, `ultimosCodigosInsumo` (`{ FER: 8, … }`, el mayor número usado por categoría) `migracionInsumos` (fecha de la migración), `mezclasFavoritas` (array) y `enlacesGuias` (`{ "mesa-cultivo": [{ id, titulo, url, creado }] }`, las Referencias de cada guía) |
 
 API genérica en `Raiz.datos`, para que todos los módulos la reutilicen:
 
@@ -361,6 +389,8 @@ alReemplazarTodo(() => …)            // solo después de reemplazarTodo
 - **Banda de Sáfertac:** poner o cambiar la banda en una revisión crea también una aplicación de `FIT-001` (`INSUMO_BANDA`) con su `revisionId`. Al corregir la revisión, la aplicación cambia con ella sin perder lo que ya tenía anotado (`cambiosDeBanda`); al eliminarla se borran juntas.
 - **Cultivo:** su estado, próxima tarea, alertas y "No cosechar antes del…" también se calculan, con `resumirHuerta(datos, hoy)`. Los cultivos se terminan (`cierre: { fecha, motivo, nota }`) y las camas se dan de baja: no se borran. Los códigos `CAM-NN`, `CUL-NN` y `TAR-NN` los asigna la app. El modelo completo está en `specs/04-huerta.md`.
 - **Tipos de huerto:** `TIPOS_HUERTO` es de solo lectura: no va en IndexedDB ni en el respaldo, y no se relaciona con las camas `CAM-NN`. Las claves son únicas en todo el catálogo, en kebab-case y sin tildes. Solo el subtipo guarda `disponible` (si tiene página); lo del tipo se calcula con `tipoDisponible`. Un tipo o subtipo nuevo necesita su dibujo en `tipos-ilustraciones.js`, con las variables de color de `:root`. `PESTANAS_HUERTO` es común a todos los subtipos y sus frases hablan del bancal: al darle página a otro hay que revisarlas. El modelo completo está en `specs/09-tipos-huerto.md`.
+- **Guía de un subtipo:** sale de `GUIA_MESA_CULTIVO` (`subtipo: "mesa-cultivo"`), de solo lectura. El texto es el del manual, con las excepciones anotadas en `specs/10-guia-mesa-cultivo.md`. Las marcas son solo `**negrilla**` y `*cursiva*`: nunca HTML en los datos. Las fuentes van solo al final, en Fuentes, sin códigos dentro del texto. Las etiquetas de las figuras se ubican en fracciones de la imagen. Ir a una sección no vuelve a pintar la guía. Lo único editable es el bloque `enlaces` (sección Referencias): los enlaces van en el ajuste `enlacesGuias`, por subtipo, y solo se aceptan `http` y `https` (`urlSegura`); abren en otra pestaña. Para darle guía a otro subtipo: su `.json` y `.js` en `datos/guias/`, cargarlo en `index.html` y agregarlo a `GUIAS` (`guia-vista.js`).
+- **Asociaciones de cultivos:** `ASOCIACIONES_CULTIVOS` es de solo lectura: no va en IndexedDB ni en el respaldo, y no se relaciona con los cultivos `CUL-NN`. La relación entre dos plantas mira las dos (un vecino anotado en una sola cuenta para ambas); si cualquiera evita a la otra, gana evitar, y es "de tradición" solo si todas sus marcas lo son. Los textos salen tal cual del `.json`; los códigos de fuente solo se muestran en "Qué está probado". Las pruebas (`revisarDatos`) revisan que las claves existan, que cada bancal tenga 8 × 3 cuadros y que ninguno ponga juntas, ni en diagonal, dos plantas que se evitan. El modelo completo está en `specs/10-guia-mesa-cultivo.md` (Parte 2).
 - **Carencia:** `diasCarencia` lo escribe el usuario. La app **nunca** lo saca del texto de la etiqueta. Sin ese dato no da una fecha ni dice que ya se puede cosechar.
 - **Aplicación a una cama:** vale para los cultivos que estaban en ella ese día (`aplicacionesDeCultivo`).
 - **Lote:** su cantidad, estado, retiros, huevos, alimento, próxima tarea y alertas se calculan con `resumirAnimales(datos, hoy)`; nunca se guardan. La cantidad sale de los `movimientos`: un traslado resta en un lote y suma en el otro con un solo registro. Ningún día puede quedar con animales de menos (`saldoNegativo`, `saldoSinMovimiento`). Los lotes se terminan (`cierre: { fecha, motivo, nota }`) y se reabren: no se borran. Los códigos `LOT-NN` y `TAN-NN` los asigna la app. El modelo completo está en `specs/05-animales.md`.
@@ -410,6 +440,12 @@ Router por hash (`#/modulo/sub/accion`). Una ruta sin pantalla registrada rediri
 | `#/huerta/tipos` | Tipos de huerto. Pantalla completa, como las dos siguientes. Lo que no existe o no tiene página vuelve aquí | `modulos/huerta/tipos-vistas.js` |
 | `#/huerta/tipos/elevado` | Subtipos de un tipo | |
 | `#/huerta/tipos/elevado/bancal-madera` y `/guia`, `/calculadora`, `/bancales` | Página del subtipo, en esa pestaña (sin ella, Guía). Las tres dicen "En construcción" | |
+| `#/huerta/tipos/elevado/mesa-cultivo` y `/guia`, `/guia/<sección>` | La guía de la mesa de cultivo, desde arriba o en esa sección (`medidas`, `riego`…, `referencias`). Calculadora y Mis bancales dicen "En construcción". Una sección que no existe vuelve a `#/huerta/tipos` | `modulos/huerta/guia-vista.js` |
+| `#/huerta/asociaciones` y `/cultivos` | Asociaciones de cultivos, en Cultivos. Pantalla completa, como Tipos de huerto. Lo que no existe vuelve aquí | `modulos/huerta/asociaciones-vista.js` |
+| `#/huerta/asociaciones/cultivos/<planta>` | Cultivos, con la ficha de esa planta en el panel | |
+| `#/huerta/asociaciones/compatibilidad`, `/compatibilidad/<a>`, `/compatibilidad/<a>/<b>` | Compatibilidad, vacía, con una planta o con las dos | |
+| `#/huerta/asociaciones/bancales`, `/bancales/<clave>` | Bancales de ejemplo, o uno dibujado | |
+| `#/huerta/asociaciones/protectoras`, `/sucesiones`, `/manejo`, `/evidencia` | Las demás pestañas | |
 | `#/animales` | Lotes y "Lo que toca hacer" | `modulos/animales/pantalla.js` |
 | `#/animales/nuevo`, `#/animales/LOT-01/editar` | Formulario del lote | |
 | `#/animales/LOT-01` | Ficha en el panel (también de un lote terminado) | |
@@ -481,7 +517,7 @@ Router por hash (`#/modulo/sub/accion`). Una ruta sin pantalla registrada rediri
 - **Pruebas de funciones puras:** doble clic en `pruebas/index.html`. El título de la pestaña dice "✓ N de N pruebas pasan" o cuántas fallan; la página muestra el detalle.
   - Corredor propio en `pruebas/mini-pruebas.js`: `describir`, `probar`, `esperarQue(x).sea / seaIgualA / seaNulo / seaVerdadero / seaFalso / contenga / noContenga`.
   - Una prueba nueva va en `pruebas/<tema>.prueba.js` y se carga en `pruebas/index.html` después del código que prueba.
-  - Las pruebas fijan "hoy" en 2026-12-14 (Insumos, respaldo), en 2026-12-15 (Árboles, Huerta) en 2026-12-16 (Animales) o en 2026-12-19 (Dosificación) y usan `INSUMOS_SEMILLA` y `ARBOLES_SEMILLA`, como los criterios de las specs.
+  - Las pruebas fijan "hoy" en 2026-12-14 (Insumos, respaldo), en 2026-12-15 (Árboles, Huerta) en 2026-12-16 (Animales) o en 2026-12-19 (Dosificación) y usan `INSUMOS_SEMILLA` y `ARBOLES_SEMILLA`, como los criterios de las specs. Las de la guía y las asociaciones (`guia-huerto.prueba.js`, `guia-enlaces.prueba.js`, `asociaciones.prueba.js`) no dependen de la fecha: revisan los datos de `GUIA_MESA_CULTIVO` y `ASOCIACIONES_CULTIVOS` (conteos, texto exacto, claves y bancales).
   - `pruebas/insumos-viejos.js` guarda la semilla anterior a SPEC 06 (`INSUMOS_VIEJOS`, con `INS-NN`) para probar la migración. La app no la carga.
 - **Pruebas automáticas:** Playwright y la extensión Claude in Chrome **no abren `file://`**. Para automatizar, levanta un servidor temporal y apágalo al terminar:
   ```
@@ -517,6 +553,7 @@ Router por hash (`#/modulo/sub/accion`). Una ruta sin pantalla registrada rediri
 | 07 | Foto ampliada con zoom, corregir registros del historial y, en Árboles, nombre científico, rutina por estado, un solo formulario "Registrar", historial por día y barra y filtros por especie | Implementada |
 | 08 | Módulo Dosificación: calculadora, mezcla repartida en los registros, favoritas e historial de aplicaciones; dosis por uso en Insumos y bodega que se descuenta sola | Implementada |
 | 09 | Tipos de huerto en Huerta: catálogo de tipos y subtipos con ilustraciones y página del bancal de madera, con tres pestañas "En construcción" | Implementada |
-| Próximas | Guía, calculadora y registro de bancales; Inicio con resumen, Cronograma, Visitas | — |
+| 10 | Guía de la mesa de cultivo (manual completo con figuras, índice y fuentes) y Asociaciones de cultivos en Huerta (cultivos, compatibilidad, 10 bancales de ejemplo, protectoras, sucesiones, manejo y evidencia) | Implementada |
+| Próximas | Guía del bancal de madera, calculadora y registro de bancales; avisos de asociación en los cultivos `CUL-NN`; Inicio con resumen, Cronograma, Visitas | — |
 
 En el contexto de la finca, la plaga principal es la arriera en los cítricos. El manejo es orgánico y lo químico se usa solo como último recurso. El detalle está en `datos/LEEME.md`.

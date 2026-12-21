@@ -1,0 +1,37 @@
+# Integración continua: en cada PR a main corre los chequeos de ci/.
+# desplegar.yml también lo llama (workflow_call) antes de publicar.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+# Permisos mínimos: solo leer el código.
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    name: probar
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Traer el código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Instalar Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      - name: Datos (.json = .js)
+        run: node ci/revisar-datos.js
+
+      - name: Reglas del proyecto
+        run: node ci/revisar-reglas.js
+
+      - name: Pruebas y arranque en Chrome
+        run: node ci/revisar-navegador.js

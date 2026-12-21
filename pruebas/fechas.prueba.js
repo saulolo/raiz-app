@@ -60,7 +60,7 @@
 
   describir("Utilidades de texto", () => {
     probar("normalizar quita tildes y mayúsculas", () => {
-      esperarQue(normalizar("Árboles CÍTRICOS ñame")).sea("arboles citricos ñame");
+      esperarQue(normalizar("Árboles CÍTRICOS ñame")).sea("arboles citricos name");
       esperarQue(normalizar(null)).sea("");
     });
     probar("escaparHtml escapa los caracteres de HTML", () => {
